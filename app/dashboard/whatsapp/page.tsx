@@ -1,0 +1,5228 @@
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
+import styles from "./whatsapp-styles.module.scss"; // Estilos específicos do WhatsApp com melhor overflow e modo escuro
+import {
+  parseDate,
+  formatDateForDisplay,
+  createScheduleDateTime,
+  createLocalScheduleDateTime,
+  isValidScheduleDate,
+  toISOString,
+  formatUTCToLocal,
+  formatUTCToLocalWithFormat,
+} from "@/lib/dateUtils";
+import {
+  Send,
+  Mic,
+  StopCircle,
+  Volume2,
+  FileText,
+  Download,
+  Image as ImageIcon,
+  Video,
+  Tag,
+  Plus,
+  CheckCircle2,
+  X,
+  Layers,
+  Search,
+  Zap,
+  Clock,
+  Archive,
+} from "lucide-react";
+import FloatingAgnes from "@/components/FloatingAgnes";
+
+function formatBRPhone(raw?: string | null): string {
+  if (!raw) return "";
+  const digits = String(raw).replace(/\D/g, "");
+
+  let rest = digits;
+  let prefix = "";
+  if (digits.startsWith("55")) {
+    prefix = "+55 ";
+    rest = digits.slice(2);
+  }
+
+  if (rest.length === 11) {
+    const ddd = rest.slice(0, 2);
+    const num = rest.slice(2);
+    return `${prefix}(${ddd}) ${num.slice(0, 5)}-${num.slice(5)}`;
+  }
+  if (rest.length === 10) {
+    const ddd = rest.slice(0, 2);
+    const num = rest.slice(2);
+    return `${prefix}(${ddd}) ${num.slice(0, 4)}-${num.slice(4)}`;
+  }
+  if (rest.length === 9) return `${prefix}${rest.slice(0, 5)}-${rest.slice(5)}`;
+  if (rest.length === 8) return `${prefix}${rest.slice(0, 4)}-${rest.slice(4)}`;
+
+  if (digits.length >= 12 && digits.startsWith("55")) return `+${digits}`;
+  return digits;
+}
+
+interface Contact {
+  id: string;
+  name?: string;
+  phone?: string;
+  avatarUrl?: string;
+}
+
+interface Tag {
+  id: string;
+  name: string;
+  color: string;
+  _count?: {
+    contacts: number;
+  };
+}
+
+interface LastMessage {
+  id: string;
+  text?: string;
+  timestamp: string;
+  direction: "inbound" | "outbound";
+}
+
+interface Chat {
+  id: string;
+  contact?: Contact;
+  sessionName: string;
+  sessionId: string;
+  tags?: Tag[];
+  lastMessage?: LastMessage;
+  chatId: string;
+  archived?: boolean;
+}
+
+interface Message {
+  id: string;
+  text?: string;
+  caption?: string;
+  timestamp: string;
+  direction: "inbound" | "outbound";
+  fromType: string;
+  channel: string;
+  type?: string;
+  mediaUrl?: string;
+  fileName?: string;
+  mediaType?: string;
+  body?: string;
+  mimetype?: string;
+}
+
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { QuickReply } from "@prisma/client";
+import { useSession } from "next-auth/react";
+
+const WhatsAppChats = () => {
+  const [chats, setChats] = useState<Chat[]>([]);
+  const [selectedChat, setSelectedChat] = useState<Chat | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [messagesLoading, setMessagesLoading] = useState(false);
+  const [backgroundUpdate, setBackgroundUpdate] = useState(false);
+  const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
+  const [newMessage, setNewMessage] = useState("");
+  const [sending, setSending] = useState(false);
+  const [showSuccessMessage, setShowSuccessMessage] = useState(false);
+  const [availableTags, setAvailableTags] = useState<Tag[]>([]);
+  const [showTagModal, setShowTagModal] = useState(false);
+  const [selectedChatForTags, setSelectedChatForTags] = useState<Chat | null>(
+    null
+  );
+  console.log(selectedChatForTags);
+  const { data: session } = useSession();
+  useEffect(() => {
+    if (!session?.user?.id) return;
+
+    fetch("/api/quick-replies", {
+      headers: { "x-user-id": session.user.id },
+    })
+      .then((res) => res.json())
+      .then(setQuickReplies);
+  }, [session?.user?.id]);
+  const [quickReplies, setQuickReplies] = useState<QuickReply[]>([]);
+  const [showQuickRepliesModal, setShowQuickRepliesModal] = useState(false);
+  const [newReplyTitle, setNewReplyTitle] = useState("");
+  const [newReplyContent, setNewReplyContent] = useState("");
+  const [quickReplyFilter, setQuickReplyFilter] = useState<
+    "all" | "text" | "image" | "video" | "audio" | "document"
+  >("all");
+  const fetchQuickReplies = async () => {
+    try {
+      const res = await fetch("/api/quick-replies");
+      const data = await res.json();
+      if (Array.isArray(data)) {
+        setQuickReplies(data);
+      }
+    } catch (err) {
+      console.error("Erro ao buscar quick replies:", err);
+    }
+  };
+  function getQuickReplyType(
+    qr: QuickReply
+  ): "text" | "image" | "audio" | "video" | "document" {
+    if (qr.imageUrl) return "image";
+    if (qr.audioUrl) return "audio";
+    if (qr.videoUrl) return "video";
+    if (qr.documentUrl) return "document";
+    return "text";
+  }
+
+  function getQuickReplyMediaUrl(qr: QuickReply): string | null {
+    return qr.imageUrl || qr.audioUrl || qr.videoUrl || qr.documentUrl || null;
+  }
+  // Criar nova QuickReply
+  const createQuickReply = async () => {
+    if (!newReplyTitle.trim() || !newReplyContent.trim()) return;
+    try {
+      const res = await fetch("/api/quick-replies", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: newReplyTitle,
+          content: newReplyContent,
+        }),
+      });
+      const data = await res.json();
+      if (data?.id) {
+        setQuickReplies((prev) => [data, ...prev]);
+        setNewReplyTitle("");
+        setNewReplyContent("");
+      }
+    } catch (err) {
+      console.error("Erro ao criar quick reply:", err);
+    }
+  };
+
+  // Excluir QuickReply
+  const deleteQuickReply = async (id: string) => {
+    try {
+      await fetch("/api/quick-replies", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      setQuickReplies((prev) => prev.filter((qr) => qr.id !== id));
+    } catch (err) {
+      console.error("Erro ao excluir quick reply:", err);
+    }
+  };
+  useEffect(() => {
+    fetchQuickReplies();
+  }, []);
+
+  const [showQrReconnectModal, setShowQrReconnectModal] = useState(false);
+  const [qrReconnectInfo, setQrReconnectInfo] = useState<{
+    session: string;
+    number: string;
+    qrCode?: { base64Image: string };
+  } | null>(null);
+
+  useEffect(() => {
+    if (!showQrReconnectModal || !qrReconnectInfo?.session) return;
+
+    let interval: NodeJS.Timeout;
+
+    const pollStatus = async () => {
+      try {
+        const resp = await fetch(
+          `https://whatsapp.drzeuscapital.com.br/${qrReconnectInfo.session}/status`
+        );
+        const data = await resp.json();
+
+        // Atualiza número no modal
+        if (data.numberInfo?.wid?.user) {
+          setQrReconnectInfo((prev) =>
+            prev ? { ...prev, number: data.numberInfo.wid.user } : prev
+          );
+        }
+
+        if (data.connectionState === "CONNECTED") {
+          console.log("✅ Sessão reconectada:", qrReconnectInfo.session);
+          setShowQrReconnectModal(false); // fecha modal
+          clearInterval(interval);
+        }
+      } catch (err) {
+        console.error("Erro ao verificar status da sessão:", err);
+      }
+    };
+
+    interval = setInterval(pollStatus, 5000);
+    pollStatus(); // dispara a primeira logo de cara
+
+    return () => clearInterval(interval);
+  }, [showQrReconnectModal, qrReconnectInfo?.session]);
+  const [newTagName, setNewTagName] = useState("");
+  const [newTagColor, setNewTagColor] = useState("#25D366");
+  const [tagsLoading, setTagsLoading] = useState(false);
+  const [localChatTags, setLocalChatTags] = useState<Tag[]>([]);
+  const [originalChatTags, setOriginalChatTags] = useState<Tag[]>([]);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [savingTags, setSavingTags] = useState(false);
+  const [showTagSuccessMessage, setShowTagSuccessMessage] = useState(false);
+  const [selectedTagFilter, setSelectedTagFilter] = useState("");
+  const [selectedSession, setSelectedSession] = useState("");
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isMobile, setIsMobile] = useState(false);
+  const [showConnectionsDropdown, setShowConnectionsDropdown] = useState(false);
+  const [showArchivedDropdown, setShowArchivedDropdown] = useState(false);
+  const [showTagsDropdown, setShowTagsDropdown] = useState(false);
+  const [showQuickRepliesDropdown, setShowQuickRepliesDropdown] =
+    useState(false);
+  const [showArchived, setShowArchived] = useState(false);
+  const [showScheduledModal, setShowScheduledModal] = useState(false);
+  const [scheduledItems, setScheduledItems] = useState<any[]>([]);
+  const [loadingScheduled, setLoadingScheduled] = useState(false);
+  const [showScheduleNewModal, setShowScheduleNewModal] = useState(false);
+  const [scheduleType, setScheduleType] = useState<
+    "text" | "image" | "video" | "audio" | "document"
+  >("text");
+  const [scheduleText, setScheduleText] = useState("");
+  const [scheduleMediaUrl, setScheduleMediaUrl] = useState("");
+  const [scheduleWhen, setScheduleWhen] = useState("");
+  const [scheduleSubmitting, setScheduleSubmitting] = useState(false);
+
+  // Estados para gravação de áudio
+  const [isRecording, setIsRecording] = useState(false);
+  const [mediaRecorder, setMediaRecorder] = useState<MediaRecorder | null>(
+    null
+  );
+  const [audioChunks, setAudioChunks] = useState<Blob[]>([]);
+  const startRecordingQuickReply = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream, {
+        mimeType: "audio/webm;codecs=opus",
+      });
+
+      const chunks: Blob[] = [];
+      recorder.ondataavailable = (e) => chunks.push(e.data);
+
+      recorder.onstop = async () => {
+        const audioBlob = new Blob(chunks, { type: "audio/webm;codecs=opus" });
+        const formData = new FormData();
+        formData.append("file", audioBlob, "audio.webm");
+        formData.append("type", "audio");
+        formData.append("title", newReplyTitle || "Áudio rápido");
+
+        const res = await fetch("/api/quick-replies", {
+          method: "POST",
+          body: formData,
+        });
+
+        const data = await res.json();
+        setQuickReplies((prev) => [data, ...prev]);
+      };
+
+      recorder.start();
+      setAudioChunks([]);
+      setMediaRecorder(recorder);
+      setIsRecording(true);
+    } catch (err) {
+      alert("Erro ao acessar microfone.");
+    }
+  };
+
+  const stopRecordingQuickReply = () => {
+    if (mediaRecorder) {
+      mediaRecorder.stream.getTracks().forEach((track) => track.stop()); // 🔴 encerra uso do microfone
+      mediaRecorder.stop();
+      setIsRecording(false);
+      setMediaRecorder(null);
+    }
+  };
+  const [recordingTime, setRecordingTime] = useState(0);
+  const [sendingAudio, setSendingAudio] = useState(false);
+
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messageInputRef = useRef<HTMLTextAreaElement>(null);
+  const recordingTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const [isMounted, setIsMounted] = useState(false);
+
+  // Buscar chats do WhatsApp
+  const fetchChats = async (showLoading = true, showArchived = false) => {
+    try {
+      if (showLoading) {
+        setLoading(true);
+      } else {
+        setBackgroundUpdate(true);
+      }
+
+      const url = showArchived
+        ? "/api/whatsapp/chats?showArchived=true"
+        : "/api/whatsapp/chats";
+
+      const response = await fetch(url);
+      const data = await response.json();
+      setChats(data);
+      if (isMounted) {
+        setLastUpdate(new Date());
+      }
+    } catch (error: unknown) {
+      console.error("Erro ao buscar chats:", error);
+    } finally {
+      setLoading(false);
+      setBackgroundUpdate(false);
+    }
+  };
+
+  // Buscar mensagens de um chat específico
+  const fetchMessages = async (
+    chatId: string,
+    sessionKey?: string, // agora vem no formato "sessionName|sessionId"
+    showLoading = true,
+    showArchived = false
+  ) => {
+    if (showLoading) setMessagesLoading(true);
+
+    try {
+      console.log(`🔍 Buscando mensagens para chatId: ${chatId}`);
+
+      let sessionName: string | undefined;
+      let sessionId: string | undefined;
+
+      if (sessionKey) {
+        const [name, id] = sessionKey.split("|");
+        sessionName = name;
+        sessionId = id;
+      }
+
+      const query = `/api/whatsapp/messages?chatId=${encodeURIComponent(
+        chatId
+      )}${
+        sessionName ? `&sessionName=${encodeURIComponent(sessionName)}` : ""
+      }${sessionId ? `&sessionId=${encodeURIComponent(sessionId)}` : ""}${
+        showArchived ? `&showArchived=true` : ""
+      }`;
+
+      const response = await fetch(query);
+      const data = await response.json();
+      setMessages(data);
+    } catch (error) {
+      console.error("Erro ao buscar mensagens:", error);
+      setMessages([]);
+    } finally {
+      if (showLoading) setMessagesLoading(false);
+    }
+  };
+
+  const loadScheduled = async () => {
+    if (!selectedChat) return;
+    setLoadingScheduled(true);
+    try {
+      const res = await fetch(
+        `/api/whatsapp/scheduled?contactId=${encodeURIComponent(
+          selectedChat.id
+        )}&sessionName=${encodeURIComponent(selectedChat.sessionName)}`
+      );
+      const data = await res.json();
+      if (data?.status) setScheduledItems(data.items || []);
+      else setScheduledItems([]);
+    } catch (e) {
+      setScheduledItems([]);
+    }
+    setLoadingScheduled(false);
+  };
+
+  const cancelScheduled = async (id: string) => {
+    await fetch(`/api/whatsapp/scheduled?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    await loadScheduled();
+    await fetchChats(false, showArchived);
+  };
+
+  // Buscar tags disponíveis
+  const fetchTags = async () => {
+    try {
+      const response = await fetch("/api/whatsapp/tags");
+      const data = await response.json();
+      setAvailableTags(data);
+
+      if (
+        selectedTagFilter &&
+        selectedTagFilter !== "no-tags" &&
+        !data.some((tag: Tag) => tag.id === selectedTagFilter)
+      ) {
+        setSelectedTagFilter("");
+      }
+    } catch (error) {
+      console.error("Erro ao buscar tags:", error);
+    }
+  };
+
+  // Criar nova tag
+  const createTag = async () => {
+    if (!newTagName.trim()) return;
+
+    setTagsLoading(true);
+    try {
+      const response = await fetch("/api/whatsapp/tags", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newTagName.trim(),
+          color: newTagColor,
+        }),
+      });
+
+      if (response.ok) {
+        const newTag = await response.json();
+        setAvailableTags((prev) => [...prev, newTag]);
+        setNewTagName("");
+        setNewTagColor("#25D366");
+      } else {
+        const error = await response.json();
+        alert(error.error || "Erro ao criar tag");
+      }
+    } catch (error) {
+      console.error("Erro ao criar tag:", error);
+      alert("Erro ao criar tag");
+    }
+    setTagsLoading(false);
+  };
+
+  // Inicializar tags locais quando modal abrir
+  const initializeLocalTags = (chat: Chat) => {
+    const currentTags = chat.tags || [];
+    setLocalChatTags([...currentTags]);
+    setOriginalChatTags([...currentTags]);
+    setHasUnsavedChanges(false);
+  };
+
+  // Atribuir tag localmente (sem salvar)
+  const assignTagLocally = (tagId: string) => {
+    const tag = availableTags.find((t) => t.id === tagId);
+    if (tag && !localChatTags.some((t) => t.id === tagId)) {
+      const newLocalTags = [...localChatTags, tag];
+      setLocalChatTags(newLocalTags);
+      checkForChanges(newLocalTags);
+    }
+  };
+
+  // Remover tag localmente (sem salvar)
+  const removeTagLocally = (tagId: string) => {
+    const newLocalTags = localChatTags.filter((tag) => tag.id !== tagId);
+    setLocalChatTags(newLocalTags);
+    checkForChanges(newLocalTags);
+  };
+
+  // Verificar se há mudanças não salvas
+  const checkForChanges = (currentLocalTags: Tag[]) => {
+    const hasChanges =
+      JSON.stringify(currentLocalTags) !== JSON.stringify(originalChatTags);
+    setHasUnsavedChanges(hasChanges);
+  };
+
+  // Salvar todas as mudanças de tags
+  const saveTagChanges = async () => {
+    if (!selectedChatForTags || !hasUnsavedChanges) return;
+
+    setSavingTags(true);
+    try {
+      const currentTagIds = originalChatTags.map((t) => t.id);
+      const newTagIds = localChatTags.map((t) => t.id);
+
+      // Tags para remover
+      const tagsToRemove = currentTagIds.filter(
+        (id) => !newTagIds.includes(id)
+      );
+
+      // Tags para adicionar
+      const tagsToAdd = newTagIds.filter((id) => !currentTagIds.includes(id));
+
+      // Remover tags
+      for (const tagId of tagsToRemove) {
+        const response = await fetch("/api/whatsapp/contact-tags", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contactId: selectedChatForTags.id,
+            tagId,
+          }),
+        });
+
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.error || "Erro ao remover tag");
+        }
+      }
+
+      // Adicionar tags
+      for (const tagId of tagsToAdd) {
+        const response = await fetch("/api/whatsapp/contact-tags", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contactId: selectedChatForTags.contact?.phone,
+            tagId,
+          }),
+        });
+
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.error || "Erro ao adicionar tag");
+        }
+      }
+
+      // Atualizar estados
+      setOriginalChatTags([...localChatTags]);
+      setHasUnsavedChanges(false);
+
+      // Atualizar lista de chats
+      fetchChats(false, showArchived);
+
+      console.log("✅ Tags salvas com sucesso!");
+
+      // Mostrar mensagem de sucesso no modal
+      setShowTagSuccessMessage(true);
+
+      // Fechar modal após um breve delay para mostrar o sucesso
+      setTimeout(() => {
+        setShowTagModal(false);
+        setSelectedChatForTags(null);
+        setShowTagSuccessMessage(false);
+      }, 2000);
+    } catch (error: unknown) {
+      console.error("❌ Erro ao salvar tags:", error);
+      const errorMessage =
+        error instanceof Error ? error.message : "Erro ao salvar tags";
+      alert(errorMessage);
+    }
+    setSavingTags(false);
+  };
+
+  // Cancelar mudanças e voltar ao estado original
+  const cancelTagChanges = () => {
+    setLocalChatTags([...originalChatTags]);
+    setHasUnsavedChanges(false);
+  };
+
+  // Funções para gravação de áudio
+  const startRecording = async () => {
+    if (!isMounted) return;
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          sampleRate: 48000,
+        },
+      });
+
+      // Tentar diferentes formatos de áudio
+      let mimeType = "audio/ogg;codecs=opus";
+      if (!MediaRecorder.isTypeSupported(mimeType)) {
+        mimeType = "audio/webm;codecs=opus";
+      }
+      const recorder = new MediaRecorder(stream, { mimeType });
+
+      const audioChunks: Blob[] = [];
+
+      recorder.ondataavailable = (event) => {
+        audioChunks.push(event.data);
+      };
+
+      recorder.onstop = async () => {
+        const audioBlob = new Blob(audioChunks, {
+          type: "audio/webm;codecs=opus",
+        });
+        await sendAudio(audioBlob);
+
+        // Parar todas as tracks de mídia
+        stream.getTracks().forEach((track) => track.stop());
+      };
+
+      setMediaRecorder(recorder);
+      setIsRecording(true);
+      setRecordingTime(0);
+
+      // Iniciar timer
+      if (isMounted) {
+        recordingTimerRef.current = setInterval(() => {
+          setRecordingTime((prev) => prev + 1);
+        }, 1000);
+      }
+
+      recorder.start();
+      console.log("🎤 Gravação iniciada");
+    } catch (error) {
+      console.error("❌ Erro ao acessar microfone:", error);
+      alert("Erro ao acessar o microfone. Verifique as permissões.");
+    }
+  };
+
+  const stopRecording = () => {
+    if (mediaRecorder && isRecording) {
+      mediaRecorder.stop();
+      setIsRecording(false);
+
+      // Limpar timer
+      if (recordingTimerRef.current) {
+        clearInterval(recordingTimerRef.current);
+        recordingTimerRef.current = null;
+      }
+
+      console.log("🛑 Gravação finalizada");
+    }
+  };
+
+  const cancelRecording = () => {
+    if (mediaRecorder && isRecording) {
+      mediaRecorder.stream.getTracks().forEach((track) => track.stop());
+      setIsRecording(false);
+      setRecordingTime(0);
+
+      // Limpar timer
+      if (recordingTimerRef.current) {
+        clearInterval(recordingTimerRef.current);
+        recordingTimerRef.current = null;
+      }
+
+      console.log("❌ Gravação cancelada");
+    }
+  };
+
+  const sendAudio = async (audio: Blob | string) => {
+    if (!selectedChat || sendingAudio) return;
+    setSendingAudio(true);
+
+    try {
+      const formData = new FormData();
+      formData.append("contactId", selectedChat.chatId);
+      formData.append("sessionName", selectedChat.sessionName);
+
+      if (typeof audio === "string") {
+        // 🔹 já é URL pública
+        formData.append("audioUrl", audio);
+      } else {
+        // 🔹 é Blob gravado no browser
+        formData.append("audio", audio, `audio_${Date.now()}.ogg`);
+      }
+
+      const response = await fetch("/api/whatsapp/send-audio", {
+        method: "POST",
+        body: formData,
+      });
+      const result = await response.json();
+      console.log(result);
+
+      if (result.success) {
+        fetchMessages(
+          selectedChat.id,
+          selectedChat.sessionName,
+          false,
+          showArchived
+        );
+        fetchChats(false, showArchived);
+      } else {
+        alert(`Erro: ${result.error || result.details}`);
+      }
+    } finally {
+      setSendingAudio(false);
+    }
+  };
+
+  async function enviarVideo(
+    contactId: string,
+    sessionName: string,
+    fileOrUrl: File | string
+  ) {
+    const formData = new FormData();
+    formData.append("contactId", contactId);
+    formData.append("sessionName", sessionName);
+
+    if (typeof fileOrUrl === "string") {
+      // 🔹 Quick Reply ou mídia já no Firebase
+      formData.append("videoUrl", fileOrUrl);
+    } else {
+      // 🔹 Upload manual de arquivo
+      formData.append("video", fileOrUrl);
+    }
+
+    const res = await fetch("/api/whatsapp/send-video", {
+      method: "POST",
+      body: formData,
+    });
+
+    return await res.json();
+  }
+
+  const sendImage = async (fileOrUrl: File | string) => {
+    if (!selectedChat) return;
+
+    try {
+      const formData = new FormData();
+      formData.append("contactId", selectedChat.chatId);
+      formData.append("sessionName", selectedChat.sessionName);
+      formData.append("caption", newMessage || ""); // opcional: legenda
+
+      if (typeof fileOrUrl === "string") {
+        // 🔹 Quick Reply com URL pública
+        formData.append("imageUrl", fileOrUrl);
+      } else {
+        // 🔹 Upload manual de arquivo
+        formData.append("image", fileOrUrl);
+      }
+
+      const response = await fetch("/api/whatsapp/send-image", {
+        method: "POST",
+        body: formData,
+      });
+
+      const result = await response.json();
+      console.log("📸 Resultado envio imagem:", result);
+
+      if (result.success) {
+        fetchMessages(
+          selectedChat.id,
+          selectedChat.sessionName,
+          false,
+          showArchived
+        );
+        fetchChats(false, showArchived);
+        setNewMessage("");
+
+        setShowSuccessMessage(true);
+        setTimeout(() => setShowSuccessMessage(false), 2000);
+      } else {
+        alert(`Erro ao enviar imagem: ${result.error || result.details}`);
+      }
+    } catch (error) {
+      console.error("❌ Erro ao enviar imagem:", error);
+      alert("Erro de conexão ao enviar imagem.");
+    }
+  };
+
+  // Formatar tempo de gravação
+  const formatRecordingTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, "0")}`;
+  };
+
+  // Cleanup para timer de gravação
+  useEffect(() => {
+    return () => {
+      if (recordingTimerRef.current) {
+        clearInterval(recordingTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Detectar se é mobile
+  useEffect(() => {
+    const checkIsMobile = () => {
+      setIsMobile(window.innerWidth <= 768);
+    };
+
+    checkIsMobile();
+    window.addEventListener("resize", checkIsMobile);
+    return () => window.removeEventListener("resize", checkIsMobile);
+  }, []);
+
+  // Carregamento inicial
+  useEffect(() => {
+    setIsMounted(true);
+    fetchChats(true, showArchived);
+    fetchTags();
+  }, []);
+
+  // Atualizar chats quando showArchived mudar
+  useEffect(() => {
+    if (isMounted) {
+      fetchChats(false, showArchived);
+      // Se há um chat selecionado, atualizar as mensagens também
+      if (selectedChat) {
+        fetchMessages(
+          selectedChat.id,
+          selectedChat.sessionName,
+          false,
+          showArchived
+        );
+      }
+    }
+  }, [showArchived, isMounted, selectedChat]);
+
+  // Atalho de teclado para limpar filtros (Escape)
+  useEffect(() => {
+    if (!isMounted) return;
+
+    const handleKeyPress = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (selectedTagFilter) {
+          setSelectedTagFilter("");
+        }
+        if (showQuickRepliesDropdown) {
+          setShowQuickRepliesDropdown(false);
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyPress);
+    return () => window.removeEventListener("keydown", handleKeyPress);
+  }, [selectedTagFilter, showQuickRepliesDropdown, isMounted]);
+
+  // Atualização automática em background a cada 10 segundos
+  useEffect(() => {
+    if (!isMounted) return;
+
+    const interval = setInterval(() => {
+      fetchChats(false, showArchived);
+    }, 10000);
+    return () => clearInterval(interval);
+  }, [isMounted, showArchived]);
+
+  // Buscar mensagens quando um chat for selecionado
+  useEffect(() => {
+    if (!isMounted || !selectedChat) return;
+
+    console.log("🔄 Chat selecionado, buscando mensagens...", selectedChat.id);
+    fetchMessages(
+      selectedChat.id,
+      selectedChat.sessionName,
+      true,
+      showArchived
+    );
+
+    // Fechar sidebar mobile quando um chat for selecionado
+    setIsMobileSidebarOpen(false);
+
+    // Atualização automática das mensagens em background
+    const interval = setInterval(() => {
+      fetchMessages(
+        selectedChat.id,
+        selectedChat.sessionName,
+        false,
+        showArchived
+      );
+    }, 5000);
+
+    // Limpar mensagem anterior e focar no input
+    setNewMessage("");
+    setTimeout(() => {
+      messageInputRef.current?.focus();
+    }, 100);
+
+    return () => clearInterval(interval);
+  }, [selectedChat, isMounted]);
+
+  // Scroll automático para última mensagem
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  // Debug das mensagens
+
+  // Função para enviar mensagem
+  const sendMessage = async (text?: string) => {
+    const finalText = text ?? newMessage;
+    if (!selectedChat || !finalText.trim() || sending) return;
+
+    setSending(true);
+    try {
+      const response = await fetch("/api/whatsapp/send-message", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          contactId: selectedChat.chatId,
+          text: finalText.trim(),
+          sessionName: selectedChat.sessionName,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        setNewMessage(""); // limpa input se for manual
+
+        // adiciona no estado local
+        const newMsg: Message = {
+          id: `temp-${Date.now()}`,
+          text: finalText.trim(),
+          timestamp: new Date().toISOString(),
+          direction: "outbound",
+          fromType: "user",
+          channel: "whatsapp",
+        };
+        setMessages((prev) => [...prev, newMsg]);
+
+        setShowSuccessMessage(true);
+        setTimeout(() => setShowSuccessMessage(false), 2000);
+      } else {
+        alert(`Erro ao enviar mensagem: ${result.error || result.details}`);
+      }
+    } catch (error) {
+      console.error("❌ Erro na requisição:", error);
+    }
+    setSending(false);
+  };
+
+  // Função para enviar com Enter
+  const handleKeyPress = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  };
+
+  const formatTime = (timestamp: string) => {
+    if (!isMounted) return "";
+    const date = parseDate(timestamp);
+    return date ? formatDateForDisplay(date, "HH:mm") : "";
+  };
+
+  const formatDate = (timestamp: string) => {
+    if (!isMounted) return "";
+    const date = parseDate(timestamp);
+    return date ? formatDateForDisplay(date, "dd/MM/yyyy") : "";
+  };
+
+  // Filtrar chats baseado na tag selecionada
+  console.log("🔍 [frontend] Total de chats:", chats.length);
+  console.log("🔍 [frontend] showArchived:", showArchived);
+  const filteredChats = chats.filter((chat) => {
+    // Filtro por busca
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      const contactName = chat.contact?.name?.toLowerCase() || "";
+      const contactPhone = chat.contact?.phone?.toLowerCase() || "";
+      const lastMessage = chat.lastMessage?.text?.toLowerCase() || "";
+
+      if (
+        !contactName.includes(query) &&
+        !contactPhone.includes(query) &&
+        !lastMessage.includes(query)
+      ) {
+        return false;
+      }
+    }
+
+    // Filtro por sessão
+    if (selectedSession && chat.sessionName !== selectedSession) {
+      return false;
+    }
+
+    // Filtro por tag
+    let tagMatch = true;
+    if (selectedTagFilter) {
+      if (selectedTagFilter === "no-tags") {
+        tagMatch = !chat.tags || chat.tags.length === 0;
+      } else {
+        tagMatch =
+          chat.tags?.some((tag) => tag.id === selectedTagFilter) || false;
+      }
+    }
+
+    // Não precisamos mais filtrar por arquivados no frontend
+    // A API já retorna apenas os chats corretos baseado no parâmetro showArchived
+    return tagMatch;
+  });
+  const sortedChats = filteredChats
+    // Filtro: só inclui se não tem phone OU phone com até 15 caracteres
+    .filter((chat) => !chat.contact?.phone || chat.contact.phone.length <= 15)
+    .sort((a, b) => {
+      // Se não tem mensagem, trata como menos recente
+      const tsA = a.lastMessage?.timestamp
+        ? new Date(a.lastMessage.timestamp).getTime()
+        : 0;
+      const tsB = b.lastMessage?.timestamp
+        ? new Date(b.lastMessage.timestamp).getTime()
+        : 0;
+      return tsB - tsA;
+    });
+
+  // Filtrar por sessão (se selecionada) - sem agrupar
+  const chatsFilteredBySession = sortedChats.filter(
+    (chat) => !selectedSession || chat.sessionName === selectedSession
+  );
+
+  function base64ToBlob(base64: string, mimeType: string = "application/pdf") {
+    const byteCharacters = atob(base64);
+    const byteArrays = [];
+
+    for (let offset = 0; offset < byteCharacters.length; offset += 512) {
+      const slice = byteCharacters.slice(offset, offset + 512);
+      const byteNumbers = new Array(slice.length);
+      for (let i = 0; i < slice.length; i++) {
+        byteNumbers[i] = slice.charCodeAt(i);
+      }
+      byteArrays.push(new Uint8Array(byteNumbers));
+    }
+
+    return new Blob(byteArrays, { type: mimeType });
+  }
+  // Obter sessões únicas para o filtro
+  const uniqueSessions = [...new Set(chats.map((chat) => chat.sessionName))];
+
+  if (!isMounted || loading) {
+    return (
+      <div className="d-flex justify-content-center align-items-center min-vh-100">
+        <div className="spinner-border text-primary" role="status">
+          <span className="visually-hidden">Carregando...</span>
+        </div>
+      </div>
+    );
+  }
+
+  async function enviarPDF(
+    contactId: string,
+    sessionName: string,
+    fileOrUrl: File | string
+  ) {
+    console.log(contactId, sessionName, fileOrUrl);
+    const formData = new FormData();
+    formData.append("contactId", contactId);
+    formData.append("sessionName", sessionName);
+
+    if (typeof fileOrUrl === "string") {
+      // 🔹 Quick Reply com URL pública
+      formData.append("fileUrl", fileOrUrl); // 👈 mudar aqui
+    } else {
+      // 🔹 Upload manual de arquivo
+      formData.append("file", fileOrUrl);
+    }
+
+    const res = await fetch("/api/whatsapp/send-document", {
+      method: "POST",
+      body: formData,
+    });
+
+    return await res.json();
+  }
+
+  const reconnectSession = async (sessionName: string) => {
+    try {
+      // abre modal direto
+      setQrReconnectInfo({ session: sessionName, number: "" });
+      setShowQrReconnectModal(true);
+
+      // cria/atualiza no banco
+      await fetch("/api/whatsapp/sessions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionName }),
+      });
+
+      // marca como recriando
+      await fetch("/api/whatsapp/sessions", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionName, connectionStatus: "CREATING" }),
+      });
+
+      // recria no servidor externo
+      await fetch(
+        `https://whatsapp.drzeuscapital.com.br/${sessionName}/createsession`,
+        {
+          method: "POST",
+        }
+      );
+
+      // inicia monitoramento
+      checkReconnectStatus(sessionName);
+    } catch (err) {
+      console.error("Erro ao recriar sessão:", err);
+    }
+  };
+
+  const checkReconnectStatus = async (sessionName: string) => {
+    console.log("CHECANDO");
+    try {
+      const resp = await fetch(
+        `https://whatsapp.drzeuscapital.com.br/${sessionName}/status`
+      );
+      const data = await resp.json();
+      console.log(data);
+      // Atualiza número
+      if (!qrReconnectInfo || qrReconnectInfo.session !== sessionName) {
+        setQrReconnectInfo({
+          session: sessionName,
+          number: data.numberInfo?.wid?.user || "",
+          qrCode: qrReconnectInfo?.qrCode, // preserva QR atual
+        });
+      }
+
+      if (data.connectionState === "QR_CODE") {
+        // 🚨 Buscar QR code base64 do endpoint
+        const qrResp = await fetch(
+          `https://whatsapp.drzeuscapital.com.br/${sessionName}/getqrcode`
+        );
+        const qrData = await qrResp.json();
+        console.log(qrData);
+
+        if (qrData.status && qrData.qrcode?.base64Image) {
+          setQrReconnectInfo((prev) =>
+            prev ? { ...prev, qrCode: qrData.qrcode } : prev
+          );
+        }
+      }
+
+      if (data.connectionState === "CONNECTED") {
+        console.log("✅ Sessão reconectada:", sessionName);
+        setShowQrReconnectModal(false);
+      } else {
+        setTimeout(() => checkReconnectStatus(sessionName), 3000);
+      }
+    } catch (err) {
+      console.error("Erro ao verificar status:", err);
+      setTimeout(() => checkReconnectStatus(sessionName), 5000);
+    }
+  };
+  const handleQuickReplyFile = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    type: "image" | "video" | "audio" | "document"
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("type", type);
+    formData.append("title", newReplyTitle || "Sem título");
+    if (newReplyContent) formData.append("content", newReplyContent);
+    console.log(formData, "FD");
+
+    await fetch("/api/quick-replies", { method: "POST", body: formData });
+    fetchQuickReplies();
+    e.target.value = "";
+  };
+
+  return (
+    <>
+      {/* Botão de toggle para mobile */}
+      <button
+        className={styles.mobileToggle}
+        onClick={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)}
+        title="Abrir lista de conversas"
+      >
+        <i className="fe fe-list"></i>
+      </button>
+
+      <Dialog
+        open={showQrReconnectModal}
+        onOpenChange={setShowQrReconnectModal}
+      >
+        <DialogContent
+          className={styles.whatsappModal}
+          style={{
+            maxWidth: 420,
+            borderRadius: 16,
+            textAlign: "center",
+            padding: 0,
+            overflow: "hidden",
+          }}
+        >
+          <DialogHeader
+            style={{
+              background:
+                "linear-gradient(135deg, var(--primary-blue) 0%, var(--blue-600) 100%)",
+              color: "white",
+              padding: "24px 28px",
+              margin: 0,
+            }}
+          >
+            <DialogTitle style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>
+              🔄 Reconectar WhatsApp
+            </DialogTitle>
+            <p style={{ fontSize: 13, margin: "8px 0 0 0", opacity: 0.9 }}>
+              Escaneie o QR Code para reconectar sua sessão do WhatsApp
+            </p>
+          </DialogHeader>
+
+          {qrReconnectInfo && (
+            <div style={{ padding: "28px", background: "transparent" }}>
+              <div
+                style={{
+                  background:
+                    "linear-gradient(135deg, var(--blue-50) 0%, var(--blue-100) 100%)",
+                  padding: "16px 20px",
+                  borderRadius: "12px",
+                  marginBottom: "20px",
+                  border: "1px solid var(--blue-200)",
+                }}
+              >
+                <p
+                  style={{
+                    fontSize: 14,
+                    marginBottom: 8,
+                    color: "var(--primary-blue)",
+                    fontWeight: 600,
+                  }}
+                >
+                  Reconectando sessão <b>{qrReconnectInfo.session}</b>...
+                </p>
+              </div>
+
+              {qrReconnectInfo.number && (
+                <div
+                  style={{
+                    background:
+                      "linear-gradient(135deg, var(--success) 0%, #059669 100%)",
+                    color: "white",
+                    padding: "12px 20px",
+                    borderRadius: "12px",
+                    marginBottom: "20px",
+                    textAlign: "center",
+                  }}
+                >
+                  <h4
+                    style={{
+                      color: "white",
+                      margin: 0,
+                      fontSize: "16px",
+                      fontWeight: 700,
+                    }}
+                  >
+                    📱 {formatBRPhone(qrReconnectInfo.number)}
+                  </h4>
+                </div>
+              )}
+
+              {qrReconnectInfo?.qrCode?.base64Image && (
+                <div
+                  style={{
+                    background: "white",
+                    padding: "20px",
+                    borderRadius: "16px",
+                    boxShadow: "var(--shadow-md)",
+                    border: "2px solid var(--blue-200)",
+                    marginBottom: "16px",
+                  }}
+                >
+                  <img
+                    src={qrReconnectInfo.qrCode.base64Image}
+                    alt="QR Code WhatsApp"
+                    style={{
+                      width: 220,
+                      height: 220,
+                      margin: "0 auto",
+                      display: "block",
+                      borderRadius: "8px",
+                    }}
+                  />
+                </div>
+              )}
+
+              <p
+                style={{
+                  fontSize: 13,
+                  marginTop: 12,
+                  color: "var(--blue-600)",
+                  background:
+                    "linear-gradient(135deg, var(--blue-50) 0%, var(--blue-100) 100%)",
+                  padding: "12px 16px",
+                  borderRadius: "8px",
+                  border: "1px solid var(--blue-200)",
+                }}
+              >
+                {qrReconnectInfo.number
+                  ? "📱 Escaneie o QR Code com este número no WhatsApp"
+                  : "⏳ Aguardando QR Code..."}
+              </p>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={showQuickRepliesDropdown}
+        onOpenChange={setShowQuickRepliesDropdown}
+      >
+        <DialogContent
+          className={styles.whatsappModal}
+          style={{
+            maxWidth: isMobile ? "95vw" : "550px",
+            width: "100%",
+            maxHeight: "80vh",
+            borderRadius: 16,
+            overflowY: "auto",
+            padding: 0,
+          }}
+        >
+          <DialogHeader
+            style={{
+              background:
+                "linear-gradient(135deg, var(--primary-blue) 0%, var(--blue-600) 100%)",
+              color: "white",
+              padding: "24px 28px",
+            }}
+          >
+            <DialogTitle style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>
+              ⚡ Respostas Rápidas
+            </DialogTitle>
+            <p style={{ fontSize: 13, margin: "8px 0 0 0", opacity: 0.9 }}>
+              Selecione uma resposta para enviar neste chat
+            </p>
+          </DialogHeader>
+
+          <div
+            style={{
+              padding: 16,
+              display: "flex",
+              flexDirection: "column",
+              gap: 10,
+            }}
+          >
+            {/* Sistema de Filtros */}
+            <div
+              style={{
+                background:
+                  "linear-gradient(135deg, var(--blue-50) 0%, var(--blue-100) 100%)",
+                border: "2px solid var(--blue-200)",
+                borderRadius: "16px",
+                padding: "10px",
+                marginBottom: "12px",
+                boxShadow: "var(--shadow-sm)",
+              }}
+            >
+              {/* Tabs de Filtro */}
+              <div
+                style={{
+                  display: "flex",
+                  gap: "2px",
+                  marginBottom: "10px",
+                  flexWrap: "wrap",
+                }}
+              >
+                {[
+                  {
+                    key: "all",
+                    label: "Todos",
+                    icon: "📋",
+                    color: "var(--primary-blue)",
+                  },
+                  {
+                    key: "text",
+                    label: "Texto",
+                    icon: "💬",
+                    color: "var(--success)",
+                  },
+                  {
+                    key: "image",
+                    label: "Imagem",
+                    icon: "📷",
+                    color: "var(--warning)",
+                  },
+                  {
+                    key: "video",
+                    label: "Vídeo",
+                    icon: "🎥",
+                    color: "var(--error)",
+                  },
+                  {
+                    key: "audio",
+                    label: "Áudio",
+                    icon: "🎵",
+                    color: "var(--info)",
+                  },
+                  {
+                    key: "document",
+                    label: "Doc",
+                    icon: "📄",
+                    color: "var(--gray-600)",
+                  },
+                ].map((tab) => (
+                  <button
+                    key={tab.key}
+                    onClick={() => setQuickReplyFilter(tab.key as any)}
+                    style={{
+                      flex: 1,
+                      padding: "8px 6px",
+                      borderRadius: "8px",
+                      border: "none",
+                      background:
+                        quickReplyFilter === tab.key
+                          ? "linear-gradient(135deg, var(--primary-blue) 0%, var(--blue-600) 100%)"
+                          : "transparent",
+                      color:
+                        quickReplyFilter === tab.key
+                          ? "white"
+                          : "var(--blue-600)",
+                      fontSize: "11px",
+                      fontWeight: "600",
+                      transition: "all 0.3s ease",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: "3px",
+                      cursor: "pointer",
+                      boxShadow:
+                        quickReplyFilter === tab.key
+                          ? "var(--shadow-sm)"
+                          : "none",
+                      transform:
+                        quickReplyFilter === tab.key
+                          ? "translateY(-1px)"
+                          : "translateY(0)",
+                    }}
+                    onMouseEnter={(e) => {
+                      if (quickReplyFilter !== tab.key) {
+                        e.currentTarget.style.background =
+                          "rgba(37, 99, 235, 0.1)";
+                        e.currentTarget.style.color = "var(--primary-blue)";
+                        e.currentTarget.style.transform = "translateY(-1px)";
+                        e.currentTarget.style.boxShadow = "var(--shadow-sm)";
+                      }
+                    }}
+                    onMouseLeave={(e) => {
+                      if (quickReplyFilter !== tab.key) {
+                        e.currentTarget.style.background = "transparent";
+                        e.currentTarget.style.color = "var(--blue-600)";
+                        e.currentTarget.style.transform = "translateY(0)";
+                        e.currentTarget.style.boxShadow = "none";
+                      }
+                    }}
+                  >
+                    <span style={{ fontSize: "12px" }}>{tab.icon}</span>
+                    <span>{tab.label}</span>
+                  </button>
+                ))}
+              </div>
+
+              {/* Contador de itens filtrados */}
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  padding: "8px 12px",
+                  background: "rgba(37, 99, 235, 0.1)",
+                  borderRadius: "8px",
+                  border: "1px solid var(--blue-200)",
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: "12px",
+                    fontWeight: "600",
+                    color: "var(--primary-blue)",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                >
+                  {quickReplyFilter === "all"
+                    ? `📋 Todas as respostas (${quickReplies.length})`
+                    : `${
+                        quickReplyFilter === "text"
+                          ? "💬"
+                          : quickReplyFilter === "image"
+                          ? "📷"
+                          : quickReplyFilter === "video"
+                          ? "🎥"
+                          : quickReplyFilter === "audio"
+                          ? "🎵"
+                          : quickReplyFilter === "document"
+                          ? "📄"
+                          : "📋"
+                      } ${
+                        quickReplyFilter === "text"
+                          ? "Textos"
+                          : quickReplyFilter === "image"
+                          ? "Imagens"
+                          : quickReplyFilter === "video"
+                          ? "Vídeos"
+                          : quickReplyFilter === "audio"
+                          ? "Áudios"
+                          : quickReplyFilter === "document"
+                          ? "Documentos"
+                          : "Todas"
+                      } (${
+                        quickReplies.filter((qr) => {
+                          const type = getQuickReplyType(qr);
+                          return type === quickReplyFilter;
+                        }).length
+                      })`}
+                </span>
+
+                {quickReplyFilter !== "all" && (
+                  <button
+                    onClick={() => setQuickReplyFilter("all")}
+                    style={{
+                      background:
+                        "linear-gradient(135deg, var(--primary-blue) 0%, var(--blue-600) 100%)",
+                      color: "white",
+                      border: "none",
+                      borderRadius: "6px",
+                      padding: "4px 8px",
+                      fontSize: "10px",
+                      fontWeight: "600",
+                      cursor: "pointer",
+                      transition: "all 0.3s ease",
+                      boxShadow: "var(--shadow-sm)",
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.transform = "translateY(-1px)";
+                      e.currentTarget.style.boxShadow = "var(--shadow-md)";
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.transform = "translateY(0)";
+                      e.currentTarget.style.boxShadow = "var(--shadow-sm)";
+                    }}
+                  >
+                    🔄 Ver Todas
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {quickReplies.length > 0 ? (
+              (() => {
+                const filteredReplies = quickReplies.filter((qr) => {
+                  if (quickReplyFilter === "all") return true;
+                  const type = getQuickReplyType(qr);
+                  return type === quickReplyFilter;
+                });
+
+                if (filteredReplies.length === 0) {
+                  return (
+                    <div
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        padding: "40px 20px",
+                        textAlign: "center",
+                        color: "var(--blue-600)",
+                        background:
+                          "linear-gradient(135deg, var(--blue-50) 0%, var(--blue-100) 100%)",
+                        borderRadius: "12px",
+                        border: "2px solid var(--blue-200)",
+                      }}
+                    >
+                      <div
+                        style={{
+                          fontSize: "48px",
+                          marginBottom: "16px",
+                          opacity: 0.6,
+                        }}
+                      >
+                        {quickReplyFilter === "text"
+                          ? "💬"
+                          : quickReplyFilter === "image"
+                          ? "📷"
+                          : quickReplyFilter === "video"
+                          ? "🎥"
+                          : quickReplyFilter === "audio"
+                          ? "🎵"
+                          : quickReplyFilter === "document"
+                          ? "📄"
+                          : "📋"}
+                      </div>
+                      <h4
+                        style={{
+                          fontSize: "16px",
+                          fontWeight: "600",
+                          marginBottom: "8px",
+                          color: "var(--primary-blue)",
+                        }}
+                      >
+                        Nenhuma resposta encontrada
+                      </h4>
+                      <p
+                        style={{
+                          fontSize: "13px",
+                          opacity: 0.8,
+                          margin: 0,
+                        }}
+                      >
+                        {quickReplyFilter === "all"
+                          ? "Crie sua primeira resposta rápida"
+                          : `Nenhuma resposta do tipo ${quickReplyFilter} encontrada`}
+                      </p>
+                    </div>
+                  );
+                }
+
+                return filteredReplies.map((qr) => {
+                  const type = getQuickReplyType(qr);
+                  const mediaUrl = getQuickReplyMediaUrl(qr);
+
+                  return (
+                    <button
+                      key={qr.id}
+                      onClick={async () => {
+                        if (!selectedChat) return;
+                        setShowQuickRepliesDropdown(false);
+
+                        switch (type) {
+                          case "text":
+                            await sendMessage(qr.content || "");
+                            break;
+                          case "audio":
+                            if (mediaUrl) await sendAudio(mediaUrl);
+                            break;
+                          case "image":
+                            if (mediaUrl) await sendImage(mediaUrl);
+                            break;
+                          case "document":
+                            if (mediaUrl)
+                              await enviarPDF(
+                                selectedChat.chatId,
+                                selectedChat.sessionName,
+                                mediaUrl
+                              );
+                            break;
+                          case "video":
+                            if (mediaUrl)
+                              await enviarVideo(
+                                selectedChat.chatId,
+                                selectedChat.sessionName,
+                                mediaUrl
+                              );
+                            break;
+                        }
+                      }}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 12,
+                        border: "1px solid #e9edef",
+                        borderRadius: 10,
+                        padding: "10px 14px",
+                        background: "white",
+                        cursor: "pointer",
+                        transition: "background 0.15s",
+                      }}
+                      onMouseEnter={(e) =>
+                        ((
+                          e.currentTarget as HTMLButtonElement
+                        ).style.background = "#f6fdf9")
+                      }
+                      onMouseLeave={(e) =>
+                        ((
+                          e.currentTarget as HTMLButtonElement
+                        ).style.background = "white")
+                      }
+                    >
+                      {/* Preview de mídia */}
+                      <div style={{ width: 36, height: 36, flexShrink: 0 }}>
+                        {type === "image" && mediaUrl && (
+                          <img
+                            src={mediaUrl}
+                            alt="Imagem"
+                            style={{
+                              width: "36px",
+                              height: "36px",
+                              borderRadius: 6,
+                              objectFit: "cover",
+                            }}
+                          />
+                        )}
+                        {type === "video" && (
+                          <span style={{ fontSize: 22 }}>🎥</span>
+                        )}
+                        {type === "audio" && (
+                          <span style={{ fontSize: 22 }}>🎵</span>
+                        )}
+                        {type === "document" && (
+                          <span style={{ fontSize: 22 }}>📄</span>
+                        )}
+                        {type === "text" && (
+                          <span style={{ fontSize: 22 }}>💬</span>
+                        )}
+                      </div>
+
+                      {/* Texto */}
+                      <div style={{ textAlign: "left" }}>
+                        <strong style={{ fontSize: 14, color: "#111b21" }}>
+                          {qr.title}
+                        </strong>
+                        <br />
+                        <small style={{ fontSize: 12, color: "#666" }}>
+                          {qr.content
+                            ? qr.content.slice(0, 60) +
+                              (qr.content.length > 60 ? "..." : "")
+                            : type === "image"
+                            ? "📷 Imagem rápida"
+                            : type === "video"
+                            ? "🎥 Vídeo rápido"
+                            : type === "audio"
+                            ? "🎵 Áudio rápido"
+                            : type === "document"
+                            ? "📄 Documento rápido"
+                            : "📎 Mídia rápida"}
+                        </small>
+                      </div>
+                    </button>
+                  );
+                });
+              })()
+            ) : (
+              <p className="text-muted text-center" style={{ fontSize: 13 }}>
+                Nenhuma resposta rápida
+              </p>
+            )}
+
+            <hr />
+
+            <button
+              className="btn btn-outline-success w-100"
+              style={{
+                borderRadius: 10,
+                fontWeight: 600,
+                fontSize: 14,
+                padding: "10px 14px",
+              }}
+              onClick={() => {
+                setShowQuickRepliesDropdown(false);
+                setShowQuickRepliesModal(true);
+              }}
+            >
+              ⚡ Gerenciar Respostas Rápidas
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal de Mensagens Agendadas */}
+      <Dialog open={showScheduledModal} onOpenChange={setShowScheduledModal}>
+        <DialogContent
+          className={styles.whatsappModal}
+          style={{
+            maxWidth: 520,
+            width: "100%",
+            maxHeight: "80vh",
+            borderRadius: 16,
+            overflowY: "auto",
+            padding: 0,
+          }}
+        >
+          <DialogHeader
+            style={{
+              background:
+                "linear-gradient(135deg, var(--primary-blue) 0%, var(--blue-600) 100%)",
+              color: "white",
+              padding: "24px 28px",
+            }}
+          >
+            <DialogTitle style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>
+              ⏰ Mensagens Agendadas
+            </DialogTitle>
+            <p style={{ fontSize: 13, margin: "8px 0 0 0", opacity: 0.9 }}>
+              Visualize e cancele mensagens pendentes para este contato
+            </p>
+          </DialogHeader>
+          <div style={{ padding: "28px", background: "transparent" }}>
+            {loadingScheduled ? (
+              <div className="text-center" style={{ padding: "40px 20px" }}>
+                <div
+                  className="spinner-border"
+                  style={{
+                    color: "var(--primary-blue)",
+                    width: "2rem",
+                    height: "2rem",
+                  }}
+                >
+                  <span className="visually-hidden">Carregando...</span>
+                </div>
+                <p
+                  style={{
+                    marginTop: "16px",
+                    color: "var(--blue-600)",
+                    fontWeight: 500,
+                  }}
+                >
+                  Carregando mensagens agendadas...
+                </p>
+              </div>
+            ) : scheduledItems.length > 0 ? (
+              <div className="d-flex flex-column gap-2">
+                {scheduledItems.map((item) => (
+                  <div
+                    key={item.id}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      background: "#fff",
+                      border: "1px solid #e9edef",
+                      borderRadius: 10,
+                      padding: "10px 14px",
+                    }}
+                  >
+                    <div style={{ maxWidth: "70%" }}>
+                      <div style={{ fontSize: 13, color: "#111b21" }}>
+                        {item.parsedMessage?.type === "text"
+                          ? item.parsedMessage?.text || "(sem texto)"
+                          : item.parsedMessage?.type === "image"
+                          ? "📷 Imagem"
+                          : item.parsedMessage?.type === "video"
+                          ? "🎥 Vídeo"
+                          : item.parsedMessage?.type === "audio"
+                          ? "🎵 Áudio"
+                          : item.parsedMessage?.type === "document"
+                          ? "📄 Documento"
+                          : "Mensagem"}
+                      </div>
+                      <small className="text-muted">
+                        Agendado para:{" "}
+                        {item.scheduledAt
+                          ? formatUTCToLocal(item.scheduledAt)
+                          : "(envio imediato)"}
+                      </small>
+                    </div>
+                    <button
+                      className="btn btn-sm btn-outline-danger"
+                      onClick={() => cancelScheduled(item.id)}
+                      title="Cancelar mensagem"
+                      style={{ borderRadius: 8, fontSize: 12 }}
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-muted text-center" style={{ fontSize: 13 }}>
+                Nenhuma mensagem agendada
+              </p>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal: Agendar nova mensagem */}
+      <Dialog
+        open={showScheduleNewModal}
+        onOpenChange={setShowScheduleNewModal}
+      >
+        <DialogContent
+          className={styles.whatsappModal}
+          style={{
+            maxWidth: 520,
+            width: "100%",
+            maxHeight: "90vh",
+            borderRadius: 16,
+            overflow: "hidden",
+            padding: 0,
+          }}
+        >
+          <DialogHeader
+            style={{
+              background:
+                "linear-gradient(135deg, var(--primary-blue) 0%, var(--blue-600) 100%)",
+              color: "white",
+              padding: "24px 28px",
+            }}
+          >
+            <DialogTitle style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>
+              ➕ Agendar Mensagem
+            </DialogTitle>
+            <p style={{ fontSize: 13, margin: "8px 0 0 0", opacity: 0.9 }}>
+              Defina o conteúdo e a data/hora para envio
+            </p>
+          </DialogHeader>
+          <div
+            style={{
+              padding: "28px",
+              background: "transparent",
+              display: "flex",
+              flexDirection: "column",
+              gap: "20px",
+              maxHeight: "calc(90vh - 100px)",
+              overflowY: "auto",
+              scrollBehavior: "smooth",
+            }}
+          >
+            {/* Configurações Básicas */}
+            <div
+              style={{
+                background:
+                  "linear-gradient(135deg, #ffffff 0%, var(--blue-50) 100%)",
+                border: "2px solid var(--blue-200)",
+                borderRadius: "16px",
+                padding: "24px",
+                boxShadow: "var(--shadow-md)",
+                position: "relative",
+                overflow: "visible",
+              }}
+            >
+              <div
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: "4px",
+                  background:
+                    "linear-gradient(90deg, var(--primary-blue) 0%, var(--blue-600) 100%)",
+                }}
+              />
+
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  marginBottom: "20px",
+                  color: "var(--primary-blue)",
+                  fontSize: "16px",
+                  fontWeight: "700",
+                }}
+              >
+                <span>⚙️</span>
+                <span>Configurações do Agendamento</span>
+              </div>
+
+              <div className="row g-4">
+                <div className="col-12 col-md-6">
+                  <div
+                    style={{
+                      background: "rgba(37, 99, 235, 0.05)",
+                      border: "1px solid var(--blue-200)",
+                      borderRadius: "12px",
+                      padding: "16px",
+                    }}
+                  >
+                    <label
+                      className="form-label fw-bold"
+                      style={{
+                        color: "var(--primary-blue)",
+                        fontSize: "14px",
+                        marginBottom: "12px",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "6px",
+                      }}
+                    >
+                      📝 Tipo de Mensagem
+                    </label>
+                    <select
+                      className="form-control"
+                      value={scheduleType}
+                      onChange={(e) => setScheduleType(e.target.value as any)}
+                      style={{
+                        borderRadius: "10px",
+                        border: "2px solid var(--blue-200)",
+                        padding: "12px 16px",
+                        fontSize: "14px",
+                        fontWeight: "500",
+                        background: "white",
+                        boxShadow: "var(--shadow-sm)",
+                        transition: "all 0.3s ease",
+                      }}
+                      onFocus={(e) => {
+                        e.target.style.borderColor = "var(--primary-blue)";
+                        e.target.style.boxShadow =
+                          "0 0 0 3px rgba(37, 99, 235, 0.1)";
+                      }}
+                      onBlur={(e) => {
+                        e.target.style.borderColor = "var(--blue-200)";
+                        e.target.style.boxShadow = "var(--shadow-sm)";
+                      }}
+                    >
+                      <option value="text">💬 Mensagem de Texto</option>
+                      <option value="image">📷 Imagem (URL)</option>
+                      <option value="video">🎥 Vídeo (URL)</option>
+                      <option value="audio">🎵 Áudio (URL)</option>
+                      <option value="document">📄 Documento (URL)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="col-12 col-md-6">
+                  <div
+                    style={{
+                      background: "rgba(37, 99, 235, 0.05)",
+                      border: "1px solid var(--blue-200)",
+                      borderRadius: "12px",
+                      padding: "16px",
+                    }}
+                  >
+                    <label
+                      className="form-label fw-bold"
+                      style={{
+                        color: "var(--primary-blue)",
+                        fontSize: "14px",
+                        marginBottom: "12px",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "6px",
+                      }}
+                    >
+                      ⏰ Data e Hora
+                    </label>
+                    <input
+                      type="datetime-local"
+                      className="form-control"
+                      value={scheduleWhen}
+                      onChange={(e) => setScheduleWhen(e.target.value)}
+                      style={{
+                        borderRadius: "10px",
+                        border: "2px solid var(--blue-200)",
+                        padding: "12px 16px",
+                        fontSize: "14px",
+                        fontWeight: "500",
+                        background: "white",
+                        boxShadow: "var(--shadow-sm)",
+                        transition: "all 0.3s ease",
+                      }}
+                      onFocus={(e) => {
+                        e.target.style.borderColor = "var(--primary-blue)";
+                        e.target.style.boxShadow =
+                          "0 0 0 3px rgba(37, 99, 235, 0.1)";
+                      }}
+                      onBlur={(e) => {
+                        e.target.style.borderColor = "var(--blue-200)";
+                        e.target.style.boxShadow = "var(--shadow-sm)";
+                      }}
+                    />
+                    <small
+                      style={{
+                        color: "var(--blue-600)",
+                        fontSize: "12px",
+                        fontWeight: "500",
+                        marginTop: "6px",
+                        display: "block",
+                      }}
+                    >
+                      📅 Use seu fuso horário local
+                    </small>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Conteúdo da Mensagem */}
+            {scheduleType === "text" ? (
+              <div
+                style={{
+                  background:
+                    "linear-gradient(135deg, #ffffff 0%, var(--blue-50) 100%)",
+                  border: "2px solid var(--blue-200)",
+                  borderRadius: "16px",
+                  padding: "24px",
+                  boxShadow: "var(--shadow-md)",
+                  position: "relative",
+                  overflow: "visible",
+                }}
+              >
+                <div
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: "4px",
+                    background:
+                      "linear-gradient(90deg, var(--success) 0%, #059669 100%)",
+                  }}
+                />
+
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    marginBottom: "20px",
+                    color: "var(--primary-blue)",
+                    fontSize: "16px",
+                    fontWeight: "700",
+                  }}
+                >
+                  <span>💬</span>
+                  <span>Conteúdo da Mensagem</span>
+                </div>
+
+                <div
+                  style={{
+                    background: "rgba(16, 185, 129, 0.05)",
+                    border: "1px solid var(--success)",
+                    borderRadius: "12px",
+                    padding: "16px",
+                  }}
+                >
+                  <textarea
+                    className="form-control"
+                    rows={4}
+                    placeholder="Digite a mensagem que será enviada..."
+                    value={scheduleText}
+                    onChange={(e) => setScheduleText(e.target.value)}
+                    style={{
+                      borderRadius: "10px",
+                      border: "2px solid var(--blue-200)",
+                      padding: "16px",
+                      fontSize: "14px",
+                      fontWeight: "500",
+                      background: "white",
+                      boxShadow: "var(--shadow-sm)",
+                      transition: "all 0.3s ease",
+                      resize: "vertical",
+                      minHeight: "120px",
+                    }}
+                    onFocus={(e) => {
+                      e.target.style.borderColor = "var(--primary-blue)";
+                      e.target.style.boxShadow =
+                        "0 0 0 3px rgba(37, 99, 235, 0.1)";
+                    }}
+                    onBlur={(e) => {
+                      e.target.style.borderColor = "var(--blue-200)";
+                      e.target.style.boxShadow = "var(--shadow-sm)";
+                    }}
+                  />
+
+                  <div className="d-flex justify-content-between align-items-center mt-3">
+                    <small
+                      style={{
+                        color: "var(--blue-600)",
+                        fontSize: "12px",
+                        fontWeight: "500",
+                      }}
+                    >
+                      📝 Será enviado como texto simples
+                    </small>
+
+                    <div
+                      style={{
+                        background:
+                          "linear-gradient(135deg, var(--success) 0%, #059669 100%)",
+                        color: "white",
+                        padding: "4px 8px",
+                        borderRadius: "6px",
+                        fontSize: "10px",
+                        fontWeight: "600",
+                      }}
+                    >
+                      {scheduleText.length} caracteres
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div
+                style={{
+                  background:
+                    "linear-gradient(135deg, #ffffff 0%, var(--blue-50) 100%)",
+                  border: "2px solid var(--blue-200)",
+                  borderRadius: "16px",
+                  padding: "24px",
+                  boxShadow: "var(--shadow-md)",
+                  position: "relative",
+                  overflow: "visible",
+                }}
+              >
+                <div
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: "4px",
+                    background:
+                      "linear-gradient(90deg, var(--warning) 0%, #f59e0b 100%)",
+                  }}
+                />
+
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    marginBottom: "20px",
+                    color: "var(--primary-blue)",
+                    fontSize: "16px",
+                    fontWeight: "700",
+                  }}
+                >
+                  <span>🔗</span>
+                  <span>URL da Mídia</span>
+                </div>
+
+                <div
+                  style={{
+                    background: "rgba(245, 158, 11, 0.05)",
+                    border: "1px solid var(--warning)",
+                    borderRadius: "12px",
+                    padding: "16px",
+                  }}
+                >
+                  <input
+                    className="form-control"
+                    placeholder="https://exemplo.com/arquivo.jpg"
+                    value={scheduleMediaUrl}
+                    onChange={(e) => setScheduleMediaUrl(e.target.value)}
+                    style={{
+                      borderRadius: "10px",
+                      border: "2px solid var(--blue-200)",
+                      padding: "16px",
+                      fontSize: "14px",
+                      fontWeight: "500",
+                      background: "white",
+                      boxShadow: "var(--shadow-sm)",
+                      transition: "all 0.3s ease",
+                    }}
+                    onFocus={(e) => {
+                      e.target.style.borderColor = "var(--primary-blue)";
+                      e.target.style.boxShadow =
+                        "0 0 0 3px rgba(37, 99, 235, 0.1)";
+                    }}
+                    onBlur={(e) => {
+                      e.target.style.borderColor = "var(--blue-200)";
+                      e.target.style.boxShadow = "var(--shadow-sm)";
+                    }}
+                  />
+
+                  <div className="d-flex justify-content-between align-items-center mt-3">
+                    <small
+                      style={{
+                        color: "var(--blue-600)",
+                        fontSize: "12px",
+                        fontWeight: "500",
+                      }}
+                    >
+                      🌐 Use uma URL pública acessível
+                    </small>
+
+                    {scheduleType === "image" && scheduleMediaUrl && (
+                      <div
+                        style={{
+                          background:
+                            "linear-gradient(135deg, var(--success) 0%, #059669 100%)",
+                          color: "white",
+                          padding: "4px 8px",
+                          borderRadius: "6px",
+                          fontSize: "10px",
+                          fontWeight: "600",
+                        }}
+                      >
+                        ✅ Pré-visualização disponível
+                      </div>
+                    )}
+                  </div>
+
+                  {scheduleType === "image" && scheduleMediaUrl && (
+                    <div className="mt-4">
+                      <div
+                        style={{
+                          background: "white",
+                          border: "2px solid var(--blue-200)",
+                          borderRadius: "12px",
+                          padding: "16px",
+                          boxShadow: "var(--shadow-sm)",
+                          textAlign: "center",
+                        }}
+                      >
+                        <p
+                          style={{
+                            fontSize: "12px",
+                            fontWeight: "600",
+                            color: "var(--primary-blue)",
+                            margin: "0 0 12px 0",
+                          }}
+                        >
+                          🖼️ Pré-visualização da Imagem
+                        </p>
+                        <img
+                          src={scheduleMediaUrl}
+                          alt="Pré-visualização"
+                          style={{
+                            maxWidth: "100%",
+                            maxHeight: "200px",
+                            borderRadius: "8px",
+                            border: "1px solid var(--blue-200)",
+                            objectFit: "cover",
+                            boxShadow: "var(--shadow-sm)",
+                          }}
+                          onError={(e) => {
+                            const t = e.target as HTMLImageElement;
+                            t.style.display = "none";
+                          }}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Botões de Ação */}
+            <div
+              style={{
+                background:
+                  "linear-gradient(135deg, var(--blue-50) 0%, var(--blue-100) 100%)",
+                border: "2px solid var(--blue-200)",
+                borderRadius: "16px",
+                padding: "16px 20px",
+                boxShadow: "var(--shadow-md)",
+                display: "flex",
+                flexDirection: "column",
+                gap: "12px",
+              }}
+            >
+              {/* Informação do agendamento */}
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "8px",
+                  color: "var(--blue-600)",
+                  fontSize: "13px",
+                  fontWeight: "500",
+                  padding: "8px 12px",
+                  background: "rgba(37, 99, 235, 0.1)",
+                  borderRadius: "8px",
+                  border: "1px solid var(--blue-200)",
+                }}
+              >
+                <span>📋</span>
+                <span>
+                  {scheduleType === "text"
+                    ? "Mensagem de texto será agendada"
+                    : `Mensagem de ${scheduleType} será agendada`}
+                </span>
+              </div>
+
+              {/* Botões de ação */}
+              <div className="d-flex gap-2 justify-content-center">
+                <button
+                  className="btn"
+                  onClick={() => setShowScheduleNewModal(false)}
+                  style={{
+                    background: "transparent",
+                    border: "2px solid var(--blue-300)",
+                    color: "var(--primary-blue)",
+                    borderRadius: "10px",
+                    padding: "10px 20px",
+                    fontWeight: "600",
+                    fontSize: "13px",
+                    transition: "all 0.3s ease",
+                    boxShadow: "var(--shadow-sm)",
+                    flex: "1",
+                    maxWidth: "120px",
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.background =
+                      "linear-gradient(135deg, var(--blue-50) 0%, var(--blue-100) 100%)";
+                    e.currentTarget.style.borderColor = "var(--primary-blue)";
+                    e.currentTarget.style.transform = "translateY(-1px)";
+                    e.currentTarget.style.boxShadow = "var(--shadow-md)";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.background = "transparent";
+                    e.currentTarget.style.borderColor = "var(--blue-300)";
+                    e.currentTarget.style.transform = "translateY(0)";
+                    e.currentTarget.style.boxShadow = "var(--shadow-sm)";
+                  }}
+                >
+                  ❌ Cancelar
+                </button>
+
+                <button
+                  className="btn"
+                  disabled={scheduleSubmitting || !selectedChat}
+                  onClick={async () => {
+                    if (!selectedChat) return;
+                    setScheduleSubmitting(true);
+                    try {
+                      const payload: any = {
+                        contactId: selectedChat.id,
+                        sessionName: selectedChat.sessionName,
+                        type: scheduleType,
+                        scheduledAt: scheduleWhen
+                          ? (() => {
+                              const scheduleDate =
+                                createLocalScheduleDateTime(scheduleWhen);
+                              return scheduleDate
+                                ? toISOString(scheduleDate)
+                                : null;
+                            })()
+                          : null,
+                      };
+                      if (scheduleType === "text")
+                        payload.text = scheduleText || null;
+                      if (scheduleType === "image")
+                        payload.imageUrl = scheduleMediaUrl || null;
+                      if (scheduleType === "video")
+                        payload.videoUrl = scheduleMediaUrl || null;
+                      if (scheduleType === "audio")
+                        payload.audioUrl = scheduleMediaUrl || null;
+                      if (scheduleType === "document")
+                        payload.documentUrl = scheduleMediaUrl || null;
+
+                      const res = await fetch(
+                        "/api/whatsapp/schedule-message",
+                        {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify(payload),
+                        }
+                      );
+                      const data = await res.json();
+                      if (data?.status) {
+                        setShowScheduleNewModal(false);
+                        setScheduleText("");
+                        setScheduleMediaUrl("");
+                        setScheduleWhen("");
+                        setScheduleType("text");
+                        await loadScheduled();
+                        await fetchChats(false, showArchived);
+                      } else {
+                        alert(data?.error || "Erro ao agendar mensagem");
+                      }
+                    } finally {
+                      setScheduleSubmitting(false);
+                    }
+                  }}
+                  style={{
+                    background:
+                      scheduleSubmitting || !selectedChat
+                        ? "linear-gradient(135deg, var(--gray-400) 0%, var(--gray-500) 100%)"
+                        : "linear-gradient(135deg, var(--success) 0%, #059669 100%)",
+                    border: "2px solid var(--success)",
+                    color: "white",
+                    borderRadius: "10px",
+                    padding: "10px 20px",
+                    fontWeight: "600",
+                    fontSize: "13px",
+                    transition: "all 0.3s ease",
+                    boxShadow: "var(--shadow-sm)",
+                    opacity: scheduleSubmitting || !selectedChat ? 0.6 : 1,
+                    cursor:
+                      scheduleSubmitting || !selectedChat
+                        ? "not-allowed"
+                        : "pointer",
+                    flex: "1",
+                    maxWidth: "160px",
+                  }}
+                  onMouseEnter={(e) => {
+                    if (!scheduleSubmitting && selectedChat) {
+                      e.currentTarget.style.transform = "translateY(-1px)";
+                      e.currentTarget.style.boxShadow = "var(--shadow-md)";
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    if (!scheduleSubmitting && selectedChat) {
+                      e.currentTarget.style.transform = "translateY(0)";
+                      e.currentTarget.style.boxShadow = "var(--shadow-sm)";
+                    }
+                  }}
+                >
+                  {scheduleSubmitting ? (
+                    <>
+                      <span
+                        className="spinner-border spinner-border-sm me-1"
+                        role="status"
+                        aria-hidden="true"
+                        style={{ width: "12px", height: "12px" }}
+                      ></span>
+                      Agendando...
+                    </>
+                  ) : (
+                    "✅ Agendar"
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <div className="row h-100">
+        <div className="col-12 h-100">
+          <div className={`card ${styles.chatContainer}`}>
+            <div
+              className="card-body p-0 d-flex flex-row"
+              style={{
+                flexDirection: "row",
+                display: "flex",
+                flexWrap: "nowrap",
+              }}
+            >
+              {/* Overlay para mobile */}
+              {isMobileSidebarOpen && (
+                <div
+                  className="position-fixed w-100 h-100"
+                  style={{
+                    top: 0,
+                    left: 0,
+                    backgroundColor: "rgba(0, 0, 0, 0.5)",
+                    zIndex: 998,
+                  }}
+                  onClick={() => setIsMobileSidebarOpen(false)}
+                />
+              )}
+
+              {/* Lista de Chats - Lado Esquerdo (Sidebar) */}
+              <div
+                className={`${styles.chatSidebar} ${
+                  isMobileSidebarOpen ? styles.mobileOpen : ""
+                }`}
+              >
+                {/* Header da sidebar com botão de fechar para mobile */}
+                <div
+                  className="d-flex justify-content-between align-items-center"
+                  style={{
+                    background:
+                      "linear-gradient(135deg, var(--primary-blue) 0%, var(--blue-600) 100%)",
+                    padding: "8px 12px",
+                    borderRadius: "0 0 8px 8px",
+                    boxShadow: "var(--shadow-sm)",
+                    borderBottom: "1px solid var(--blue-700)",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: "18px",
+                        height: "18px",
+                        background: "rgba(255, 255, 255, 0.2)",
+                        borderRadius: "4px",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        fontSize: "8px",
+                      }}
+                    >
+                      💬
+                    </div>
+                    <div>
+                      <h6
+                        className="mb-0 fw-bold"
+                        style={{
+                          color: "white",
+                          fontSize: "12px",
+                          margin: 0,
+                          lineHeight: "1.1",
+                        }}
+                      >
+                        Conversas
+                      </h6>
+                      <small
+                        style={{
+                          color: "rgba(255, 255, 255, 0.7)",
+                          fontSize: "8px",
+                          lineHeight: "1.1",
+                        }}
+                      >
+                        Gerencie suas conversas
+                      </small>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Campo de busca */}
+                <div
+                  style={{
+                    padding: "8px 12px",
+                    borderBottom: "1px solid var(--blue-200)",
+                  }}
+                >
+                  <input
+                    type="text"
+                    placeholder="Buscar conversas..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "6px 8px",
+                      borderRadius: "6px",
+                      border: "1px solid var(--blue-200)",
+                      background: "white",
+                      fontSize: "11px",
+                      fontWeight: "500",
+                      color: "var(--gray-800)",
+                      transition: "all 0.3s ease",
+                      boxShadow: "var(--shadow-sm)",
+                    }}
+                    onFocus={(e) => {
+                      e.currentTarget.style.borderColor = "var(--primary-blue)";
+                      e.currentTarget.style.boxShadow = "var(--shadow-md)";
+                    }}
+                    onBlur={(e) => {
+                      e.currentTarget.style.borderColor = "var(--blue-200)";
+                      e.currentTarget.style.boxShadow = "var(--shadow-sm)";
+                    }}
+                  />
+                </div>
+
+                {/* Dropdowns Colapsáveis */}
+                <div
+                  style={{
+                    background: "white",
+                    borderBottom: "1px solid var(--blue-200)",
+                  }}
+                >
+                  {/* Dropdown Conexões */}
+                  <div
+                    style={{
+                      borderBottom: "1px solid var(--blue-100)",
+                    }}
+                  >
+                    <button
+                      onClick={() =>
+                        setShowConnectionsDropdown(!showConnectionsDropdown)
+                      }
+                      style={{
+                        width: "100%",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        padding: "6px 8px",
+                        background: "transparent",
+                        border: "none",
+                        cursor: "pointer",
+                        fontSize: "10px",
+                        fontWeight: "600",
+                        color: "var(--primary-blue)",
+                        transition: "all 0.3s ease",
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "6px",
+                        }}
+                      >
+                        <span style={{ fontSize: "8px" }}>🔗</span>
+                        <span>Conexões</span>
+                      </div>
+                      <span
+                        style={{
+                          fontSize: "8px",
+                          transform: showConnectionsDropdown
+                            ? "rotate(180deg)"
+                            : "rotate(0deg)",
+                          transition: "transform 0.3s ease",
+                        }}
+                      >
+                        ▼
+                      </span>
+                    </button>
+                    {showConnectionsDropdown && (
+                      <div style={{ padding: "0 8px 8px 8px" }}>
+                        <select
+                          value={selectedSession}
+                          onChange={(e) => setSelectedSession(e.target.value)}
+                          style={{
+                            width: "100%",
+                            padding: "4px 6px",
+                            borderRadius: "4px",
+                            border: "1px solid var(--blue-200)",
+                            background: "white",
+                            fontSize: "9px",
+                            fontWeight: "500",
+                            color: "var(--primary-blue)",
+                            cursor: "pointer",
+                          }}
+                        >
+                          <option value="">Todas as sessões</option>
+                          {[...new Set(chats.map((chat) => chat.sessionName))]
+                            .filter(Boolean)
+                            .map((session) => (
+                              <option key={session} value={session}>
+                                {session}
+                              </option>
+                            ))}
+                        </select>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Dropdown Arquivados */}
+                  <div
+                    style={{
+                      borderBottom: "1px solid var(--blue-100)",
+                    }}
+                  >
+                    <button
+                      onClick={() =>
+                        setShowArchivedDropdown(!showArchivedDropdown)
+                      }
+                      style={{
+                        width: "100%",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        padding: "6px 8px",
+                        background: "transparent",
+                        border: "none",
+                        cursor: "pointer",
+                        fontSize: "10px",
+                        fontWeight: "600",
+                        color: "var(--primary-blue)",
+                        transition: "all 0.3s ease",
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "6px",
+                        }}
+                      >
+                        <span style={{ fontSize: "8px" }}>📁</span>
+                        <span>Arquivados</span>
+                      </div>
+                      <span
+                        style={{
+                          fontSize: "8px",
+                          transform: showArchivedDropdown
+                            ? "rotate(180deg)"
+                            : "rotate(0deg)",
+                          transition: "transform 0.3s ease",
+                        }}
+                      >
+                        ▼
+                      </span>
+                    </button>
+                    {showArchivedDropdown && (
+                      <div style={{ padding: "0 8px 8px 8px" }}>
+                        <label
+                          htmlFor="toggleArchived"
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "6px",
+                            fontSize: "9px",
+                            fontWeight: "500",
+                            color: "var(--primary-blue)",
+                            cursor: "pointer",
+                            padding: "4px 0",
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            id="toggleArchived"
+                            checked={showArchived}
+                            onChange={(e) => setShowArchived(e.target.checked)}
+                            style={{
+                              width: "12px",
+                              height: "12px",
+                              cursor: "pointer",
+                            }}
+                          />
+                          Mostrar arquivados
+                        </label>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Dropdown Tags */}
+                  <div>
+                    <button
+                      onClick={() => setShowTagsDropdown(!showTagsDropdown)}
+                      style={{
+                        width: "100%",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        padding: "6px 8px",
+                        background: "transparent",
+                        border: "none",
+                        cursor: "pointer",
+                        fontSize: "10px",
+                        fontWeight: "600",
+                        color: "var(--primary-blue)",
+                        transition: "all 0.3s ease",
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "6px",
+                        }}
+                      >
+                        <span style={{ fontSize: "8px" }}>🏷️</span>
+                        <span>Tags</span>
+                      </div>
+                      <span
+                        style={{
+                          fontSize: "8px",
+                          transform: showTagsDropdown
+                            ? "rotate(180deg)"
+                            : "rotate(0deg)",
+                          transition: "transform 0.3s ease",
+                        }}
+                      >
+                        ▼
+                      </span>
+                    </button>
+                    {showTagsDropdown && (
+                      <div style={{ padding: "0 8px 8px 8px" }}>
+                        <div
+                          style={{
+                            display: "flex",
+                            gap: "4px",
+                            marginBottom: "6px",
+                          }}
+                        >
+                          <select
+                            value={selectedTagFilter}
+                            onChange={(e) =>
+                              setSelectedTagFilter(e.target.value)
+                            }
+                            style={{
+                              flex: 1,
+                              padding: "4px 6px",
+                              borderRadius: "4px",
+                              border: "1px solid var(--blue-200)",
+                              background: "white",
+                              fontSize: "9px",
+                              fontWeight: "500",
+                              color: "var(--primary-blue)",
+                              cursor: "pointer",
+                            }}
+                          >
+                            <option value="">Todas as tags</option>
+                            {(() => {
+                              const noTagsCount = chats.filter(
+                                (chat) => !chat.tags || chat.tags.length === 0
+                              ).length;
+                              return (
+                                <option value="no-tags">
+                                  🚫 Sem tags ({noTagsCount})
+                                </option>
+                              );
+                            })()}
+                            {availableTags.map((tag) => {
+                              const tagCount = chats.filter((chat) =>
+                                chat.tags?.some((t) => t.id === tag.id)
+                              ).length;
+                              return (
+                                <option key={tag.id} value={tag.id}>
+                                  {tag.name} ({tagCount})
+                                </option>
+                              );
+                            })}
+                          </select>
+                          <button
+                            title="Criar nova tag"
+                            onClick={() => {
+                              setSelectedChatForTags(null);
+                              setShowTagModal(true);
+                              setNewTagName("");
+                              setNewTagColor("#25D366");
+                            }}
+                            style={{
+                              background:
+                                "linear-gradient(135deg, var(--success) 0%, #16a34a 100%)",
+                              border: "none",
+                              borderRadius: "4px",
+                              padding: "4px 6px",
+                              fontSize: "8px",
+                              color: "white",
+                              cursor: "pointer",
+                              minWidth: "24px",
+                              height: "24px",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                            }}
+                          >
+                            ➕
+                          </button>
+                        </div>
+                        {/* Botões rápidos de tag */}
+                        {availableTags.length > 0 && (
+                          <div
+                            style={{
+                              display: "flex",
+                              flexWrap: "wrap",
+                              gap: "2px",
+                            }}
+                          ></div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div
+                  className={`list-group list-group-flush ${styles.chatList}`}
+                  style={{
+                    maxHeight: "calc(100vh - 200px)",
+                    overflowY: "auto",
+                    overflowX: "hidden",
+                  }}
+                >
+                  {chatsFilteredBySession.map((chat) => (
+                    <div
+                      key={chat.id}
+                      className={`list-group-item list-group-item-action border-0 ${
+                        styles.chatListItem
+                      } ${selectedChat?.id === chat.id ? styles.active : ""}`}
+                      onClick={() => {
+                        console.log("🎯 Chat selecionado:", chat);
+                        setSelectedChat(chat);
+                      }}
+                    >
+                      <div className="d-flex align-items-start">
+                        <div className={styles.chatAvatarContainer}>
+                          {chat.contact?.avatarUrl ? (
+                            <img
+                              src={chat.contact.avatarUrl}
+                              alt={chat.contact?.name || "Contato"}
+                              className={styles.contactAvatar}
+                              onError={(e) => {
+                                const target = e.target as HTMLImageElement;
+                                target.style.display = "none";
+                                const nextSibling =
+                                  target.nextSibling as HTMLElement;
+                                if (nextSibling) {
+                                  nextSibling.style.display = "flex";
+                                }
+                              }}
+                            />
+                          ) : null}
+                          <div
+                            className={styles.chatAvatar}
+                            style={{
+                              backgroundColor: "#25D366",
+                              display: chat.contact?.avatarUrl
+                                ? "none"
+                                : "flex",
+                            }}
+                          >
+                            📱
+                          </div>
+                          <h6
+                            className="mb-0 fw-semibold"
+                            style={{ fontSize: "12px" }}
+                          >
+                            {chat.contact?.name || "Sem nome"}
+                          </h6>
+
+                          {/* Nome da sessão */}
+                          <small
+                            className="text-muted"
+                            style={{
+                              fontSize: "9px",
+                              fontWeight: "500",
+                              color: "#25D366",
+                            }}
+                          >
+                            📱 {chat.sessionName || "(sem sessão)"}
+                          </small>
+
+                          {chat.lastMessage && (
+                            <small
+                              className="text-muted ms-2"
+                              style={{
+                                color: "#000000",
+                                fontWeight: "500",
+                                fontSize: "9px",
+                              }}
+                            >
+                              {formatTime(chat.lastMessage.timestamp)}
+                            </small>
+                          )}
+                          <div className="d-flex align-items-center gap-1 ms-2">
+                            <button
+                              className="btn btn-sm btn-outline-secondary"
+                              style={{
+                                padding: "1px 4px",
+                                fontSize: "8px",
+                              }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedChatForTags(chat);
+                                setShowTagModal(true);
+                                initializeLocalTags(chat);
+                              }}
+                              title="Gerenciar tags"
+                            >
+                              🏷️
+                            </button>
+                          </div>
+                        </div>
+                        <div className="flex-grow-1 ms-3">
+                          {chat.lastMessage && (
+                            <p
+                              className="mb-0 text-muted small mt-1"
+                              style={{ fontSize: "10px" }}
+                            >
+                              {chat.lastMessage.text &&
+                              chat.lastMessage.text.length > 40
+                                ? chat.lastMessage.text.substring(0, 40) + "..."
+                                : chat.lastMessage.text}
+                              <span
+                                className={`badge badge-sm me-1 ${
+                                  styles.badgeHover
+                                } ${
+                                  chat.lastMessage.direction === "outbound"
+                                    ? "bg-success"
+                                    : "bg-success"
+                                }`}
+                                style={{
+                                  paddingLeft: "5px",
+                                  color:
+                                    chat.lastMessage.direction === "outbound"
+                                      ? "green"
+                                      : "#25D366",
+                                  backgroundColor:
+                                    chat.lastMessage.direction === "outbound"
+                                      ? ""
+                                      : "transparent",
+                                }}
+                              >
+                                {chat.lastMessage.direction === "outbound"
+                                  ? "Enviada"
+                                  : "●"}
+                              </span>
+                            </p>
+                          )}
+                          {chat.tags && chat.tags.length > 0 && (
+                            <div className="mt-1">
+                              {chat.tags.map((tag) => (
+                                <span
+                                  key={tag.id}
+                                  className="badge me-1"
+                                  style={{
+                                    backgroundColor: tag.color,
+                                    fontSize: "7px",
+                                    color: "white",
+                                    padding: "1px 3px",
+                                    borderRadius: "3px",
+                                  }}
+                                >
+                                  {tag.name}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {chats.length === 0 && (
+                  <div
+                    className={styles.emptyState}
+                    style={{ height: "300px" }}
+                  >
+                    <div className={styles.emptyIcon}>📱</div>
+                    <p className={styles.emptyDescription}>
+                      Nenhuma conversa do WhatsApp encontrada
+                    </p>
+                  </div>
+                )}
+
+                {chats.length > 0 && chatsFilteredBySession.length === 0 && (
+                  <div
+                    className={styles.emptyState}
+                    style={{ height: "300px" }}
+                  >
+                    <div className={styles.emptyIcon}>
+                      {selectedTagFilter
+                        ? selectedTagFilter === "no-tags"
+                          ? "🚫"
+                          : "🏷️"
+                        : "🔍"}
+                    </div>
+                    <p className={styles.emptyDescription}>
+                      Nenhuma conversa encontrada com os filtros aplicados
+                    </p>
+                    <button
+                      className="btn btn-sm btn-outline-primary mt-2"
+                      onClick={() => {
+                        setSelectedTagFilter("");
+                        setSelectedSession("");
+                      }}
+                    >
+                      Limpar todos os filtros
+                    </button>
+                    <p className="text-muted mt-2" style={{ fontSize: "11px" }}>
+                      Ou pressione <kbd>Esc</kbd> para limpar os filtros
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Área de Mensagens - Lado Direito */}
+              <div className={styles.messageArea}>
+                {selectedChat ? (
+                  <>
+                    {/* Header do Chat */}
+                    <div className={styles.messageHeader}>
+                      <div
+                        className="d-flex align-items-center justify-content-between w-100"
+                        style={{ minHeight: "60px" }}
+                      >
+                        <div
+                          className="d-flex align-items-center"
+                          style={{ flex: 1, minWidth: 0 }}
+                        >
+                          {/* Botão de voltar para mobile */}
+                          <button
+                            className="btn btn-sm btn-outline-secondary d-md-none me-2"
+                            onClick={() => setIsMobileSidebarOpen(true)}
+                            style={{
+                              padding: "4px 8px",
+                              fontSize: "12px",
+                            }}
+                          >
+                            <i className="fe fe-arrow-left"></i>
+                          </button>
+                          <div className={styles.chatAvatarContainer}>
+                            {selectedChat.contact?.avatarUrl ? (
+                              <img
+                                src={selectedChat.contact.avatarUrl}
+                                alt={selectedChat.contact?.name || "Contato"}
+                                className={styles.contactAvatar}
+                                style={{
+                                  width: "40px",
+                                  height: "40px",
+                                  marginRight: "12px",
+                                }}
+                                onError={(e) => {
+                                  const target = e.target as HTMLImageElement;
+                                  target.style.display = "none";
+                                  const nextSibling =
+                                    target.nextSibling as HTMLElement;
+                                  if (nextSibling) {
+                                    nextSibling.style.display = "flex";
+                                  }
+                                }}
+                              />
+                            ) : null}
+                            <div
+                              className={styles.chatAvatar}
+                              style={{
+                                backgroundColor: "#25D366",
+                                width: "40px",
+                                height: "40px",
+                                fontSize: "16px",
+                                marginRight: "12px",
+                                display: selectedChat.contact?.avatarUrl
+                                  ? "none"
+                                  : "flex",
+                              }}
+                            >
+                              📱
+                            </div>
+                          </div>
+                          <div>
+                            <div className="d-flex align-items-center gap-2">
+                              <h6 className="mb-0">
+                                {selectedChat.contact?.name || "Sem nome"}
+                              </h6>
+                            </div>
+                            <small
+                              className="text-muted"
+                              style={{
+                                color: "#000000",
+                              }}
+                            >
+                              {formatBRPhone(selectedChat.contact?.phone) ||
+                                "Sem telefone"}
+                            </small>
+                          </div>
+                        </div>
+                      </div>
+                      <div
+                        className="d-none d-md-flex align-items-center gap-2"
+                        style={{
+                          display: "flex",
+                          flexDirection: "row",
+                          justifyContent: "flex-end",
+                          alignItems: "center",
+                          flexShrink: 0,
+                          minWidth: "fit-content",
+                          marginLeft: "12px",
+                        }}
+                      >
+                        <button
+                          onClick={async () => {
+                            setShowScheduledModal(true);
+                            await loadScheduled();
+                          }}
+                          title="Mensagens agendadas"
+                          style={{
+                            background:
+                              "linear-gradient(135deg, var(--blue-50) 0%, var(--blue-100) 100%)",
+                            border: "2px solid var(--blue-200)",
+                            borderRadius: "12px",
+                            padding: "8px 12px",
+                            fontSize: "12px",
+                            fontWeight: "600",
+                            color: "var(--primary-blue)",
+                            cursor: "pointer",
+                            transition: "all 0.3s ease",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "8px",
+                            boxShadow: "var(--shadow-sm)",
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.background =
+                              "linear-gradient(135deg, var(--primary-blue) 0%, var(--blue-600) 100%)";
+                            e.currentTarget.style.color = "white";
+                            e.currentTarget.style.transform =
+                              "translateY(-2px)";
+                            e.currentTarget.style.boxShadow =
+                              "var(--shadow-md)";
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.background =
+                              "linear-gradient(135deg, var(--blue-50) 0%, var(--blue-100) 100%)";
+                            e.currentTarget.style.color = "var(--primary-blue)";
+                            e.currentTarget.style.transform = "translateY(0)";
+                            e.currentTarget.style.boxShadow =
+                              "var(--shadow-sm)";
+                          }}
+                        >
+                          <Clock style={{ width: "16px", height: "16px" }} />
+                          <span>Agendadas</span>
+                        </button>
+
+                        <button
+                          onClick={async () => {
+                            if (!selectedChat?.contact?.id) {
+                              console.error(
+                                "❌ Contact ID não encontrado:",
+                                selectedChat
+                              );
+                              return;
+                            }
+                            const newArchived = !selectedChat.archived;
+                            console.log("🔄 Arquivando mensagens do contato:", {
+                              contactId: selectedChat.contact.id,
+                              sessionId: selectedChat.sessionId,
+                              archived: newArchived,
+                            });
+
+                            try {
+                              const response = await fetch(
+                                "/api/whatsapp/archive",
+                                {
+                                  method: "POST",
+                                  headers: {
+                                    "Content-Type": "application/json",
+                                  },
+                                  body: JSON.stringify({
+                                    contactId: selectedChat.contact.id,
+                                    sessionId: selectedChat.sessionId,
+                                    archived: newArchived,
+                                  }),
+                                }
+                              );
+
+                              const result = await response.json();
+                              console.log(
+                                "✅ Resposta do arquivamento:",
+                                result
+                              );
+
+                              if (!result.status) {
+                                console.error(
+                                  "❌ Erro no arquivamento:",
+                                  result.error
+                                );
+                                alert(
+                                  `Erro ao arquivar mensagens: ${result.error}`
+                                );
+                                return;
+                              }
+
+                              await fetchChats(false, showArchived);
+                              setSelectedChat({
+                                ...selectedChat,
+                                archived: newArchived,
+                              });
+                            } catch (error) {
+                              console.error(
+                                "❌ Erro na requisição de arquivamento:",
+                                error
+                              );
+                              alert(
+                                "Erro ao arquivar mensagens. Tente novamente."
+                              );
+                            }
+                          }}
+                          title={
+                            selectedChat?.archived
+                              ? "Desarquivar mensagens"
+                              : "Arquivar mensagens"
+                          }
+                          style={{
+                            background: selectedChat?.archived
+                              ? "linear-gradient(135deg, var(--warning) 0%, #f59e0b 100%)"
+                              : "linear-gradient(135deg, var(--blue-50) 0%, var(--blue-100) 100%)",
+                            border: selectedChat?.archived
+                              ? "2px solid #f59e0b"
+                              : "2px solid var(--blue-200)",
+                            borderRadius: "12px",
+                            padding: "8px 12px",
+                            fontSize: "12px",
+                            fontWeight: "600",
+                            color: selectedChat?.archived
+                              ? "white"
+                              : "var(--primary-blue)",
+                            cursor: "pointer",
+                            transition: "all 0.3s ease",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "8px",
+                            boxShadow: "var(--shadow-sm)",
+                          }}
+                          onMouseEnter={(e) => {
+                            if (selectedChat?.archived) {
+                              e.currentTarget.style.background =
+                                "linear-gradient(135deg, #d97706 0%, #b45309 100%)";
+                              e.currentTarget.style.transform =
+                                "translateY(-2px)";
+                              e.currentTarget.style.boxShadow =
+                                "var(--shadow-md)";
+                            } else {
+                              e.currentTarget.style.background =
+                                "linear-gradient(135deg, var(--primary-blue) 0%, var(--blue-600) 100%)";
+                              e.currentTarget.style.color = "white";
+                              e.currentTarget.style.transform =
+                                "translateY(-2px)";
+                              e.currentTarget.style.boxShadow =
+                                "var(--shadow-md)";
+                            }
+                          }}
+                          onMouseLeave={(e) => {
+                            if (selectedChat?.archived) {
+                              e.currentTarget.style.background =
+                                "linear-gradient(135deg, var(--warning) 0%, #f59e0b 100%)";
+                              e.currentTarget.style.transform = "translateY(0)";
+                              e.currentTarget.style.boxShadow =
+                                "var(--shadow-sm)";
+                            } else {
+                              e.currentTarget.style.background =
+                                "linear-gradient(135deg, var(--blue-50) 0%, var(--blue-100) 100%)";
+                              e.currentTarget.style.color =
+                                "var(--primary-blue)";
+                              e.currentTarget.style.transform = "translateY(0)";
+                              e.currentTarget.style.boxShadow =
+                                "var(--shadow-sm)";
+                            }
+                          }}
+                        >
+                          <Archive style={{ width: "16px", height: "16px" }} />
+                          <span>
+                            {selectedChat?.archived
+                              ? "Desarquivar"
+                              : "Arquivar"}
+                          </span>
+                        </button>
+
+                        <button
+                          onClick={() => setShowScheduleNewModal(true)}
+                          title="Agendar nova mensagem"
+                          style={{
+                            background:
+                              "linear-gradient(135deg, var(--success) 0%, #16a34a 100%)",
+                            border: "2px solid var(--success)",
+                            borderRadius: "12px",
+                            padding: "8px 12px",
+                            fontSize: "13px",
+                            fontWeight: "600",
+                            color: "white",
+                            cursor: "pointer",
+                            transition: "all 0.3s ease",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "8px",
+                            boxShadow: "var(--shadow-sm)",
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.background =
+                              "linear-gradient(135deg, #16a34a 0%, #15803d 100%)";
+                            e.currentTarget.style.transform =
+                              "translateY(-2px)";
+                            e.currentTarget.style.boxShadow =
+                              "var(--shadow-md)";
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.background =
+                              "linear-gradient(135deg, var(--success) 0%, #16a34a 100%)";
+                            e.currentTarget.style.transform = "translateY(0)";
+                            e.currentTarget.style.boxShadow =
+                              "var(--shadow-sm)";
+                          }}
+                        >
+                          <Plus style={{ width: "16px", height: "16px" }} />
+                          <span>Agendar</span>
+                        </button>
+                      </div>
+                    </div>
+                    {/* Mensagens */}
+                    <div className={styles.messagesContainer}>
+                      {messagesLoading ? (
+                        <div className="text-center">
+                          <div className="spinner-border spinner-border-sm text-primary">
+                            <span className="visually-hidden">
+                              Carregando mensagens...
+                            </span>
+                          </div>
+                        </div>
+                      ) : messages.length > 0 ? (
+                        messages.map((message, index) => (
+                          <div key={message.id} className={styles.messageGroup}>
+                            {/* Separador de data */}
+                            {(index === 0 ||
+                              formatDate(message.timestamp) !==
+                                formatDate(messages[index - 1].timestamp)) && (
+                              <div className={styles.dateSeparator}>
+                                <span className={styles.dateLabel}>
+                                  {formatDate(message.timestamp)}
+                                </span>
+                              </div>
+                            )}
+
+                            <div
+                              className={`${styles.messageWrapper} ${
+                                message.direction === "outbound"
+                                  ? styles.outbound
+                                  : styles.inbound
+                              }`}
+                            >
+                              <div
+                                className={`${styles.messageBubble} ${
+                                  message.direction === "outbound"
+                                    ? styles.outbound
+                                    : styles.inbound
+                                }`}
+                              >
+                                {/* Mensagem de Áudio */}
+                                {(message.type === "audio" ||
+                                  message.type === "ptt") &&
+                                (message.mediaUrl || message.body) ? (
+                                  <div className={styles.audioMessage}>
+                                    <div className="d-flex align-items-center gap-2">
+                                      <i
+                                        className="fe fe-volume-2"
+                                        style={{
+                                          fontSize: "18px",
+                                          color: "#25D366",
+                                        }}
+                                      ></i>
+                                      <div className="flex-grow-1">
+                                        <audio
+                                          controls
+                                          style={{
+                                            width: "100%",
+                                            height: "32px",
+                                            maxWidth: "200px",
+                                          }}
+                                        >
+                                          <source
+                                            src={
+                                              message.mediaUrl || message.body
+                                            }
+                                            type="audio/ogg"
+                                          />
+                                          <source
+                                            src={
+                                              message.mediaUrl || message.body
+                                            }
+                                            type="audio/mpeg"
+                                          />
+                                          <source
+                                            src={
+                                              message.mediaUrl || message.body
+                                            }
+                                            type="audio/wav"
+                                          />
+                                          Seu navegador não suporta áudio.
+                                        </audio>
+                                      </div>
+                                    </div>
+                                  </div>
+                                ) : message.type === "document" &&
+                                  (message.mediaUrl || message.body) ? (
+                                  /* Mensagem de Documento */
+                                  <div className={styles.documentMessage}>
+                                    <div className={styles.documentContainer}>
+                                      <div className={styles.documentIcon}>
+                                        <i className="fe fe-file-text"></i>
+                                      </div>
+                                      <div className={styles.documentInfo}>
+                                        <div className={styles.documentName}>
+                                          {message.fileName || "Documento"}
+                                        </div>
+                                        <div className={styles.documentType}>
+                                          {message.mimetype ||
+                                            "application/octet-stream"}
+                                        </div>
+                                      </div>
+                                      <a
+                                        href={
+                                          (
+                                            message.mediaUrl || message.body
+                                          )?.includes("mmg.whatsapp.net")
+                                            ? `/api/whatsapp/proxy-image?url=${encodeURIComponent(
+                                                (message.mediaUrl ||
+                                                  message.body) as string
+                                              )}`
+                                            : message.mediaUrl || message.body
+                                        }
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className={styles.documentDownload}
+                                        title="Baixar documento"
+                                      >
+                                        <i className="fe fe-download"></i>
+                                      </a>
+                                    </div>
+                                    {message.caption && (
+                                      <p className={styles.documentCaption}>
+                                        {message.caption}
+                                      </p>
+                                    )}
+                                  </div>
+                                ) : message.mediaType === "document" &&
+                                  message.body &&
+                                  message.mimetype === "application/pdf" ? (
+                                  <iframe
+                                    src={
+                                      isMounted
+                                        ? URL.createObjectURL(
+                                            base64ToBlob(
+                                              message.body,
+                                              message.mimetype
+                                            )
+                                          )
+                                        : ""
+                                    }
+                                    width="100%"
+                                    height="400"
+                                    style={{
+                                      border: "1px solid #ccc",
+                                      borderRadius: "4px",
+                                      marginTop: "8px",
+                                    }}
+                                    title={message.fileName || "PDF"}
+                                  />
+                                ) : message.type === "image" &&
+                                  (message.mediaUrl || message.body) ? (
+                                  /* Mensagem de Imagem */
+                                  <div className={styles.imageMessage}>
+                                    <div className={styles.imageContainer}>
+                                      <img
+                                        src={
+                                          (
+                                            message.mediaUrl || message.body
+                                          )?.includes("mmg.whatsapp.net")
+                                            ? `/api/whatsapp/proxy-image?url=${encodeURIComponent(
+                                                (message.mediaUrl ||
+                                                  message.body) as string
+                                              )}`
+                                            : message.mediaUrl || message.body
+                                        }
+                                        alt={message.caption || "Imagem"}
+                                        onError={(e) => {
+                                          const target =
+                                            e.target as HTMLImageElement;
+                                          target.style.display = "none";
+                                          const nextSibling =
+                                            target.nextSibling as HTMLElement;
+                                          if (nextSibling) {
+                                            nextSibling.style.display = "flex";
+                                          }
+                                        }}
+                                        className={styles.messageImage}
+                                        style={{
+                                          maxWidth: "100%",
+                                          maxHeight: "300px",
+                                          borderRadius: "8px",
+                                          objectFit: "cover",
+                                        }}
+                                      />
+                                      <div
+                                        className={styles.imageError}
+                                        style={{
+                                          display: "none",
+                                          alignItems: "center",
+                                          justifyContent: "center",
+                                          padding: "20px",
+                                          backgroundColor: "#f8f9fa",
+                                          borderRadius: "8px",
+                                          border: "1px solid #dee2e6",
+                                          color: "#6c757d",
+                                          fontSize: "14px",
+                                        }}
+                                      >
+                                        <i className="fe fe-image me-2"></i>
+                                        Imagem não disponível
+                                        <br />
+                                        <small
+                                          style={{
+                                            fontSize: "10px",
+                                            marginTop: "4px",
+                                          }}
+                                        >
+                                          URL: {message.mediaUrl}
+                                        </small>
+                                      </div>
+                                    </div>
+                                    {message.caption && (
+                                      <p className={styles.imageCaption}>
+                                        {message.caption}
+                                      </p>
+                                    )}
+                                  </div>
+                                ) : message.type === "video" &&
+                                  (message.mediaUrl || message.body) ? (
+                                  /* Mensagem de Vídeo */
+                                  <div className={styles.videoMessage}>
+                                    <div className={styles.videoContainer}>
+                                      <video
+                                        src={
+                                          (
+                                            message.mediaUrl || message.body
+                                          )?.includes("mmg.whatsapp.net")
+                                            ? `/api/whatsapp/proxy-image?url=${encodeURIComponent(
+                                                (message.mediaUrl ||
+                                                  message.body) as string
+                                              )}`
+                                            : message.mediaUrl || message.body
+                                        }
+                                        controls
+                                        className={styles.messageVideo}
+                                        style={{
+                                          maxWidth: "100%",
+                                          maxHeight: "300px",
+                                          borderRadius: "8px",
+                                        }}
+                                        onError={(e) => {
+                                          const target =
+                                            e.target as HTMLVideoElement;
+                                          target.style.display = "none";
+                                          const nextSibling =
+                                            target.nextSibling as HTMLElement;
+                                          if (nextSibling) {
+                                            nextSibling.style.display = "flex";
+                                          }
+                                        }}
+                                      />
+                                      <div
+                                        className={styles.videoError}
+                                        style={{
+                                          display: "none",
+                                          alignItems: "center",
+                                          justifyContent: "center",
+                                          padding: "20px",
+                                          backgroundColor: "#f8f9fa",
+                                          borderRadius: "8px",
+                                          border: "1px solid #dee2e6",
+                                          color: "#6c757d",
+                                          fontSize: "14px",
+                                        }}
+                                      >
+                                        <i className="fe fe-video me-2"></i>
+                                        Vídeo não disponível
+                                      </div>
+                                    </div>
+                                    {message.caption && (
+                                      <p className={styles.videoCaption}>
+                                        {message.caption}
+                                      </p>
+                                    )}
+                                  </div>
+                                ) : (
+                                  /* Mensagem de Texto */
+                                  <p className={styles.messageText}>
+                                    {message.text ||
+                                      message.caption ||
+                                      "Mensagem sem conteúdo"}
+                                  </p>
+                                )}
+
+                                <div className={styles.messageFooter}>
+                                  <small className={styles.messageTime}>
+                                    {formatTime(message.timestamp)}
+                                  </small>
+                                  {message.direction === "outbound" && (
+                                    <span className={styles.messageStatus}>
+                                      ✓✓
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        ))
+                      ) : (
+                        <div className={styles.emptyState}>
+                          <div className={styles.emptyIcon}>📝</div>
+                          <p className={styles.emptyDescription}>
+                            Nenhuma mensagem encontrada
+                          </p>
+                        </div>
+                      )}
+                      <div ref={messagesEndRef} />
+                    </div>
+                    {/* Notificação de Sucesso */}
+                    {showSuccessMessage && (
+                      <div
+                        className="alert alert-success alert-dismissible fade show mx-3 mb-0"
+                        style={{
+                          borderRadius: "8px 8px 0 0",
+                          fontSize: "14px",
+                          padding: "8px 12px",
+                        }}
+                      >
+                        <i className="fe fe-check-circle me-2"></i>
+                        Mensagem enviada com sucesso!
+                      </div>
+                    )}
+
+                    {/* Indicador de gravação */}
+                    {isRecording && (
+                      <div
+                        className="alert alert-warning mx-3 mb-0"
+                        style={{
+                          borderRadius: "8px 8px 0 0",
+                          fontSize: "14px",
+                          padding: "8px 12px",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "8px",
+                        }}
+                      >
+                        <div
+                          className="spinner-border spinner-border-sm"
+                          role="status"
+                          style={{ width: "16px", height: "16px" }}
+                        >
+                          <span className="visually-hidden">Gravando...</span>
+                        </div>
+                        <span>
+                          Gravando áudio... {formatRecordingTime(recordingTime)}
+                        </span>
+                        <button
+                          className="btn btn-sm btn-outline-danger ms-auto"
+                          onClick={cancelRecording}
+                          style={{ padding: "2px 8px", fontSize: "12px" }}
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    )}
+                    {/* Área de Envio de Mensagem */}
+                    <div className={styles.messageInputArea}>
+                      {/* Botões de mídia - linha superior em mobile */}
+                      {isMobile && (
+                        <div className={styles.mobileMediaButtons}>
+                          <label
+                            className={styles.audioButton}
+                            title="Enviar imagem"
+                          >
+                            <ImageIcon size={isMobile ? 18 : 20} />
+                            <input
+                              type="file"
+                              accept="image/*"
+                              hidden
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) sendImage(file);
+                                e.target.value = "";
+                              }}
+                            />
+                          </label>
+                          <label
+                            className={styles.audioButton}
+                            title="Enviar documento PDF"
+                          >
+                            <FileText size={isMobile ? 18 : 20} />
+                            <input
+                              type="file"
+                              accept="application/pdf"
+                              hidden
+                              onChange={async (e) => {
+                                const file = e.target.files?.[0];
+                                if (file && selectedChat) {
+                                  try {
+                                    const result = await enviarPDF(
+                                      selectedChat.chatId,
+                                      selectedChat.sessionName,
+                                      file
+                                    );
+                                    console.log(
+                                      "📄 Resultado envio PDF:",
+                                      result
+                                    );
+
+                                    if (result.success) {
+                                      fetchMessages(
+                                        selectedChat.id,
+                                        selectedChat.sessionName,
+                                        false
+                                      );
+                                      fetchChats(false, showArchived);
+                                      setShowSuccessMessage(true);
+                                      setTimeout(
+                                        () => setShowSuccessMessage(false),
+                                        2000
+                                      );
+                                    } else {
+                                      alert(
+                                        `Erro ao enviar PDF: ${
+                                          result.error || result.details
+                                        }`
+                                      );
+                                    }
+                                  } catch (err) {
+                                    console.error(
+                                      "❌ Erro ao enviar PDF:",
+                                      err
+                                    );
+                                    alert("Erro de conexão ao enviar PDF.");
+                                  }
+                                }
+                                e.target.value = "";
+                              }}
+                            />
+                          </label>
+                          <label
+                            className={styles.audioButton}
+                            title="Enviar vídeo"
+                          >
+                            <Video size={isMobile ? 18 : 20} />
+                            <input
+                              type="file"
+                              accept="video/*"
+                              hidden
+                              onChange={async (e) => {
+                                const file = e.target.files?.[0];
+                                if (file && selectedChat) {
+                                  try {
+                                    const result = await enviarVideo(
+                                      selectedChat.chatId,
+                                      selectedChat.sessionName,
+                                      file
+                                    );
+                                    console.log(
+                                      "🎥 Resultado envio vídeo:",
+                                      result
+                                    );
+
+                                    if (result.success) {
+                                      fetchMessages(
+                                        selectedChat.id,
+                                        selectedChat.sessionName,
+                                        false
+                                      );
+                                      fetchChats(false, showArchived);
+                                      setShowSuccessMessage(true);
+                                      setTimeout(
+                                        () => setShowSuccessMessage(false),
+                                        2000
+                                      );
+                                    } else {
+                                      alert(
+                                        `Erro ao enviar vídeo: ${
+                                          result.error || result.details
+                                        }`
+                                      );
+                                    }
+                                  } catch (err) {
+                                    console.error(
+                                      "❌ Erro ao enviar vídeo:",
+                                      err
+                                    );
+                                    alert("Erro de conexão ao enviar vídeo.");
+                                  }
+                                }
+                                e.target.value = "";
+                              }}
+                            />
+                          </label>
+                          <button
+                            className={`${styles.audioButton} ${
+                              isRecording ? styles.recording : ""
+                            }`}
+                            onClick={
+                              isRecording ? stopRecording : startRecording
+                            }
+                            disabled={sending || sendingAudio}
+                            title={
+                              isRecording ? "Parar gravação" : "Gravar áudio"
+                            }
+                          >
+                            {isRecording ? (
+                              <StopCircle size={isMobile ? 18 : 20} />
+                            ) : (
+                              <Mic size={isMobile ? 18 : 20} />
+                            )}
+                          </button>
+                          <button
+                            className={styles.audioButton}
+                            onClick={() =>
+                              setShowQuickRepliesDropdown(
+                                !showQuickRepliesDropdown
+                              )
+                            }
+                            title="Respostas rápidas"
+                          >
+                            <i
+                              className="fe fe-zap"
+                              style={{ fontSize: isMobile ? 18 : 20 }}
+                            ></i>
+                          </button>
+                        </div>
+                      )}
+
+                      {/* Container principal do input */}
+                      <div className={styles.inputContainer}>
+                        <textarea
+                          ref={messageInputRef}
+                          className={styles.messageInput}
+                          placeholder="Digite sua mensagem..."
+                          value={newMessage}
+                          onChange={(e) => setNewMessage(e.target.value)}
+                          onKeyPress={handleKeyPress}
+                          disabled={sending}
+                          rows={1}
+                        />
+
+                        {/* Botão de envio */}
+                        <button
+                          className={styles.sendButton}
+                          onClick={() => sendMessage()}
+                          disabled={
+                            !newMessage.trim() ||
+                            sending ||
+                            sendingAudio ||
+                            isRecording
+                          }
+                        >
+                          {sending ? (
+                            <div
+                              className="spinner-border spinner-border-sm"
+                              role="status"
+                            />
+                          ) : (
+                            <Send size={isMobile ? 18 : 18} />
+                          )}
+                        </button>
+
+                        {/* Botões de mídia - lado direito em desktop */}
+                        {!isMobile && (
+                          <>
+                            <label
+                              className={styles.audioButton}
+                              title="Enviar imagem"
+                            >
+                              <ImageIcon size={20} />
+                              <input
+                                type="file"
+                                accept="image/*"
+                                hidden
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0];
+                                  if (file) sendImage(file);
+                                  e.target.value = "";
+                                }}
+                              />
+                            </label>
+                            <label
+                              className={styles.audioButton}
+                              title="Enviar documento PDF"
+                            >
+                              <FileText size={20} />
+                              <input
+                                type="file"
+                                accept="application/pdf"
+                                hidden
+                                onChange={async (e) => {
+                                  const file = e.target.files?.[0];
+                                  if (file && selectedChat) {
+                                    try {
+                                      const result = await enviarPDF(
+                                        selectedChat.chatId,
+                                        selectedChat.sessionName,
+                                        file
+                                      );
+                                      console.log(
+                                        "📄 Resultado envio PDF:",
+                                        result
+                                      );
+
+                                      if (result.success) {
+                                        fetchMessages(
+                                          selectedChat.id,
+                                          selectedChat.sessionName,
+                                          false
+                                        );
+                                        fetchChats(false, showArchived);
+                                        setShowSuccessMessage(true);
+                                        setTimeout(
+                                          () => setShowSuccessMessage(false),
+                                          2000
+                                        );
+                                      } else {
+                                        alert(
+                                          `Erro ao enviar PDF: ${
+                                            result.error || result.details
+                                          }`
+                                        );
+                                      }
+                                    } catch (err) {
+                                      console.error(
+                                        "❌ Erro ao enviar PDF:",
+                                        err
+                                      );
+                                      alert("Erro de conexão ao enviar PDF.");
+                                    }
+                                  }
+                                  e.target.value = "";
+                                }}
+                              />
+                            </label>
+                            <label
+                              className={styles.audioButton}
+                              title="Enviar vídeo"
+                            >
+                              <Video size={20} />
+                              <input
+                                type="file"
+                                accept="video/*"
+                                hidden
+                                onChange={async (e) => {
+                                  const file = e.target.files?.[0];
+                                  if (file && selectedChat) {
+                                    try {
+                                      const result = await enviarVideo(
+                                        selectedChat.chatId,
+                                        selectedChat.sessionName,
+                                        file
+                                      );
+                                      console.log(
+                                        "🎥 Resultado envio vídeo:",
+                                        result
+                                      );
+
+                                      if (result.success) {
+                                        fetchMessages(
+                                          selectedChat.id,
+                                          selectedChat.sessionName,
+                                          false
+                                        );
+                                        fetchChats(false, showArchived);
+                                        setShowSuccessMessage(true);
+                                        setTimeout(
+                                          () => setShowSuccessMessage(false),
+                                          2000
+                                        );
+                                      } else {
+                                        alert(
+                                          `Erro ao enviar vídeo: ${
+                                            result.error || result.details
+                                          }`
+                                        );
+                                      }
+                                    } catch (err) {
+                                      console.error(
+                                        "❌ Erro ao enviar vídeo:",
+                                        err
+                                      );
+                                      alert("Erro de conexão ao enviar vídeo.");
+                                    }
+                                  }
+                                  e.target.value = "";
+                                }}
+                              />
+                            </label>
+                            <button
+                              className={`${styles.audioButton} ${
+                                isRecording ? styles.recording : ""
+                              }`}
+                              onClick={
+                                isRecording ? stopRecording : startRecording
+                              }
+                              disabled={sending || sendingAudio}
+                              title={
+                                isRecording ? "Parar gravação" : "Gravar áudio"
+                              }
+                            >
+                              {isRecording ? (
+                                <StopCircle size={20} />
+                              ) : (
+                                <Mic size={20} />
+                              )}
+                            </button>
+                            <button
+                              className={styles.audioButton}
+                              onClick={() =>
+                                setShowQuickRepliesDropdown(
+                                  !showQuickRepliesDropdown
+                                )
+                              }
+                              title="Respostas rápidas"
+                            >
+                              <Zap size={20} />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <div className={styles.emptyState}>
+                    <div className={styles.emptyIcon}>📱</div>
+                    <h5 className={styles.emptyTitle}>
+                      Selecione uma conversa
+                    </h5>
+                    <p className={styles.emptyDescription}>
+                      Escolha uma conversa na lista para ver as mensagens do
+                      WhatsApp
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Modal de Gerenciamento de Tags */}
+      <Dialog
+        open={showTagModal}
+        onOpenChange={(open) => {
+          if (!open) {
+            if (hasUnsavedChanges) {
+              if (confirm("Você tem mudanças não salvas. Deseja descartar?")) {
+                setShowTagModal(false);
+                setSelectedChatForTags(null);
+              }
+            } else {
+              setShowTagModal(false);
+              setSelectedChatForTags(null);
+            }
+          } else {
+            setShowTagModal(true);
+          }
+        }}
+      >
+        <DialogContent
+          className={styles.whatsappModal}
+          style={{
+            maxWidth: "90vw",
+            width: "100%",
+            maxHeight: "90vh",
+            borderRadius: 16,
+            margin: "20px",
+          }}
+        >
+          <DialogHeader>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 12,
+                background: "#f6fdf9",
+                borderRadius: 12,
+                padding: "16px 20px 12px 20px",
+                margin: "-24px -24px 0 -24px",
+                borderBottom: "1px solid #e9edef",
+              }}
+            >
+              <span
+                style={{
+                  background: "#25D366",
+                  color: "white",
+                  borderRadius: "50%",
+                  width: 40,
+                  height: 40,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: 22,
+                  boxShadow: "0 2px 8px #25d36622",
+                }}
+              >
+                <i className="fe fe-tag"></i>
+              </span>
+              <div>
+                <DialogTitle
+                  style={{
+                    fontSize: 20,
+                    fontWeight: 700,
+                    color: "#111b21",
+                    marginBottom: 2,
+                  }}
+                >
+                  Gerenciar Tags{" "}
+                  {selectedChatForTags?.contact?.name
+                    ? `- ${selectedChatForTags.contact.name}`
+                    : ""}
+                  {hasUnsavedChanges && (
+                    <span
+                      className="badge bg-warning ms-2"
+                      style={{ fontSize: "10px" }}
+                    >
+                      Mudanças não salvas
+                    </span>
+                  )}
+                </DialogTitle>
+                <div
+                  style={{
+                    fontSize: 13,
+                    color: "#25D366",
+                    fontWeight: 500,
+                  }}
+                >
+                  Organize e crie tags para seus contatos do WhatsApp
+                </div>
+              </div>
+            </div>
+          </DialogHeader>
+          {/* Mensagem de Sucesso */}
+          {showTagSuccessMessage && (
+            <div
+              className="alert alert-success mx-3 mb-0"
+              style={{
+                borderRadius: 8,
+                marginTop: 16,
+                marginBottom: 0,
+                background: "#e6f9f0",
+                color: "#25D366",
+                border: "none",
+                fontWeight: 600,
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+              }}
+            >
+              <i className="fe fe-check-circle" style={{ fontSize: 18 }}></i>
+              Tags salvas com sucesso!
+              <span
+                className="ms-2"
+                style={{ fontWeight: 400, color: "#111b21" }}
+              >
+                O modal será fechado automaticamente...
+              </span>
+            </div>
+          )}
+          <div className="modal-body" style={{ padding: "24px 0 0 0" }}>
+            {/* Tags Atuais */}
+            <div className="mb-4">
+              <h6
+                style={{
+                  fontWeight: 700,
+                  color: "#25D366",
+                  fontSize: 15,
+                  marginBottom: 8,
+                }}
+              >
+                Tags Atuais
+              </h6>
+              {localChatTags && localChatTags.length > 0 ? (
+                <div className="d-flex flex-wrap gap-2">
+                  {localChatTags.map((tag) => (
+                    <span
+                      key={tag.id}
+                      className="badge d-flex align-items-center gap-1"
+                      style={{
+                        background: tag.color + "22",
+                        color: tag.color,
+                        fontSize: "13px",
+                        borderRadius: "16px",
+                        padding: "6px 14px",
+                        fontWeight: 600,
+                        border: `1.5px solid ${tag.color}`,
+                        boxShadow: "0 1px 4px #0001",
+                        cursor: "pointer",
+                        minWidth: "60px",
+                        transition: "background 0.15s, color 0.15s",
+                        opacity: showTagSuccessMessage ? 0.6 : 1,
+                      }}
+                      title="Clique para remover esta tag"
+                      onClick={() =>
+                        !showTagSuccessMessage && removeTagLocally(tag.id)
+                      }
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && !showTagSuccessMessage)
+                          removeTagLocally(tag.id);
+                      }}
+                      tabIndex={0}
+                    >
+                      <i
+                        className="fe fe-tag me-1"
+                        style={{ fontSize: 13 }}
+                      ></i>
+                      {tag.name}
+                      <button
+                        className="btn-close btn-close-white ms-1"
+                        style={{
+                          fontSize: "8px",
+                          filter: "invert(1)",
+                          opacity: 0.7,
+                          marginLeft: 6,
+                        }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeTagLocally(tag.id);
+                        }}
+                        title="Remover tag"
+                        disabled={showTagSuccessMessage}
+                      ></button>
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-muted" style={{ fontSize: 13 }}>
+                  Nenhuma tag atribuída
+                </p>
+              )}
+            </div>
+            <hr
+              style={{
+                border: "none",
+                borderTop: "1px solid #e9edef",
+                margin: "18px 0",
+              }}
+            />
+            {/* Atribuir Tags Existentes */}
+            <div className="mb-4">
+              <h6
+                style={{
+                  fontWeight: 700,
+                  color: "#25D366",
+                  fontSize: 15,
+                  marginBottom: 8,
+                }}
+              >
+                Atribuir Tags Existentes
+              </h6>
+              {availableTags.length > 0 ? (
+                <div className="d-flex flex-wrap gap-2">
+                  {availableTags
+                    .filter(
+                      (tag) => !localChatTags.some((ct) => ct.id === tag.id)
+                    )
+                    .map((tag) => (
+                      <span
+                        key={tag.id}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          border: `1.5px solid ${tag.color}`,
+                          color: tag.color,
+                          background: "white",
+                          borderRadius: 16,
+                          padding: "6px 14px",
+                          fontWeight: 600,
+                          fontSize: 12,
+                          boxShadow: "0 1px 4px #0001",
+                          cursor: showTagSuccessMessage
+                            ? "not-allowed"
+                            : "pointer",
+                          opacity: showTagSuccessMessage ? 0.6 : 1,
+                          marginRight: 6,
+                          marginBottom: 6,
+                          transition: "background 0.15s, color 0.15s",
+                        }}
+                        title="Clique para adicionar esta tag"
+                        onClick={() =>
+                          !showTagSuccessMessage && assignTagLocally(tag.id)
+                        }
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && !showTagSuccessMessage)
+                            assignTagLocally(tag.id);
+                        }}
+                        tabIndex={0}
+                      >
+                        <i
+                          className="fe fe-tag me-1"
+                          style={{ fontSize: 13 }}
+                        ></i>
+                        {tag.name}{" "}
+                        <span
+                          style={{
+                            fontWeight: 400,
+                            fontSize: 11,
+                            color: "#888",
+                            marginLeft: 2,
+                          }}
+                        >
+                          ({tag._count?.contacts || 0})
+                        </span>
+                      </span>
+                    ))}
+                </div>
+              ) : (
+                <p className="text-muted" style={{ fontSize: 13 }}>
+                  Nenhuma tag disponível
+                </p>
+              )}
+            </div>
+            <hr
+              style={{
+                border: "none",
+                borderTop: "1px solid #e9edef",
+                margin: "18px 0",
+              }}
+            />
+            {/* Criar Nova Tag */}
+            <div className="pt-2" style={{ display: "flex", gap: 10 }}>
+              <h6
+                style={{
+                  fontWeight: 700,
+                  color: "#25D366",
+                  fontSize: 15,
+                  marginBottom: 8,
+                }}
+              >
+                Criar Nova Tag
+              </h6>
+              <div
+                className="row g-2 align-items-end"
+                style={{ display: "flex", gap: 10 }}
+              >
+                <div className="col-md-6">
+                  <input
+                    type="text"
+                    className="form-control form-control-sm"
+                    placeholder="Nome da tag"
+                    value={newTagName}
+                    onChange={(e) => setNewTagName(e.target.value)}
+                    onKeyPress={(e) => {
+                      if (e.key === "Enter") {
+                        createTag();
+                      }
+                    }}
+                    disabled={showTagSuccessMessage}
+                    style={{
+                      borderRadius: 10,
+                      border: "1.5px solid #25D366",
+                      boxShadow: "0 1px 4px #25d36611",
+                      fontWeight: 500,
+                      fontSize: 14,
+                      padding: "0.375rem 0.75rem",
+                    }}
+                    autoFocus
+                  />
+                </div>
+                <div className="col-md-3">
+                  <input
+                    type="color"
+                    className="form-control form-control-sm"
+                    value={newTagColor}
+                    onChange={(e) => setNewTagColor(e.target.value)}
+                    disabled={showTagSuccessMessage}
+                    style={{
+                      borderRadius: 10,
+                      width: 48,
+                      height: 36,
+                    }}
+                  />
+                </div>
+                <div className="col-md-3">
+                  <button
+                    className="btn btn-success btn-sm w-100"
+                    onClick={createTag}
+                    disabled={
+                      !newTagName.trim() || tagsLoading || showTagSuccessMessage
+                    }
+                    style={{
+                      borderRadius: 10,
+                      fontWeight: 600,
+                      fontSize: 14,
+                      boxShadow: "0 1px 4px #25d36622",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 6,
+                      padding: "0.375rem 0.75rem",
+                    }}
+                  >
+                    {tagsLoading ? (
+                      <div
+                        className="spinner-border spinner-border-sm"
+                        role="status"
+                      >
+                        <span className="visually-hidden">Criando...</span>
+                      </div>
+                    ) : (
+                      <>
+                        <i className="fe fe-plus"></i> Criar
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <DialogFooter
+            className="d-flex justify-content-between"
+            style={{
+              borderTop: "1px solid #e9edef",
+              marginTop: 24,
+              paddingTop: 16,
+              background: "#f6fdf9",
+              borderRadius: "0 0 12px 12px",
+              boxShadow: "0 -2px 8px #25d36611",
+            }}
+          >
+            <div>
+              {hasUnsavedChanges && (
+                <button
+                  type="button"
+                  className="btn btn-outline-warning btn-sm"
+                  onClick={cancelTagChanges}
+                  disabled={showTagSuccessMessage}
+                  style={{ borderRadius: 8, fontWeight: 600 }}
+                >
+                  <i className="fe fe-x me-1"></i>
+                  Cancelar Mudanças
+                </button>
+              )}
+            </div>
+            <div className="d-flex gap-2">
+              {hasUnsavedChanges && (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={saveTagChanges}
+                  disabled={savingTags || showTagSuccessMessage}
+                  style={{ borderRadius: 8, fontWeight: 600 }}
+                >
+                  {savingTags ? (
+                    <>
+                      <div
+                        className="spinner-border spinner-border-sm me-2"
+                        role="status"
+                      >
+                        <span className="visually-hidden">Salvando...</span>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <i className="fe fe-save me-1"></i>
+                      Salvar Tags
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={showQuickRepliesModal}
+        onOpenChange={setShowQuickRepliesModal}
+      >
+        <DialogContent
+          className={styles.whatsappModal}
+          style={{
+            maxWidth: isMobile ? "90vw" : "480px",
+            width: "100%",
+            maxHeight: "80vh",
+            borderRadius: 16,
+            overflow: "hidden",
+            padding: 0,
+            margin: "20px auto",
+            display: "flex",
+            flexDirection: "column",
+          }}
+        >
+          {/* Header */}
+          <DialogHeader
+            style={{
+              background:
+                "linear-gradient(135deg, var(--primary-blue) 0%, var(--blue-600) 100%)",
+              color: "white",
+              padding: "24px 28px",
+            }}
+          >
+            <DialogTitle style={{ fontSize: 20, fontWeight: 700, margin: 0 }}>
+              ⚡ Respostas Rápidas
+            </DialogTitle>
+            <p style={{ fontSize: 13, opacity: 0.9, margin: "8px 0 0 0" }}>
+              Crie atalhos de texto, imagem ou áudio para agilizar seu
+              atendimento
+            </p>
+          </DialogHeader>
+
+          {/* Body */}
+          <div
+            style={{
+              padding: 20,
+              display: "flex",
+              flexDirection: "column",
+              gap: 16,
+              flex: 1,
+              overflow: "hidden",
+              minHeight: 0,
+            }}
+          >
+            {/* Seção de Criação - Fixa no topo */}
+            <div style={{ flexShrink: 0 }}>
+              {/* Inputs */}
+              <div
+                style={{ display: "flex", flexDirection: "column", gap: 12 }}
+              >
+                <input
+                  type="text"
+                  className="form-control"
+                  placeholder="Ex: Saudação inicial"
+                  value={newReplyTitle}
+                  onChange={(e) => setNewReplyTitle(e.target.value)}
+                  style={{
+                    borderRadius: 10,
+                    border: "1.5px solid #e9edef",
+                    fontSize: 14,
+                    padding: "10px 14px",
+                  }}
+                />
+
+                <textarea
+                  className="form-control"
+                  rows={3}
+                  placeholder="Digite aqui a mensagem rápida..."
+                  value={newReplyContent}
+                  onChange={(e) => setNewReplyContent(e.target.value)}
+                  style={{
+                    borderRadius: 10,
+                    border: "1.5px solid #e9edef",
+                    fontSize: 14,
+                    padding: "10px 14px",
+                    background: "#f9f9f9",
+                  }}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4" style={{ marginTop: 16 }}>
+                {/* Imagem */}
+                <label className="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-lg p-4 cursor-pointer hover:border-green-500 transition">
+                  <span className="text-sm font-medium text-gray-600 mb-2">
+                    📷 Imagem
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => handleQuickReplyFile(e, "image")}
+                  />
+                </label>
+
+                {/* Vídeo */}
+                <label className="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-lg p-4 cursor-pointer hover:border-green-500 transition">
+                  <span className="text-sm font-medium text-gray-600 mb-2">
+                    🎥 Vídeo
+                  </span>
+                  <input
+                    type="file"
+                    accept="video/*"
+                    className="hidden"
+                    onChange={(e) => handleQuickReplyFile(e, "video")}
+                  />
+                </label>
+
+                {/* Áudio */}
+                <div className="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-lg p-4">
+                  <span className="text-sm font-medium text-gray-600 mb-2">
+                    🎵 Áudio
+                  </span>
+                  <input
+                    type="file"
+                    accept="audio/*"
+                    className="hidden"
+                    id="audio-upload"
+                    onChange={(e) => handleQuickReplyFile(e, "audio")}
+                  />
+                  <label
+                    htmlFor="audio-upload"
+                    className="px-3 py-1 bg-gray-100 text-sm text-gray-700 rounded cursor-pointer hover:bg-green-100 transition"
+                  >
+                    Selecionar
+                  </label>
+
+                  {/* Gravação */}
+                  <div className="mt-2">
+                    {!isRecording ? (
+                      <button
+                        onClick={startRecordingQuickReply}
+                        className="px-3 py-1 bg-green-500 text-white rounded hover:bg-green-600 transition"
+                      >
+                        🎙️ Gravar
+                      </button>
+                    ) : (
+                      <button
+                        onClick={stopRecordingQuickReply}
+                        className="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600 transition"
+                      >
+                        ⏹ Parar
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Documento */}
+                <label className="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-lg p-4 cursor-pointer hover:border-green-500 transition">
+                  <span className="text-sm font-medium text-gray-600 mb-2">
+                    📄 Documento
+                  </span>
+                  <input
+                    type="file"
+                    accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"
+                    className="hidden"
+                    onChange={(e) => handleQuickReplyFile(e, "document")}
+                  />
+                </label>
+              </div>
+
+              {/* Botão principal */}
+              <button
+                className="btn btn-success w-100"
+                style={{
+                  borderRadius: 12,
+                  fontWeight: 600,
+                  fontSize: 15,
+                  padding: "10px 16px",
+                  marginTop: 16,
+                }}
+                onClick={createQuickReply}
+              >
+                + Criar Resposta Rápida
+              </button>
+            </div>
+            <hr style={{ margin: "16px 0" }} />
+            {showQuickRepliesDropdown && (
+              <div
+                style={{
+                  flex: 1,
+                  overflow: "hidden",
+                  display: "flex",
+                  flexDirection: "column",
+                }}
+              >
+                {/* Sistema de Filtros */}
+                <div
+                  style={{
+                    background:
+                      "linear-gradient(135deg, var(--blue-50) 0%, var(--blue-100) 100%)",
+                    border: "2px solid var(--blue-200)",
+                    borderRadius: "16px",
+                    padding: "12px",
+                    marginBottom: "16px",
+                    boxShadow: "var(--shadow-sm)",
+                    flexShrink: 0,
+                  }}
+                >
+                  {/* Tabs de Filtro */}
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: "3px",
+                      marginBottom: "12px",
+                    }}
+                  >
+                    {[
+                      {
+                        key: "all",
+                        label: "Todos",
+                        icon: "📋",
+                        color: "var(--primary-blue)",
+                      },
+                      {
+                        key: "text",
+                        label: "Texto",
+                        icon: "💬",
+                        color: "var(--success)",
+                      },
+                      {
+                        key: "image",
+                        label: "Imagem",
+                        icon: "📷",
+                        color: "var(--warning)",
+                      },
+                      {
+                        key: "video",
+                        label: "Vídeo",
+                        icon: "🎥",
+                        color: "var(--error)",
+                      },
+                      {
+                        key: "audio",
+                        label: "Áudio",
+                        icon: "🎵",
+                        color: "var(--info)",
+                      },
+                      {
+                        key: "document",
+                        label: "Doc",
+                        icon: "📄",
+                        color: "var(--gray-600)",
+                      },
+                    ].map((tab) => (
+                      <button
+                        key={tab.key}
+                        onClick={() => setQuickReplyFilter(tab.key as any)}
+                        style={{
+                          flex: 1,
+                          padding: "8px 6px",
+                          borderRadius: "8px",
+                          border: "none",
+                          background:
+                            quickReplyFilter === tab.key
+                              ? "linear-gradient(135deg, var(--primary-blue) 0%, var(--blue-600) 100%)"
+                              : "transparent",
+                          color:
+                            quickReplyFilter === tab.key
+                              ? "white"
+                              : "var(--blue-600)",
+                          fontSize: "11px",
+                          fontWeight: "600",
+                          transition: "all 0.3s ease",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: "3px",
+                          cursor: "pointer",
+                          boxShadow:
+                            quickReplyFilter === tab.key
+                              ? "var(--shadow-sm)"
+                              : "none",
+                          transform:
+                            quickReplyFilter === tab.key
+                              ? "translateY(-1px)"
+                              : "translateY(0)",
+                        }}
+                        onMouseEnter={(e) => {
+                          if (quickReplyFilter !== tab.key) {
+                            e.currentTarget.style.background =
+                              "rgba(37, 99, 235, 0.1)";
+                            e.currentTarget.style.color = "var(--primary-blue)";
+                            e.currentTarget.style.transform =
+                              "translateY(-1px)";
+                            e.currentTarget.style.boxShadow =
+                              "var(--shadow-sm)";
+                          }
+                        }}
+                        onMouseLeave={(e) => {
+                          if (quickReplyFilter !== tab.key) {
+                            e.currentTarget.style.background = "transparent";
+                            e.currentTarget.style.color = "var(--blue-600)";
+                            e.currentTarget.style.transform = "translateY(0)";
+                            e.currentTarget.style.boxShadow = "none";
+                          }
+                        }}
+                      >
+                        <span style={{ fontSize: "12px" }}>{tab.icon}</span>
+                        <span>{tab.label}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Contador de itens filtrados */}
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      padding: "8px 12px",
+                      background: "rgba(37, 99, 235, 0.1)",
+                      borderRadius: "8px",
+                      border: "1px solid var(--blue-200)",
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: "12px",
+                        fontWeight: "600",
+                        color: "var(--primary-blue)",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "6px",
+                      }}
+                    >
+                      {quickReplyFilter === "all"
+                        ? `📋 Todas as respostas (${quickReplies.length})`
+                        : `${
+                            quickReplyFilter === "text"
+                              ? "💬"
+                              : quickReplyFilter === "image"
+                              ? "📷"
+                              : quickReplyFilter === "video"
+                              ? "🎥"
+                              : quickReplyFilter === "audio"
+                              ? "🎵"
+                              : quickReplyFilter === "document"
+                              ? "📄"
+                              : "📋"
+                          } ${
+                            quickReplyFilter === "text"
+                              ? "Textos"
+                              : quickReplyFilter === "image"
+                              ? "Imagens"
+                              : quickReplyFilter === "video"
+                              ? "Vídeos"
+                              : quickReplyFilter === "audio"
+                              ? "Áudios"
+                              : quickReplyFilter === "document"
+                              ? "Documentos"
+                              : "Todas"
+                          } (${
+                            quickReplies.filter((qr) => {
+                              const type = getQuickReplyType(qr);
+                              return type === quickReplyFilter;
+                            }).length
+                          })`}
+                    </span>
+
+                    {quickReplyFilter !== "all" && (
+                      <button
+                        onClick={() => setQuickReplyFilter("all")}
+                        style={{
+                          background:
+                            "linear-gradient(135deg, var(--primary-blue) 0%, var(--blue-600) 100%)",
+                          color: "white",
+                          border: "none",
+                          borderRadius: "6px",
+                          padding: "4px 8px",
+                          fontSize: "10px",
+                          fontWeight: "600",
+                          cursor: "pointer",
+                          transition: "all 0.3s ease",
+                          boxShadow: "var(--shadow-sm)",
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.transform = "translateY(-1px)";
+                          e.currentTarget.style.boxShadow = "var(--shadow-md)";
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.transform = "translateY(0)";
+                          e.currentTarget.style.boxShadow = "var(--shadow-sm)";
+                        }}
+                      >
+                        🔄 Ver Todas
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Lista */}
+                {quickReplies.length > 0 ? (
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 10,
+                      flex: 1,
+                      overflowY: "auto",
+                      minHeight: 0,
+                    }}
+                  >
+                    {(() => {
+                      const filteredReplies = quickReplies.filter((qr) => {
+                        if (quickReplyFilter === "all") return true;
+                        const type = getQuickReplyType(qr);
+                        return type === quickReplyFilter;
+                      });
+
+                      if (filteredReplies.length === 0) {
+                        return (
+                          <div
+                            style={{
+                              display: "flex",
+                              flexDirection: "column",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              padding: "40px 20px",
+                              textAlign: "center",
+                              color: "var(--blue-600)",
+                              background:
+                                "linear-gradient(135deg, var(--blue-50) 0%, var(--blue-100) 100%)",
+                              borderRadius: "12px",
+                              border: "2px solid var(--blue-200)",
+                            }}
+                          >
+                            <div
+                              style={{
+                                fontSize: "48px",
+                                marginBottom: "16px",
+                                opacity: 0.6,
+                              }}
+                            >
+                              {quickReplyFilter === "text"
+                                ? "💬"
+                                : quickReplyFilter === "image"
+                                ? "📷"
+                                : quickReplyFilter === "video"
+                                ? "🎥"
+                                : quickReplyFilter === "audio"
+                                ? "🎵"
+                                : quickReplyFilter === "document"
+                                ? "📄"
+                                : "📋"}
+                            </div>
+                            <h4
+                              style={{
+                                fontSize: "16px",
+                                fontWeight: "600",
+                                marginBottom: "8px",
+                                color: "var(--primary-blue)",
+                              }}
+                            >
+                              Nenhuma resposta encontrada
+                            </h4>
+                            <p
+                              style={{
+                                fontSize: "13px",
+                                opacity: 0.8,
+                                margin: 0,
+                              }}
+                            >
+                              {quickReplyFilter === "all"
+                                ? "Crie sua primeira resposta rápida acima"
+                                : `Nenhuma resposta do tipo ${quickReplyFilter} encontrada`}
+                            </p>
+                          </div>
+                        );
+                      }
+
+                      return filteredReplies.map((qr) => (
+                        <div
+                          key={qr.id}
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            background: "#fff",
+                            border: "1px solid #e9edef",
+                            borderRadius: 10,
+                            padding: "10px 14px",
+                          }}
+                        >
+                          <div
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 10,
+                            }}
+                          >
+                            {/* Preview do tipo de mídia */}
+                            <div style={{ width: 40, height: 40 }}>
+                              {qr.imageUrl && (
+                                <img
+                                  src={qr.imageUrl}
+                                  alt="Imagem"
+                                  style={{
+                                    width: "40px",
+                                    height: "40px",
+                                    borderRadius: 6,
+                                    objectFit: "cover",
+                                  }}
+                                />
+                              )}
+                              {qr.videoUrl && (
+                                <video
+                                  src={qr.videoUrl}
+                                  style={{
+                                    width: "40px",
+                                    height: "40px",
+                                    borderRadius: 6,
+                                    objectFit: "cover",
+                                  }}
+                                />
+                              )}
+                              {qr.audioUrl && (
+                                <span style={{ fontSize: 22 }}>🎵</span>
+                              )}
+                              {qr.documentUrl && (
+                                <span style={{ fontSize: 22 }}>📄</span>
+                              )}
+                              {!qr.imageUrl &&
+                                !qr.videoUrl &&
+                                !qr.audioUrl &&
+                                !qr.documentUrl && (
+                                  <span style={{ fontSize: 22 }}>💬</span>
+                                )}
+                            </div>
+
+                            {/* Título + conteúdo */}
+                            <div>
+                              <div style={{ fontWeight: 600, fontSize: 14 }}>
+                                {qr.title}
+                              </div>
+                              <div style={{ fontSize: 13, color: "#666" }}>
+                                {qr.content
+                                  ? qr.content.length > 60
+                                    ? qr.content.slice(0, 60) + "..."
+                                    : qr.content
+                                  : qr.imageUrl
+                                  ? "📷 Imagem"
+                                  : qr.videoUrl
+                                  ? "🎥 Vídeo"
+                                  : qr.audioUrl
+                                  ? "🎵 Áudio"
+                                  : qr.documentUrl
+                                  ? "📄 Documento"
+                                  : "Mensagem rápida"}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Botão de excluir */}
+                          <button
+                            className="btn btn-sm btn-outline-danger"
+                            style={{
+                              borderRadius: "50%",
+                              width: 26,
+                              height: 26,
+                            }}
+                            onClick={async () => {
+                              if (
+                                !confirm(
+                                  "Tem certeza que deseja excluir esta resposta rápida?"
+                                )
+                              )
+                                return;
+
+                              await fetch(`/api/quick-replies/${qr.id}`, {
+                                method: "DELETE",
+                              });
+                              fetchQuickReplies();
+                            }}
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      ));
+                    })()}
+                  </div>
+                ) : (
+                  <p
+                    className="text-muted text-center"
+                    style={{ fontSize: 13 }}
+                  >
+                    Nenhuma resposta rápida criada
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Botão Flutuante da Agnes */}
+      <FloatingAgnes />
+    </>
+  );
+};
+
+WhatsAppChats.layout = "Contentlayout";
+
+export default WhatsAppChats;
