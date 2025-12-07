@@ -508,6 +508,18 @@ model SegmentContact {
   @@index([segmentId], map: "SegmentContact_segmentId_fkey")
 }
 
+model Dispatch {
+  id              Int       @id @default(autoincrement())
+  phone           String
+  message         String
+  sessionName     String
+  status          String     @default("pending")
+  providerResponse Json?
+  errorMessage    String?
+  createdAt       DateTime   @default(now())
+}
+
+
 model CampaignDispatch {
   id           String    @id @default(uuid())
   campaignId   String

@@ -22,6 +22,6 @@
       "@/*": ["./*"]
     }
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", "app/api/dispatcher/[id]/mark-failed/route.js", "app/api/dispatcher/[id]/mark-sent/route.js"],
   "exclude": ["node_modules"]
 }
