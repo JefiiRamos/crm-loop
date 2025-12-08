@@ -26,7 +26,6 @@ export async function PUT(req: Request) {
       );
     }
 
-    // validação simples
     if (!/^image\//.test(mime)) {
       return NextResponse.json(
         { ok: false, error: "Apenas imagens" },
