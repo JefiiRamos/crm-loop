@@ -21,6 +21,7 @@ import {
   X as XIcon,
 } from "lucide-react";
 import React from "react";
+import { toast } from "sonner";
 
 const onlyDigits = (s: string) => s.replace(/\D/g, "");
 
@@ -220,28 +221,38 @@ export function MembrosTab({ user }: { user: any }) {
   async function handleAddNewMember() {
     // Validações diferentes para criação vs edição
     if (!memberName || !memberEmail || !memberRole) {
-      alert("Preencha nome, e-mail e cargo.");
+      toast.error("Campos obrigatórios", {
+        description: "Por favor, preencha nome, e-mail e cargo.",
+      });
       return;
     }
 
     // Senha obrigatória apenas na criação
     if (!selectedMember && !memberPassword) {
-      alert("Preencha a senha.");
+      toast.error("Senha obrigatória", {
+        description: "Por favor, preencha a senha.",
+      });
       return;
     }
 
     if (!memberCPF || !cpfIsValid(memberCPF)) {
-      alert("CPF obrigatório e válido.");
+      toast.error("CPF inválido", {
+        description: "Por favor, preencha um CPF válido.",
+      });
       return;
     }
     if (!memberPhone) {
-      alert("Telefone é obrigatório.");
+      toast.error("Telefone obrigatório", {
+        description: "Por favor, preencha o telefone.",
+      });
       return;
     }
 
     // Validação de senha apenas na criação
     if (!selectedMember && memberPassword !== confirmPassword) {
-      alert("As senhas não coincidem.");
+      toast.error("Senhas não coincidem", {
+        description: "As senhas informadas não são iguais.",
+      });
       return;
     }
 
@@ -280,17 +291,24 @@ export function MembrosTab({ user }: { user: any }) {
         await fetchMembers();
         setShowAddMember(false);
         clearForm();
-        alert(
-          selectedMember
-            ? "Membro atualizado com sucesso!"
-            : "Membro adicionado com sucesso!"
+        toast.success(
+          selectedMember ? "Membro atualizado!" : "Membro adicionado!",
+          {
+            description: selectedMember
+              ? "O membro foi atualizado com sucesso."
+              : "O membro foi adicionado com sucesso.",
+          }
         );
       } else {
         const error = await res.json();
-        alert(error.error || "Erro ao salvar membro");
+        toast.error("Erro ao salvar membro", {
+          description: error.error || "Não foi possível salvar o membro.",
+        });
       }
     } catch (error) {
-      alert("Erro ao salvar membro");
+      toast.error("Erro ao salvar membro", {
+        description: "Ocorreu um erro. Tente novamente.",
+      });
     } finally {
       setLoading(false);
     }
@@ -325,13 +343,19 @@ export function MembrosTab({ user }: { user: any }) {
         await fetchMembers();
         setShowDeleteConfirm(false);
         setMemberToDelete(null);
-        alert("Membro excluído com sucesso!");
+        toast.success("Membro excluído!", {
+          description: "O membro foi excluído com sucesso.",
+        });
       } else {
         const error = await res.json();
-        alert(error.error || "Erro ao excluir membro");
+        toast.error("Erro ao excluir membro", {
+          description: error.error || "Não foi possível excluir o membro.",
+        });
       }
     } catch (error) {
-      alert("Erro ao excluir membro");
+      toast.error("Erro ao excluir membro", {
+        description: "Ocorreu um erro. Tente novamente.",
+      });
     } finally {
       setLoading(false);
     }

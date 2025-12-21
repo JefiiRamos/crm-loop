@@ -168,6 +168,19 @@ export default function LoginPage() {
     setShowAccessModal(true);
   };
 
+  const closeAccessModal = () => {
+    // Limpar todos os campos do formulário
+    setNameReq("");
+    setCpfReq("");
+    setPhoneReq("");
+    setBirthDateReq("");
+    setCnpjReq("");
+    setAddressReq("");
+    setConfirmReq("");
+    setPassword("");
+    setShowAccessModal(false);
+  };
+
   const handleRequestAccess = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsRequesting(true);
@@ -220,7 +233,7 @@ export default function LoginPage() {
           description:
             "Recebemos sua solicitação. Assim que for aprovada, você poderá acessar o sistema.",
         });
-        setShowAccessModal(false);
+        closeAccessModal();
       } else {
         const { error } = await res.json();
         toast({
@@ -241,52 +254,60 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-gray-50 via-white to-gray-100">
-      <div className="w-full max-w-md mx-auto p-8">
-        {/* Logo e Header */}
-        <div className="text-center mb-8">
+    <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 relative overflow-hidden">
+      {/* Background Effects */}
+      <div className="absolute inset-0 overflow-hidden">
+        <div className="absolute -top-40 -right-40 w-80 h-80 bg-purple-500 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob"></div>
+        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-blue-500 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob animation-delay-2000"></div>
+        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-pink-500 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob animation-delay-4000"></div>
+      </div>
+      
+      <div className="w-full max-w-md mx-auto p-8 relative z-10">
+        {/* Logo */}
+        <div className="text-center mb-10 animate-fade-in">
           <div className="flex justify-center mb-6">
+            <div className="relative">
+              <div className="absolute inset-0 bg-gradient-to-r from-purple-600 to-pink-600 rounded-2xl blur-2xl opacity-50 animate-pulse"></div>
             <img
-              src="/images/zeus-capital-logo.png"
-              alt="Dr. Zeus Capital"
-              className="h-16 w-auto object-contain"
+                src="/images/loop-logo-gradient (1).png"
+                alt="Loop"
+                className="h-28 w-auto object-contain relative z-10 drop-shadow-2xl"
             />
+            </div>
           </div>
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
-            Dr. Zeus Capital
-          </h1>
-          <p className="text-gray-600 text-lg">CRM Profissional</p>
         </div>
 
         {/* Card de Login */}
-        <Card className="shadow-lg border-0 bg-white">
-          <CardHeader className="text-center pb-6">
-            <CardTitle className="text-xl font-semibold text-gray-800">
-              Acesse sua conta
+        <Card className="shadow-2xl border-0 bg-white/10 backdrop-blur-xl backdrop-saturate-150 rounded-3xl overflow-hidden border border-white/20">
+          <div className="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent"></div>
+          <CardHeader className="text-center pb-6 relative z-10">
+            <CardTitle className="text-2xl font-bold bg-gradient-to-r from-white to-purple-200 bg-clip-text text-transparent">
+              Bem-vindo de volta
             </CardTitle>
-            <CardDescription className="text-gray-500">
+            <CardDescription className="text-gray-300 mt-2">
               Entre com suas credenciais para acessar o sistema
             </CardDescription>
           </CardHeader>
 
-          <CardContent className="space-y-6 px-8 pb-8">
+          <CardContent className="space-y-6 px-8 pb-8 relative z-10">
             <form onSubmit={handleSubmit} className="space-y-5">
               <div className="space-y-2">
                 <Label
                   htmlFor="email"
-                  className="text-sm font-medium text-gray-700"
+                  className="text-sm font-semibold text-white"
                 >
                   Email
                 </Label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                <div className="relative group">
+                  <div className="absolute inset-0 bg-gradient-to-r from-purple-600 to-pink-600 rounded-lg opacity-0 group-hover:opacity-20 transition-opacity duration-300 blur-sm"></div>
+                  <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-purple-300 z-10" />
                   <Input
                     id="email"
                     type="email"
                     placeholder="seu@email.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="pl-10 h-12 border-gray-200 focus:border-black focus:ring-black transition-colors"
+                    className="pl-12 h-14 bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-purple-500 focus:ring-purple-500/50 backdrop-blur-sm transition-all duration-300 relative z-10"
                     required
                   />
                 </div>
@@ -295,25 +316,26 @@ export default function LoginPage() {
               <div className="space-y-2">
                 <Label
                   htmlFor="password"
-                  className="text-sm font-medium text-gray-700"
+                  className="text-sm font-semibold text-white"
                 >
                   Senha
                 </Label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                <div className="relative group">
+                  <div className="absolute inset-0 bg-gradient-to-r from-purple-600 to-pink-600 rounded-lg opacity-0 group-hover:opacity-20 transition-opacity duration-300 blur-sm"></div>
+                  <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-purple-300 z-10" />
                   <Input
                     id="password"
                     type={showPassword ? "text" : "password"}
                     placeholder="Digite sua senha"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="pl-10 pr-10 h-12 border-gray-200 focus:border-black focus:ring-black transition-colors"
+                    className="pl-12 pr-12 h-14 bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-purple-500 focus:ring-purple-500/50 backdrop-blur-sm transition-all duration-300 relative z-10"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-3 h-4 w-4 text-gray-400 hover:text-gray-600 transition-colors"
+                    className="absolute right-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-purple-300 hover:text-white transition-colors z-10"
                   >
                     {showPassword ? <EyeOff /> : <Eye />}
                   </button>
@@ -321,23 +343,23 @@ export default function LoginPage() {
               </div>
 
               <div className="flex items-center justify-between">
-                <label className="flex items-center space-x-2">
+                <label className="flex items-center space-x-2 cursor-pointer group">
                   <input
                     type="checkbox"
-                    className="rounded border-gray-300 text-black focus:ring-black"
+                    className="rounded border-white/30 bg-white/10 text-purple-600 focus:ring-purple-500/50 cursor-pointer"
                   />
-                  <span className="text-sm text-gray-600">Lembrar de mim</span>
+                  <span className="text-sm text-gray-300 group-hover:text-white transition-colors">Lembrar de mim</span>
                 </label>
               </div>
 
               <Button
                 type="submit"
-                className="w-full h-12 bg-black hover:bg-gray-800 text-white font-medium text-base shadow-lg hover:shadow-xl transition-all duration-200"
+                className="w-full h-14 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-semibold text-base shadow-2xl hover:shadow-purple-500/50 transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98] rounded-xl"
                 disabled={isLoading}
               >
                 {isLoading ? (
                   <div className="flex items-center space-x-2">
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                     <span>Entrando...</span>
                   </div>
                 ) : (
@@ -346,22 +368,22 @@ export default function LoginPage() {
               </Button>
             </form>
 
-            <div className="text-center space-y-2">
-              <p className="text-sm text-gray-600">
+            <div className="text-center space-y-3 pt-4">
+              <p className="text-sm text-gray-300">
                 Não tem uma conta?{" "}
                 <button
                   onClick={openAccessModal}
-                  className="text-black hover:text-gray-800 font-medium transition-colors underline-offset-4 hover:underline"
+                  className="text-purple-300 hover:text-white font-semibold transition-colors underline-offset-4 hover:underline"
                 >
                   Solicite acesso
                 </button>
               </p>
 
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-gray-300">
                 Esqueceu sua senha?{" "}
                 <a
                   href="/esqueci-senha"
-                  className="text-blue-600 hover:text-blue-800 font-medium transition-colors underline-offset-4 hover:underline"
+                  className="text-purple-300 hover:text-white font-semibold transition-colors underline-offset-4 hover:underline"
                 >
                   Redefinir senha
                 </a>
@@ -372,45 +394,46 @@ export default function LoginPage() {
 
         {/* Footer */}
         <div className="text-center mt-8">
-          <p className="text-xs text-gray-500">
-            © 2024 Dr. Zeus Capital. Todos os direitos reservados.
+          <p className="text-xs text-gray-400">
+            © 2024 Loop. Todos os direitos reservados.
           </p>
         </div>
       </div>
 
       {/* Modal Solicitar Acesso (com todos os campos) */}
       {showAccessModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="absolute inset-0 bg-black/50"
-            onClick={() => setShowAccessModal(false)}
+            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+            onClick={closeAccessModal}
           />
-          <div className="relative bg-white rounded-xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl p-6">
-            <h3 className="text-lg font-semibold">Solicitar acesso</h3>
-            <p className="text-sm text-gray-500 mt-1 mb-4">
+          <div className="relative bg-gradient-to-br from-slate-900 to-purple-900 rounded-3xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl p-8 border border-white/20 backdrop-blur-xl">
+            <h3 className="text-2xl font-bold bg-gradient-to-r from-white to-purple-200 bg-clip-text text-transparent mb-2">Solicitar acesso</h3>
+            <p className="text-sm text-gray-300 mt-1 mb-6">
               Preencha seus dados para que possamos analisar seu cadastro.
             </p>
 
-            <form onSubmit={handleRequestAccess} className="grid gap-4">
+            <form onSubmit={handleRequestAccess} className="grid gap-5">
               <div>
-                <Label>Nome completo</Label>
+                <Label className="text-white mb-2 block">Nome completo</Label>
                 <Input
                   value={nameReq}
                   onChange={(e) => setNameReq(e.target.value)}
                   placeholder="Seu nome"
+                  className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-purple-500"
                   required
                 />
               </div>
 
               <div>
-                <Label>Email</Label>
+                <Label className="text-white mb-2 block">Email</Label>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                  <Mail className="absolute left-3 top-3 h-4 w-4 text-purple-300" />
                   <Input
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="pl-10"
+                    className="pl-10 bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-purple-500"
                     placeholder="seu@email.com"
                     required
                   />
@@ -418,13 +441,13 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <Label>CPF</Label>
+                <Label className="text-white mb-2 block">CPF</Label>
                 <div className="relative">
-                  <IdCard className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                  <IdCard className="absolute left-3 top-3 h-4 w-4 text-purple-300" />
                   <Input
                     value={cpfReq}
                     onChange={(e) => setCpfReq(maskCPF(e.target.value))}
-                    className="pl-10"
+                    className="pl-10 bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-purple-500"
                     inputMode="numeric"
                     maxLength={14}
                     placeholder="000.000.000-00"
@@ -434,13 +457,13 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <Label>Telefone</Label>
+                <Label className="text-white mb-2 block">Telefone</Label>
                 <div className="relative">
-                  <Phone className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                  <Phone className="absolute left-3 top-3 h-4 w-4 text-purple-300" />
                   <Input
                     value={phoneReq}
                     onChange={(e) => setPhoneReq(maskPhone(e.target.value))}
-                    className="pl-10"
+                    className="pl-10 bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-purple-500"
                     inputMode="numeric"
                     maxLength={16}
                     placeholder="(11) 9 9999-9999"
@@ -450,22 +473,23 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <Label>Data de Nascimento (opcional)</Label>
+                <Label className="text-white mb-2 block">Data de Nascimento (opcional)</Label>
                 <Input
                   type="date"
                   value={birthDateReq}
                   onChange={(e) => setBirthDateReq(e.target.value)}
+                  className="bg-white/10 border-white/20 text-white focus:border-purple-500"
                 />
               </div>
 
               <div>
-                <Label>CNPJ (opcional)</Label>
+                <Label className="text-white mb-2 block">CNPJ (opcional)</Label>
                 <div className="relative">
-                  <Building2 className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                  <Building2 className="absolute left-3 top-3 h-4 w-4 text-purple-300" />
                   <Input
                     value={cnpjReq}
                     onChange={(e) => setCnpjReq(maskCNPJ(e.target.value))}
-                    className="pl-10"
+                    className="pl-10 bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-purple-500"
                     inputMode="numeric"
                     maxLength={18}
                     placeholder="00.000.000/0000-00"
@@ -474,13 +498,13 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <Label>Endereço (opcional)</Label>
+                <Label className="text-white mb-2 block">Endereço (opcional)</Label>
                 <div className="relative">
-                  <Home className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                  <Home className="absolute left-3 top-3 h-4 w-4 text-purple-300" />
                   <Input
                     value={addressReq}
                     onChange={(e) => setAddressReq(e.target.value)}
-                    className="pl-10"
+                    className="pl-10 bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-purple-500"
                     placeholder="Rua, número, bairro, cidade/UF"
                   />
                 </div>
@@ -488,36 +512,43 @@ export default function LoginPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <Label>Senha</Label>
+                  <Label className="text-white mb-2 block">Senha</Label>
                   <Input
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-purple-500"
                     placeholder="Crie uma senha"
                     required
                   />
                 </div>
                 <div>
-                  <Label>Confirmar senha</Label>
+                  <Label className="text-white mb-2 block">Confirmar senha</Label>
                   <Input
                     type="password"
                     value={confirmReq}
                     onChange={(e) => setConfirmReq(e.target.value)}
+                    className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-purple-500"
                     placeholder="Repita a senha"
                     required
                   />
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex justify-end gap-3 pt-4">
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => setShowAccessModal(false)}
+                  onClick={closeAccessModal}
+                  className="bg-white/5 border-white/30 text-white hover:bg-white/20 hover:border-white/40 transition-all duration-200"
                 >
                   Cancelar
                 </Button>
-                <Button type="submit" disabled={isRequesting}>
+                <Button 
+                  type="submit" 
+                  disabled={isRequesting}
+                  className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white"
+                >
                   {isRequesting ? "Enviando..." : "Enviar solicitação"}
                 </Button>
               </div>

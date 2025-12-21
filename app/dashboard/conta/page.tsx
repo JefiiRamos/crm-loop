@@ -18,8 +18,44 @@ export default function ContaPage() {
   // Se ainda está carregando, mostrar loading
   if (status === "loading") {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      <div className="flex-1 space-y-8 p-6 pt-6">
+        {/* Header */}
+        <div className="flex items-center justify-between">
+          <div className="space-y-2">
+            <div className="h-12 w-64 bg-muted animate-pulse rounded-md" />
+            <div className="h-5 w-96 bg-muted animate-pulse rounded-md" />
+          </div>
+          <div className="h-8 w-24 bg-muted animate-pulse rounded-full" />
+        </div>
+
+        {/* Tabs */}
+        <div className="space-y-4">
+          <div className="flex gap-2 border-b">
+            <div className="h-10 w-32 bg-muted animate-pulse rounded-md mb-2" />
+            <div className="h-10 w-32 bg-muted animate-pulse rounded-md mb-2" />
+            <div className="h-10 w-32 bg-muted animate-pulse rounded-md mb-2" />
+          </div>
+          <div className="space-y-4">
+            <div className="space-y-6 p-6 border rounded-lg">
+              <div className="space-y-2">
+                <div className="h-4 w-24 bg-muted animate-pulse rounded-md" />
+                <div className="h-10 w-full bg-muted animate-pulse rounded-md" />
+              </div>
+              <div className="space-y-2">
+                <div className="h-4 w-24 bg-muted animate-pulse rounded-md" />
+                <div className="h-10 w-full bg-muted animate-pulse rounded-md" />
+              </div>
+              <div className="space-y-2">
+                <div className="h-4 w-24 bg-muted animate-pulse rounded-md" />
+                <div className="h-32 w-full bg-muted animate-pulse rounded-md" />
+              </div>
+              <div className="flex gap-2">
+                <div className="h-10 w-24 bg-muted animate-pulse rounded-md" />
+                <div className="h-10 w-24 bg-muted animate-pulse rounded-md" />
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -41,10 +77,26 @@ export default function ContaPage() {
   }
 
   return (
-    <div className="flex-1 space-y-4 p-8 pt-6">
-      <div className="flex items-center justify-between space-y-2">
-        <h2 className="text-3xl font-bold tracking-tight">Minha Conta</h2>
-        <Badge variant="secondary">{user?.role || "Usuário"}</Badge>
+    <div className="flex-1 space-y-8 p-6 pt-6">
+      {/* Header Section */}
+      <div className="flex items-center justify-between space-y-2 relative">
+        <div className="relative z-10">
+          <div className="absolute -inset-4 bg-gradient-to-r from-purple-600/10 to-pink-600/10 rounded-3xl blur-2xl -z-10"></div>
+          <h2 className="text-5xl font-bold tracking-tight bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent animate-gradient">
+            Minha Conta
+          </h2>
+          <p className="text-gray-600 mt-3 text-lg font-medium">
+            Gerencie suas informações pessoais e configurações
+          </p>
+        </div>
+        <div className="relative z-10">
+          <Badge 
+            variant="outline" 
+            className="bg-gradient-to-r from-purple-50 to-pink-50 text-purple-700 border-purple-300/50 shadow-sm px-4 py-1.5 font-semibold"
+          >
+            {user?.role || "Usuário"}
+          </Badge>
+        </div>
       </div>
 
       {/* <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,8 +28,10 @@ import {
   Copy,
   Link,
   Link2Off,
+  Loader2,
 } from "lucide-react";
 import { useSession } from "next-auth/react";
+import { toast } from "sonner";
 
 const timeSlots = [
   "06:00",
@@ -216,9 +218,52 @@ export default function AgendaPage() {
       console.log("Chamando checkGoogleStatus");
       checkGoogleStatus();
     }
+
+    // Verificar parâmetros da URL para mensagens de sucesso/erro
+    const urlParams = new URLSearchParams(window.location.search);
+    const success = urlParams.get('success');
+    const error = urlParams.get('error');
+    
+    if (success === 'google_connected') {
+      toast.success('Google Calendar conectado com sucesso!', {
+        description: 'Agora você pode criar e gerenciar eventos.',
+      });
+      // Limpar parâmetros da URL
+      window.history.replaceState({}, document.title, window.location.pathname);
+      // Recarregar status
+      if (user?.email) {
+        checkGoogleStatus();
+      }
+    }
+    
+    if (error) {
+      let errorMessage = 'Erro ao conectar Google Calendar';
+      switch (error) {
+        case 'auth_failed':
+          errorMessage = 'Falha na autenticação com Google';
+          break;
+        case 'no_code':
+          errorMessage = 'Código de autorização não fornecido';
+          break;
+        case 'invalid_tokens':
+          errorMessage = 'Tokens inválidos recebidos do Google';
+          break;
+        case 'user_not_found':
+          errorMessage = 'Usuário não encontrado no sistema';
+          break;
+        case 'auth_error':
+          errorMessage = 'Erro durante a autenticação';
+          break;
+      }
+      toast.error(errorMessage, {
+        description: 'Tente conectar novamente.',
+      });
+      // Limpar parâmetros da URL
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
   }, [user]);
 
-  // Buscar eventos quando o status do Google mudar
+  // Buscar eventos quando o status do Google mudar ou quando a data mudar
   useEffect(() => {
     console.log("=== DEBUG USEEFFECT GOOGLE STATUS ===");
     console.log("googleStatus.isConnected:", googleStatus.isConnected);
@@ -227,7 +272,7 @@ export default function AgendaPage() {
       console.log("Chamando fetchGoogleEvents");
       fetchGoogleEvents();
     }
-  }, [user, googleStatus.isConnected]);
+  }, [user, googleStatus.isConnected, currentDate]);
 
   // Monitorar mudanças nos appointments
   useEffect(() => {
@@ -303,7 +348,9 @@ export default function AgendaPage() {
 
   const createGoogleEvent = async () => {
     if (!user?.email || !googleStatus.isConnected) {
-      alert("Conecte sua conta Google primeiro");
+      toast.error("Conecte sua conta Google primeiro", {
+        description: "É necessário conectar o Google Calendar para criar reuniões.",
+      });
       return;
     }
 
@@ -364,7 +411,9 @@ export default function AgendaPage() {
       if (!day || !month || !year) {
         console.log("FALHA: Valores undefined:", { day, month, year });
         console.log("=== FIM DEBUG DA DATA ===");
-        alert("Data inválida! Por favor, preencha corretamente.");
+        toast.error("Data inválida!", {
+          description: "Por favor, preencha a data corretamente.",
+        });
         setIsLoading(false);
         return;
       }
@@ -412,7 +461,9 @@ export default function AgendaPage() {
       // Verificar se as datas são válidas
       if (isNaN(startDateTime.getTime()) || isNaN(endDateTime.getTime())) {
         console.log("FALHA: Datas inválidas após criação");
-        alert("Data/hora inválida! Por favor, preencha corretamente.");
+        toast.error("Data/hora inválida!", {
+          description: "Por favor, preencha a data e hora corretamente.",
+        });
         setIsLoading(false);
         return;
       }
@@ -451,7 +502,9 @@ export default function AgendaPage() {
       const result = await response.json();
 
       if (result.success) {
-        alert("Evento criado com sucesso no Google Calendar!");
+        toast.success("Evento criado com sucesso!", {
+          description: "O evento foi adicionado ao seu Google Calendar.",
+        });
         setShowNewMeeting(false);
         setMeetingForm({
           title: "",
@@ -468,11 +521,15 @@ export default function AgendaPage() {
         // Recarregar eventos após criar um novo
         fetchGoogleEvents();
       } else {
-        alert("Erro ao criar evento: " + result.error);
+        toast.error("Erro ao criar evento", {
+          description: result.error || "Ocorreu um erro ao criar o evento no Google Calendar.",
+        });
       }
     } catch (error) {
       console.error("Erro ao criar evento:", error);
-      alert("Erro ao criar evento no Google Calendar");
+      toast.error("Erro ao criar evento", {
+        description: "Não foi possível criar o evento no Google Calendar. Tente novamente.",
+      });
     } finally {
       setIsLoading(false);
     }
@@ -484,6 +541,8 @@ export default function AgendaPage() {
   };
 
   const disconnectGoogle = async () => {
+    // Usar toast para confirmação seria melhor, mas manteremos o confirm por enquanto
+    // ou podemos criar um modal de confirmação mais elegante depois
     if (
       !confirm(
         "Tem certeza que deseja desconectar sua conta Google? Isso impedirá o acesso ao Google Calendar."
@@ -508,13 +567,19 @@ export default function AgendaPage() {
         setGoogleStatus({ isConnected: false, googleEmail: null });
         // Limpar eventos
         setAppointments([]);
-        alert("Conta Google desconectada com sucesso!");
+        toast.success("Conta Google desconectada", {
+          description: "Você foi desconectado do Google Calendar.",
+        });
       } else {
-        alert("Erro ao desconectar: " + result.error);
+        toast.error("Erro ao desconectar", {
+          description: result.error || "Não foi possível desconectar a conta Google.",
+        });
       }
     } catch (error) {
       console.error("Erro ao desconectar Google:", error);
-      alert("Erro ao desconectar conta Google");
+      toast.error("Erro ao desconectar conta Google", {
+        description: "Ocorreu um erro ao desconectar. Tente novamente.",
+      });
     } finally {
       setIsLoading(false);
     }
@@ -529,10 +594,14 @@ export default function AgendaPage() {
   const copyMeetLink = async (meetLink: string) => {
     try {
       await navigator.clipboard.writeText(meetLink);
-      alert("Link copiado para a área de transferência!");
+      toast.success("Link copiado!", {
+        description: "O link do Google Meet foi copiado para a área de transferência.",
+      });
     } catch (error) {
       console.error("Erro ao copiar link:", error);
-      alert("Erro ao copiar link");
+      toast.error("Erro ao copiar link", {
+        description: "Não foi possível copiar o link. Tente novamente.",
+      });
     }
   };
 
@@ -567,13 +636,15 @@ export default function AgendaPage() {
   };
 
   return (
-    <div className="flex-1 space-y-6 p-8 pt-6 bg-gray-50 min-h-screen">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-3xl font-bold tracking-tight">
+    <div className="flex-1 space-y-8 p-6 pt-6 bg-gray-50 min-h-screen">
+      {/* Header Section */}
+      <div className="flex items-center justify-between space-y-2 relative">
+        <div className="relative z-10">
+          <div className="absolute -inset-4 bg-gradient-to-r from-purple-600/10 to-pink-600/10 rounded-3xl blur-2xl -z-10"></div>
+          <h2 className="text-5xl font-bold tracking-tight bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent animate-gradient">
             Agenda Google Meet
           </h2>
-          <p className="text-muted-foreground">
+          <p className="text-gray-600 mt-3 text-lg font-medium">
             Gerencie reuniões com integração completa
           </p>
         </div>
@@ -581,25 +652,35 @@ export default function AgendaPage() {
           {/* Status do Google */}
           <div className="flex items-center space-x-2">
             {googleStatus.isConnected ? (
-              <div className="flex items-center space-x-2 bg-green-50 px-3 py-2 rounded-lg border border-green-200">
-                <Link className="h-4 w-4 text-green-600" />
-                <span className="text-sm text-green-800">
-                  Conectado: {googleStatus.googleEmail}
+              <div className="flex items-center space-x-2 bg-gradient-to-r from-green-50 to-emerald-50 px-4 py-2 rounded-xl border border-green-200/50 shadow-sm">
+                <div className="p-1.5 rounded-lg bg-gradient-to-br from-green-500 to-emerald-500">
+                  <Link className="h-3.5 w-3.5 text-white" />
+                </div>
+                <span className="text-sm font-semibold text-green-800">
+                  {googleStatus.googleEmail}
                 </span>
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={disconnectGoogle}
                   disabled={isLoading}
-                  className="h-6 w-6 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                  className="h-7 w-7 p-0 text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-all"
                   title="Desconectar Google"
                 >
-                  <Link2Off className="h-3 w-3" />
+                  {isLoading ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Link2Off className="h-3.5 w-3.5" />
+                  )}
                 </Button>
               </div>
             ) : (
               <a href="/api/google/login">
-                <Button variant="outline" size="sm">
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  className="bg-white/80 backdrop-blur-sm border-purple-200/50 hover:border-purple-400 shadow-sm rounded-xl font-semibold"
+                >
                   <Link2Off className="mr-2 h-4 w-4" />
                   Conectar Google
                 </Button>
@@ -608,11 +689,12 @@ export default function AgendaPage() {
           </div>
 
           <div className="flex items-center space-x-2">
-            <div className="flex items-center space-x-1 bg-white rounded-lg border p-1">
+            <div className="flex items-center space-x-1 bg-white/80 backdrop-blur-sm rounded-xl border border-purple-100/50 shadow-lg p-1.5">
               <Button
                 variant={viewMode === "month" ? "default" : "ghost"}
                 size="sm"
                 onClick={() => setViewMode("month")}
+                className={viewMode === "month" ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg hover:shadow-purple-500/50" : "hover:bg-purple-50"}
               >
                 Mês
               </Button>
@@ -620,6 +702,7 @@ export default function AgendaPage() {
                 variant={viewMode === "week" ? "default" : "ghost"}
                 size="sm"
                 onClick={() => setViewMode("week")}
+                className={viewMode === "week" ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg hover:shadow-purple-500/50" : "hover:bg-purple-50"}
               >
                 Semana
               </Button>
@@ -627,6 +710,7 @@ export default function AgendaPage() {
                 variant={viewMode === "day" ? "default" : "ghost"}
                 size="sm"
                 onClick={() => setViewMode("day")}
+                className={viewMode === "day" ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg hover:shadow-purple-500/50" : "hover:bg-purple-50"}
               >
                 Dia
               </Button>
@@ -634,6 +718,7 @@ export default function AgendaPage() {
             <Button
               onClick={() => setShowNewMeeting(true)}
               disabled={!googleStatus.isConnected}
+              className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg hover:shadow-purple-500/50 transition-all duration-300 rounded-xl font-semibold"
             >
               <Plus className="mr-2 h-4 w-4" />
               Nova Reunião
@@ -643,7 +728,7 @@ export default function AgendaPage() {
       </div>
 
       {/* Navegação da Semana/Mês */}
-      <Card>
+      <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl border-purple-100/50">
         <CardHeader className="pb-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
@@ -651,10 +736,11 @@ export default function AgendaPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => navigate("prev")}
+                className="bg-white/80 backdrop-blur-sm border-purple-200/50 hover:border-purple-400 shadow-sm rounded-xl"
               >
                 <ChevronLeft className="h-4 w-4" />
               </Button>
-              <h3 className="text-lg font-semibold">
+              <h3 className="text-xl font-bold bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent">
                 {viewMode === "month"
                   ? currentDate.toLocaleDateString("pt-BR", {
                       month: "long",
@@ -669,12 +755,13 @@ export default function AgendaPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => navigate("next")}
+                className="bg-white/80 backdrop-blur-sm border-purple-200/50 hover:border-purple-400 shadow-sm rounded-xl"
               >
                 <ChevronRight className="h-4 w-4" />
               </Button>
               {isLoadingEvents && (
-                <div className="flex items-center space-x-2 text-sm text-muted-foreground">
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+                <div className="flex items-center space-x-2 text-sm text-purple-600 font-medium">
+                  <Loader2 className="h-4 w-4 animate-spin" />
                   <span>Carregando eventos...</span>
                 </div>
               )}
@@ -683,6 +770,7 @@ export default function AgendaPage() {
               variant="outline"
               size="sm"
               onClick={() => setCurrentDate(new Date())}
+              className="bg-white/80 backdrop-blur-sm border-purple-200/50 hover:border-purple-400 shadow-sm rounded-xl font-semibold"
             >
               Hoje
             </Button>
@@ -692,7 +780,7 @@ export default function AgendaPage() {
 
       {/* Visualização Mensal */}
       {viewMode === "month" && (
-        <Card>
+        <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl border-purple-100/50 overflow-hidden">
           <CardContent className="p-0">
             <div className="grid grid-cols-7 border-b">
               {weekDays.map((day) => (
@@ -727,27 +815,27 @@ export default function AgendaPage() {
                     .map((apt) => (
                       <div
                         key={apt.id}
-                        className="text-xs p-1 mb-1 rounded truncate cursor-pointer"
+                        className="text-xs p-1.5 mb-1 rounded-lg truncate cursor-pointer font-medium shadow-sm hover:shadow-md transition-all duration-200"
                         style={{
                           backgroundColor:
                             apt.type === "meet"
-                              ? "#dbeafe"
+                              ? "#e9d5ff"
                               : apt.type === "call"
-                              ? "#dcfce7"
-                              : "#f3e8ff",
+                              ? "#d1fae5"
+                              : "#fce7f3",
                           color:
                             apt.type === "meet"
-                              ? "#1e40af"
+                              ? "#6b21a8"
                               : apt.type === "call"
-                              ? "#166534"
-                              : "#6b21a8",
+                              ? "#065f46"
+                              : "#9f1239",
                         }}
                         onClick={(e) => {
                           e.stopPropagation();
                           setSelectedAppointment(apt);
                         }}
                       >
-                        {apt.time} - {apt.client}
+                        {apt.time} - {apt.title || apt.client}
                       </div>
                     ))}
 
@@ -765,7 +853,7 @@ export default function AgendaPage() {
 
       {/* Calendário Semanal */}
       {viewMode === "week" && (
-        <Card>
+        <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl border-purple-100/50 overflow-hidden">
           <CardContent className="p-0">
             <div className="grid grid-cols-8 border-b">
               <div className="p-4 border-r bg-gray-50">
@@ -800,7 +888,7 @@ export default function AgendaPage() {
                   key={time}
                   className="grid grid-cols-8 border-b hover:bg-gray-50"
                 >
-                  <div className="p-3 border-r bg-gray-50 text-sm font-medium text-gray-600">
+                  <div className="p-3 border-r bg-gradient-to-br from-purple-50/50 to-pink-50/50 text-sm font-semibold text-gray-700 border-purple-100/50">
                     {time}
                   </div>
                   {weekDaysArray.map((day) => {
@@ -811,25 +899,25 @@ export default function AgendaPage() {
                     return (
                       <div
                         key={`${day.toISOString()}-${time}`}
-                        className="p-1 border-r min-h-[60px] cursor-pointer hover:bg-blue-50 transition-colors"
+                        className="p-1 border-r min-h-[60px] cursor-pointer hover:bg-purple-50/50 transition-colors"
                         onClick={() => createQuickMeeting(day, time)}
                       >
                         {dayAppointments.map((appointment) => (
                           <div
                             key={appointment.id}
-                            className="bg-blue-500 text-white text-xs p-2 rounded mb-1 cursor-pointer hover:bg-blue-600"
+                            className="bg-gradient-to-r from-purple-600 to-pink-600 text-white text-xs p-2 rounded-lg mb-1 cursor-pointer hover:from-purple-700 hover:to-pink-700 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-[1.02]"
                             onClick={(e) => {
                               e.stopPropagation();
                               setSelectedAppointment(appointment);
                             }}
                           >
-                            <div className="flex items-center space-x-1">
+                            <div className="flex items-center space-x-1.5">
                               {getTypeIcon(appointment.type)}
-                              <span className="truncate">
-                                {appointment.client}
+                              <span className="truncate font-semibold">
+                                {appointment.title || appointment.client}
                               </span>
                             </div>
-                            <div className="text-xs opacity-90">
+                            <div className="text-xs opacity-90 mt-0.5">
                               {appointment.time}
                             </div>
                           </div>
@@ -846,7 +934,7 @@ export default function AgendaPage() {
 
       {/* Visualização Diária */}
       {viewMode === "day" && (
-        <Card>
+        <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl border-purple-100/50 overflow-hidden">
           <CardContent className="p-0">
             <div className="p-4 text-center border-b bg-blue-50">
               <div className="text-lg font-semibold">
@@ -876,17 +964,17 @@ export default function AgendaPage() {
                       {timeAppointments.map((appointment) => (
                         <div
                           key={appointment.id}
-                          className="bg-blue-500 text-white text-sm p-2 rounded mb-1 cursor-pointer hover:bg-blue-600"
+                          className="bg-gradient-to-r from-purple-600 to-pink-600 text-white text-sm p-3 rounded-xl mb-2 cursor-pointer hover:from-purple-700 hover:to-pink-700 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-[1.02]"
                           onClick={(e) => {
                             e.stopPropagation();
                             setSelectedAppointment(appointment);
                           }}
                         >
-                          <div className="flex items-center space-x-2">
+                          <div className="flex items-center space-x-2 mb-1">
                             {getTypeIcon(appointment.type)}
-                            <span>{appointment.client}</span>
+                            <span className="font-semibold">{appointment.title || appointment.client}</span>
                           </div>
-                          <div className="text-xs mt-1">
+                          <div className="text-xs opacity-90 mt-1">
                             {appointment.description}
                           </div>
                         </div>
@@ -902,14 +990,20 @@ export default function AgendaPage() {
 
       {/* Modal Nova Reunião */}
       {showNewMeeting && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            <CardHeader>
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto border-0 shadow-2xl bg-white/95 backdrop-blur-xl">
+            <CardHeader className="pb-4 border-b border-purple-100/50">
               <div className="flex items-center justify-between">
-                <CardTitle>Nova Reunião Google Meet</CardTitle>
+                <div>
+                  <CardTitle className="text-2xl font-bold bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent">
+                    Nova Reunião Google Meet
+                  </CardTitle>
+                  <p className="text-sm text-gray-600 mt-1">Preencha os dados da reunião</p>
+                </div>
                 <Button
                   variant="ghost"
                   onClick={() => setShowNewMeeting(false)}
+                  className="h-8 w-8 p-0 rounded-lg hover:bg-red-50 hover:text-red-600"
                 >
                   ×
                 </Button>
@@ -1044,22 +1138,29 @@ export default function AgendaPage() {
                 />
               </div>
 
-              <div className="bg-blue-50 p-4 rounded-lg">
+              <div className="bg-gradient-to-r from-purple-50 to-pink-50 p-4 rounded-xl border border-purple-100/50">
                 <div className="flex items-center space-x-2 mb-2">
-                  <Video className="h-5 w-5 text-blue-600" />
-                  <span className="font-medium">Link do Google Meet</span>
+                  <div className="p-1.5 rounded-lg bg-gradient-to-br from-purple-500 to-pink-500">
+                    <Video className="h-4 w-4 text-white" />
+                  </div>
+                  <span className="font-semibold text-gray-800">Link do Google Meet</span>
                 </div>
                 <div className="flex items-center space-x-2">
                   <Input
                     value={generateMeetLink()}
                     readOnly
-                    className="bg-white"
+                    className="bg-white border-purple-200/50"
                   />
-                  <Button variant="outline" size="sm">
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => copyMeetLink(generateMeetLink())}
+                    className="border-purple-200/50 hover:bg-purple-50"
+                  >
                     <Copy className="h-4 w-4" />
                   </Button>
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-xs text-gray-600 mt-2 font-medium">
                   Link será gerado automaticamente ao criar a reunião
                 </p>
               </div>
@@ -1110,12 +1211,21 @@ export default function AgendaPage() {
                   Cancelar
                 </Button>
                 <Button
-                  className="flex-1"
+                  className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg hover:shadow-purple-500/50 transition-all duration-300 rounded-xl font-semibold"
                   onClick={createGoogleEvent}
                   disabled={isLoading || !googleStatus.isConnected}
                 >
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Criando...
+                    </>
+                  ) : (
+                    <>
                   <Video className="mr-2 h-4 w-4" />
-                  {isLoading ? "Criando..." : "Criar Reunião"}
+                      Criar Reunião
+                    </>
+                  )}
                 </Button>
               </div>
             </CardContent>
@@ -1125,11 +1235,13 @@ export default function AgendaPage() {
 
       {/* Modal Detalhes da Reunião */}
       {selectedAppointment && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            <CardHeader>
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto border-0 shadow-2xl bg-white/95 backdrop-blur-xl">
+            <CardHeader className="pb-4 border-b border-purple-100/50">
               <div className="flex items-center justify-between">
-                <CardTitle>{selectedAppointment.title}</CardTitle>
+                <CardTitle className="text-2xl font-bold bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent">
+                  {selectedAppointment.title || selectedAppointment.client}
+                </CardTitle>
                 <div className="flex items-center space-x-2">
                   <Button variant="ghost" size="sm">
                     <Edit className="h-4 w-4" />
@@ -1181,21 +1293,24 @@ export default function AgendaPage() {
               </div>
 
               {selectedAppointment.meetLink && (
-                <div className="bg-blue-50 p-4 rounded-lg">
+                <div className="bg-gradient-to-r from-purple-50 to-pink-50 p-4 rounded-xl border border-purple-100/50">
                   <div className="flex items-center space-x-2 mb-2">
-                    <Video className="h-5 w-5 text-blue-600" />
-                    <span className="font-medium">Link do Google Meet</span>
+                    <div className="p-1.5 rounded-lg bg-gradient-to-br from-purple-500 to-pink-500">
+                      <Video className="h-4 w-4 text-white" />
+                    </div>
+                    <span className="font-semibold text-gray-800">Link do Google Meet</span>
                   </div>
                   <div className="flex items-center space-x-2">
                     <Input
                       value={selectedAppointment.meetLink}
                       readOnly
-                      className="bg-white"
+                      className="bg-white border-purple-200/50"
                     />
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => copyMeetLink(selectedAppointment.meetLink)}
+                      className="border-purple-200/50 hover:bg-purple-50"
                     >
                       <Copy className="h-4 w-4" />
                     </Button>
@@ -1216,7 +1331,7 @@ export default function AgendaPage() {
 
               <div className="flex space-x-2">
                 <Button
-                  className="flex-1"
+                  className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg hover:shadow-purple-500/50 transition-all duration-300 rounded-xl font-semibold"
                   onClick={() => openMeetLink(selectedAppointment.meetLink)}
                   disabled={!selectedAppointment.meetLink}
                 >
@@ -1225,7 +1340,7 @@ export default function AgendaPage() {
                 </Button>
                 <Button
                   variant="outline"
-                  className="flex-1"
+                  className="flex-1 border-purple-200/50 hover:bg-purple-50 rounded-xl font-semibold"
                   onClick={() => copyMeetLink(selectedAppointment.meetLink)}
                   disabled={!selectedAppointment.meetLink}
                 >

@@ -39,6 +39,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import * as React from "react";
+import { toast } from "sonner";
 
 // ======================================================
 //  EquipeTabs — cabeçalho do usuário + cards de MANAGER
@@ -159,14 +160,20 @@ export function EquipeTabs({ user }: { user: any }) {
         setShowRemoveConfirm(false);
         setConsultantToRemove(null);
         setTeamFromRemove(null);
-        alert("Consultor removido da equipe com sucesso!");
+        toast.success("Consultor removido!", {
+          description: "O consultor foi removido da equipe com sucesso.",
+        });
       } else {
         const error = await res.text();
-        alert(`Erro ao remover consultor: ${error}`);
+        toast.error("Erro ao remover consultor", {
+          description: error || "Não foi possível remover o consultor da equipe.",
+        });
       }
     } catch (error) {
       console.error("Erro ao remover consultor:", error);
-      alert("Erro ao remover consultor. Tente novamente.");
+      toast.error("Erro ao remover consultor", {
+        description: "Ocorreu um erro. Tente novamente.",
+      });
     }
   }
 
@@ -447,22 +454,30 @@ export function EquipeTabs({ user }: { user: any }) {
 
   async function createConsultant() {
     if (!newConsultantName || !newConsultantEmail || !newConsultantPassword) {
-      alert("Preencha nome, e-mail e senha.");
+      toast.error("Campos obrigatórios", {
+        description: "Por favor, preencha nome, e-mail e senha.",
+      });
       return;
     }
 
     if (!newConsultantCPF || !cpfIsValid(newConsultantCPF)) {
-      alert("CPF obrigatório e válido.");
+      toast.error("CPF inválido", {
+        description: "Por favor, preencha um CPF válido.",
+      });
       return;
     }
 
     if (!newConsultantPhone) {
-      alert("Telefone é obrigatório.");
+      toast.error("Telefone obrigatório", {
+        description: "Por favor, preencha o telefone.",
+      });
       return;
     }
 
     if (newConsultantPassword !== newConsultantConfirmPassword) {
-      alert("As senhas não coincidem.");
+      toast.error("Senhas não coincidem", {
+        description: "As senhas informadas não são iguais.",
+      });
       return;
     }
 
@@ -492,13 +507,19 @@ export function EquipeTabs({ user }: { user: any }) {
         await fetchMembers();
         clearConsultantForm();
         setShowCreateConsultant(false);
-        alert("Consultor criado com sucesso!");
+        toast.success("Consultor criado!", {
+          description: "O consultor foi criado com sucesso.",
+        });
       } else {
         const error = await res.json();
-        alert(error.error || "Erro ao criar consultor");
+        toast.error("Erro ao criar consultor", {
+          description: error.error || "Não foi possível criar o consultor.",
+        });
       }
     } catch (error) {
-      alert("Erro ao criar consultor");
+      toast.error("Erro ao criar consultor", {
+        description: "Ocorreu um erro. Tente novamente.",
+      });
     } finally {
       setCreatingConsultant(false);
     }
@@ -527,7 +548,7 @@ export function EquipeTabs({ user }: { user: any }) {
   const memberPillEditable = (member: any, team: any) => (
     <div
       key={member.id}
-      className="group flex items-center gap-2 rounded-full border bg-white/70 px-3 py-1 shadow-sm hover:shadow transition"
+      className="group flex items-center gap-2 rounded-full border border-purple-200/50 bg-gradient-to-r from-purple-50 to-pink-50 px-3 py-1.5 shadow-sm hover:shadow-md hover:scale-105 transition-all duration-200"
     >
       <Avatar className="h-6 w-6">
         <AvatarImage src="" />
@@ -550,7 +571,7 @@ export function EquipeTabs({ user }: { user: any }) {
   const memberPillReadOnly = (member: any) => (
     <div
       key={member.id}
-      className="flex items-center gap-2 rounded-full border bg-white/70 px-3 py-1 shadow-sm"
+      className="flex items-center gap-2 rounded-full border border-purple-200/50 bg-gradient-to-r from-purple-50 to-pink-50 px-3 py-1.5 shadow-sm"
     >
       <Avatar className="h-6 w-6">
         <AvatarImage src="" />
@@ -566,25 +587,27 @@ export function EquipeTabs({ user }: { user: any }) {
   return (
     <>
       {/* ===== Cabeçalho do Usuário (Informações + Estatísticas) ===== */}
-      <Card className="overflow-hidden border shadow-sm">
-        <CardHeader className="bg-blue-50/70">
+      <Card className="overflow-hidden border-0 shadow-xl bg-white/80 backdrop-blur-xl border-purple-100/50 hover:shadow-2xl transition-all duration-300">
+        <CardHeader className="bg-gradient-to-r from-purple-600/10 via-pink-600/10 to-purple-600/10 border-b border-purple-100/50">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <Avatar className="h-12 w-12">
+              <Avatar className="h-12 w-12 border-2 border-purple-200 shadow-md">
                 <AvatarImage src={summary?.avatarUrl || ""} />
-                <AvatarFallback>{initials(user?.name || "U")}</AvatarFallback>
+                <AvatarFallback className="bg-gradient-to-br from-purple-500 to-pink-500 text-white font-bold">
+                  {initials(user?.name || "U")}
+                </AvatarFallback>
               </Avatar>
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-xl font-semibold">{user?.name}</h2>
+                  <h2 className="text-xl font-bold text-gray-900">{user?.name}</h2>
                   <Badge
                     variant="secondary"
-                    className="bg-blue-100 text-blue-800"
+                    className="bg-gradient-to-r from-purple-600 to-pink-600 text-white border-0 shadow-sm"
                   >
                     {roleLabel}
                   </Badge>
                 </div>
-                <div className="text-sm text-gray-500">
+                <div className="text-sm text-gray-600 font-medium">
                   Desde {formatDate(summary?.since)}
                 </div>
               </div>
@@ -592,16 +615,16 @@ export function EquipeTabs({ user }: { user: any }) {
 
             <div className="flex items-center gap-10 pr-2">
               <div className="text-center">
-                <div className="text-2xl font-bold text-blue-700">
+                <div className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-blue-700 bg-clip-text text-transparent">
                   {stats.managers}
                 </div>
-                <div className="text-xs text-gray-600">Gerentes</div>
+                <div className="text-xs text-gray-600 font-medium">Gerentes</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-green-700">
+                <div className="text-2xl font-bold bg-gradient-to-r from-green-600 to-emerald-700 bg-clip-text text-transparent">
                   {stats.consultants}
                 </div>
-                <div className="text-xs text-gray-600">Consultores</div>
+                <div className="text-xs text-gray-600 font-medium">Consultores</div>
               </div>
             </div>
           </div>
@@ -611,8 +634,10 @@ export function EquipeTabs({ user }: { user: any }) {
           <div className="grid gap-6 md:grid-cols-2">
             {/* Informações Pessoais */}
             <div>
-              <h3 className="mb-4 flex items-center text-lg font-semibold">
-                <Users className="mr-2 h-5 w-5 text-blue-600" />
+              <h3 className="mb-4 flex items-center text-lg font-semibold text-purple-900">
+                <div className="p-1.5 rounded-lg bg-gradient-to-br from-purple-500 to-pink-500 mr-2">
+                  <Users className="h-5 w-5 text-white" />
+                </div>
                 Informações Pessoais
               </h3>
               <div className="space-y-3">
@@ -629,8 +654,10 @@ export function EquipeTabs({ user }: { user: any }) {
 
             {/* Estatísticas */}
             <div>
-              <h3 className="mb-4 flex items-center text-lg font-semibold">
-                <Users className="mr-2 h-5 w-5 text-green-600" />
+              <h3 className="mb-4 flex items-center text-lg font-semibold text-purple-900">
+                <div className="p-1.5 rounded-lg bg-gradient-to-br from-green-500 to-emerald-500 mr-2">
+                  <Users className="h-5 w-5 text-white" />
+                </div>
                 Estatísticas
               </h3>
               <div className="grid grid-cols-2 gap-4">
@@ -683,7 +710,10 @@ export function EquipeTabs({ user }: { user: any }) {
             </p>
           </div>
           {(viewerRole === "administrador" || viewerRole === "diretor") && (
-            <Button onClick={() => setShowCreateTeam(true)} className="shadow">
+            <Button 
+              onClick={() => setShowCreateTeam(true)} 
+              className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg hover:shadow-purple-500/50 transition-all duration-300 rounded-xl font-semibold"
+            >
               <Plus className="mr-2 h-4 w-4" />
               Criar Equipe
             </Button>
@@ -734,9 +764,9 @@ export function EquipeTabs({ user }: { user: any }) {
             return (
               <Card
                 key={managerId || "sem-gerente"}
-                className="overflow-hidden border shadow-sm"
+                className="overflow-hidden border-0 shadow-xl bg-white/80 backdrop-blur-xl border-purple-100/50 hover:shadow-2xl transition-all duration-300 transform hover:scale-[1.01]"
               >
-                <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50 border-b">
+                <CardHeader className="bg-gradient-to-r from-purple-600/10 via-pink-600/10 to-purple-600/10 border-b border-purple-100/50">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <Avatar className="h-10 w-10">
@@ -752,7 +782,7 @@ export function EquipeTabs({ user }: { user: any }) {
                         <CardDescription className="mt-1 flex items-center gap-2">
                           <Badge
                             variant="secondary"
-                            className="bg-blue-100 text-blue-800"
+                            className="bg-gradient-to-r from-purple-600 to-pink-600 text-white border-0 shadow-sm"
                           >
                             {managerRole}
                           </Badge>
@@ -786,8 +816,10 @@ export function EquipeTabs({ user }: { user: any }) {
                   <div className="grid gap-6 md:grid-cols-2">
                     {/* Informações Pessoais do Manager */}
                     <div>
-                      <h4 className="mb-3 flex items-center text-base font-semibold">
-                        <Users className="mr-2 h-4 w-4 text-blue-600" />
+                      <h4 className="mb-3 flex items-center text-base font-semibold text-purple-900">
+                        <div className="p-1.5 rounded-lg bg-gradient-to-br from-purple-500 to-pink-500 mr-2">
+                          <Users className="h-4 w-4 text-white" />
+                        </div>
                         Informações Pessoais
                       </h4>
                       <div className="space-y-2">
@@ -804,8 +836,10 @@ export function EquipeTabs({ user }: { user: any }) {
 
                     {/* Estatísticas do Manager */}
                     <div>
-                      <h4 className="mb-3 flex items-center text-base font-semibold">
-                        <Users className="mr-2 h-4 w-4 text-green-600" />
+                      <h4 className="mb-3 flex items-center text-base font-semibold text-purple-900">
+                        <div className="p-1.5 rounded-lg bg-gradient-to-br from-green-500 to-emerald-500 mr-2">
+                          <Users className="h-4 w-4 text-white" />
+                        </div>
                         Estatísticas
                       </h4>
                       <div className="grid grid-cols-2 gap-3">
@@ -843,12 +877,12 @@ export function EquipeTabs({ user }: { user: any }) {
                       return (
                         <div
                           key={team.id}
-                          className="rounded-lg border bg-white"
+                          className="rounded-xl border border-purple-100/50 bg-gradient-to-br from-white to-purple-50/30 shadow-md hover:shadow-lg transition-all duration-300"
                         >
                           <div className="flex items-center justify-between p-4">
                             <div className="flex items-center gap-3">
-                              <div className="h-9 w-9 grid place-items-center rounded-lg bg-slate-50">
-                                <Users className="h-4 w-4 text-blue-700" />
+                              <div className="h-9 w-9 grid place-items-center rounded-lg bg-gradient-to-br from-purple-500 to-pink-500 shadow-sm">
+                                <Users className="h-4 w-4 text-white" />
                               </div>
                               <div>
                                 <div className="font-semibold text-gray-900">
@@ -865,7 +899,7 @@ export function EquipeTabs({ user }: { user: any }) {
                                 size="sm"
                                 onClick={() => handleAddConsultantToTeam(team)}
                                 disabled={candidates.length === 0}
-                                className="shadow"
+                                className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg hover:shadow-purple-500/50 transition-all duration-300 rounded-xl font-semibold"
                               >
                                 <UserPlus className="mr-2 h-4 w-4" />
                                 Adicionar Consultor
@@ -901,8 +935,8 @@ export function EquipeTabs({ user }: { user: any }) {
 
         {/* Consultores sem Equipe (escopo do viewer) */}
         {getConsultantsCandidates().length > 0 && (
-          <Card className="overflow-hidden border shadow-sm">
-            <CardHeader className="bg-gradient-to-r from-amber-50 to-orange-50 border-b">
+          <Card className="overflow-hidden border-0 shadow-xl bg-white/80 backdrop-blur-xl border-purple-100/50">
+            <CardHeader className="bg-gradient-to-r from-amber-50/50 via-orange-50/50 to-amber-50/50 border-b border-purple-100/50">
               <div className="flex items-center justify-between">
                 <div>
                   <CardTitle className="text-lg">
@@ -920,7 +954,7 @@ export function EquipeTabs({ user }: { user: any }) {
                 {getConsultantsCandidates().map((consultant) => (
                   <div
                     key={consultant.id}
-                    className="flex items-center justify-between rounded-md border bg-gray-50 px-3 py-2"
+                    className="flex items-center justify-between rounded-lg border border-purple-100/50 bg-gradient-to-r from-white to-purple-50/30 px-3 py-2 hover:shadow-md transition-all duration-200"
                   >
                     <div className="flex items-center gap-2">
                       <Avatar className="h-7 w-7">
@@ -957,7 +991,10 @@ export function EquipeTabs({ user }: { user: any }) {
             </p>
           </div>
           {(viewerRole === "diretor" || viewerRole === "administrador") && (
-            <Button onClick={() => setShowCreateTeam(true)} className="shadow">
+            <Button 
+              onClick={() => setShowCreateTeam(true)} 
+              className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg hover:shadow-purple-500/50 transition-all duration-300 rounded-xl font-semibold"
+            >
               <Plus className="mr-2 h-4 w-4" />
               Criar Equipe
             </Button>
@@ -985,13 +1022,13 @@ export function EquipeTabs({ user }: { user: any }) {
               .map((team) => (
                 <Card
                   key={team.id}
-                  className="overflow-hidden border shadow-sm"
+                  className="overflow-hidden border-0 shadow-xl bg-white/80 backdrop-blur-xl border-purple-100/50 hover:shadow-2xl transition-all duration-300"
                 >
-                  <CardHeader className="bg-gradient-to-r from-purple-50 to-fuchsia-50 border-b">
+                  <CardHeader className="bg-gradient-to-r from-purple-600/10 via-pink-600/10 to-purple-600/10 border-b border-purple-100/50">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 grid place-items-center rounded-xl bg-white shadow-sm">
-                          <Users className="h-5 w-5 text-purple-700" />
+                        <div className="h-10 w-10 grid place-items-center rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 shadow-lg">
+                          <Users className="h-5 w-5 text-white" />
                         </div>
                         <div>
                           <CardTitle className="text-xl text-gray-900">
@@ -1003,7 +1040,11 @@ export function EquipeTabs({ user }: { user: any }) {
                         </div>
                       </div>
 
-                      <Button size="sm" onClick={() => {}} className="shadow">
+                      <Button 
+                        size="sm" 
+                        onClick={() => {}} 
+                        className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg hover:shadow-purple-500/50 transition-all duration-300 rounded-xl font-semibold"
+                      >
                         <Plus className="mr-2 h-4 w-4" />
                         Adicionar Gerente
                       </Button>
@@ -1019,7 +1060,7 @@ export function EquipeTabs({ user }: { user: any }) {
                           {team.members.map((member: any) => (
                             <span
                               key={member.id}
-                              className="rounded-full bg-white/70 px-3 py-1 text-sm shadow-sm"
+                              className="rounded-full bg-gradient-to-r from-purple-100 to-pink-100 border border-purple-200/50 px-3 py-1 text-sm font-medium text-purple-900 shadow-sm"
                             >
                               {member.name}
                             </span>
@@ -1544,24 +1585,24 @@ function MiniStat({
   color?: "blue" | "green" | "violet" | "orange";
 }) {
   const palette: Record<string, { bg: string; text: string; num: string }> = {
-    blue: { bg: "bg-blue-50", text: "text-blue-700", num: "text-blue-600" },
-    green: { bg: "bg-green-50", text: "text-green-700", num: "text-green-600" },
+    blue: { bg: "bg-gradient-to-br from-blue-50 to-blue-100", text: "text-blue-800", num: "text-blue-700" },
+    green: { bg: "bg-gradient-to-br from-green-50 to-emerald-100", text: "text-green-800", num: "text-green-700" },
     violet: {
-      bg: "bg-purple-50",
-      text: "text-purple-700",
-      num: "text-purple-600",
+      bg: "bg-gradient-to-br from-purple-50 to-pink-100",
+      text: "text-purple-800",
+      num: "text-purple-700",
     },
     orange: {
-      bg: "bg-orange-50",
-      text: "text-orange-700",
-      num: "text-orange-600",
+      bg: "bg-gradient-to-br from-orange-50 to-amber-100",
+      text: "text-orange-800",
+      num: "text-orange-700",
     },
   };
   const c = palette[color];
   return (
-    <div className={`rounded-lg p-3 ${c.bg}`}>
+    <div className={`rounded-xl p-3 ${c.bg} border border-opacity-20 shadow-sm hover:shadow-md transition-all duration-200`}>
       <div className={`text-2xl font-bold ${c.num}`}>{value}</div>
-      <div className={`text-sm ${c.text}`}>{label}</div>
+      <div className={`text-sm font-medium ${c.text}`}>{label}</div>
     </div>
   );
 }

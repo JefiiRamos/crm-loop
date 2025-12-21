@@ -36,11 +36,38 @@ export async function GET() {
 
 // POST - Criar nova sessão
 export async function POST(request: NextRequest) {
-  const nextSession = await getServerSession(authOptions);
   try {
+    const nextSession = await getServerSession(authOptions);
+
+    if (!nextSession?.user?.email) {
+      return NextResponse.json(
+        {
+          status: false,
+          error: "Não autenticado",
+        },
+        { status: 401 }
+      );
+    }
+
+    // Buscar usuário Team pelo email (como outras APIs fazem)
+    const team = await prisma.team.findUnique({
+      where: { email: nextSession.user.email },
+      select: { id: true },
+    });
+
+    if (!team) {
+      return NextResponse.json(
+        {
+          status: false,
+          error: "Usuário não encontrado",
+        },
+        { status: 404 }
+      );
+    }
+
     const { sessionName } = await request.json();
 
-    if (!sessionName) {
+    if (!sessionName || !sessionName.trim()) {
       return NextResponse.json(
         {
           status: false,
@@ -51,8 +78,11 @@ export async function POST(request: NextRequest) {
     }
 
     // Verificar se já existe uma sessão com esse nome
-    const existingSession = await prisma.whatsAppSession.findUnique({
-      where: { sessionName },
+    const existingSession = await prisma.whatsAppSession.findFirst({
+      where: { 
+        sessionName: sessionName.trim(),
+        deletedAt: null
+      },
     });
 
     if (existingSession) {
@@ -66,10 +96,10 @@ export async function POST(request: NextRequest) {
     // Criar nova sessão
     const session = await prisma.whatsAppSession.create({
       data: {
-        sessionName,
+        sessionName: sessionName.trim(),
         connectionStatus: "DISCONNECTED",
         isActive: true,
-        userId: nextSession?.user.id,
+        userId: team.id,
       },
     });
 
@@ -78,12 +108,12 @@ export async function POST(request: NextRequest) {
       session,
       message: "Sessão criada com sucesso",
     });
-  } catch (error) {
-    console.error("Erro ao criar sessão:", error);
+  } catch (error: any) {
+    console.error("❌ Erro ao criar sessão:", error);
     return NextResponse.json(
       {
         status: false,
-        error: "Erro interno do servidor",
+        error: error.message || "Erro interno do servidor",
       },
       { status: 500 }
     );

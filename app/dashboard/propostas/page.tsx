@@ -27,8 +27,8 @@ import {
   Edit,
   Upload,
   X,
-  Loader2,
 } from "lucide-react";
+import { LoadingButton } from "@/components/ui/loading";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -743,59 +743,75 @@ export default function PropostasPage() {
       .catch(() => setSummary(null));
   }, []);
   return (
-    <div className="flex-1 space-y-6 p-8 pt-6 bg-gray-50 min-h-screen">
-      {/* 📊 Resumo Financeiro */}
-      {summary && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-          <div className="bg-white border rounded-lg p-4 shadow-sm">
-            <p className="text-sm text-gray-500">💼 Em Negociação</p>
-            <p className="text-xl font-bold text-blue-600">
-              R$ {summary.negociacao.toLocaleString("pt-BR")}
-            </p>
-          </div>
-          <div className="bg-white border rounded-lg p-4 shadow-sm">
-            <p className="text-sm text-gray-500">❌ Canceladas</p>
-            <p className="text-xl font-bold text-red-600">
-              R$ {summary.canceladas.toLocaleString("pt-BR")}
-            </p>
-          </div>
-          <div className="bg-white border rounded-lg p-4 shadow-sm">
-            <p className="text-sm text-gray-500">📑 Em Processo</p>
-            <p className="text-xl font-bold text-orange-600">
-              R$ {summary.processo.toLocaleString("pt-BR")}
-            </p>
-          </div>
-          <div className="bg-white border rounded-lg p-4 shadow-sm">
-            <p className="text-sm text-gray-500">✅ Contrato Assinado</p>
-            <p className="text-xl font-bold text-green-600">
-              R$ {summary.assinadas.toLocaleString("pt-BR")}
-            </p>
-          </div>
-        </div>
-      )}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-3xl font-bold tracking-tight">
+    <div className="flex-1 space-y-8 p-6 pt-6">
+      {/* Header Section */}
+      <div className="flex items-center justify-between space-y-2 relative">
+        <div className="relative z-10">
+          <div className="absolute -inset-4 bg-gradient-to-r from-purple-600/10 to-pink-600/10 rounded-3xl blur-2xl -z-10"></div>
+          <h2 className="text-5xl font-bold tracking-tight bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent animate-gradient">
             Pipeline de Propostas
           </h2>
-          <p className="text-muted-foreground">
+          <p className="text-gray-600 mt-3 text-lg font-medium">
             Gerencie o fluxo das suas propostas
           </p>
         </div>
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center gap-3 relative z-10">
           <div className="relative">
-            <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="Buscar propostas..." className="pl-8 w-64" />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-purple-400" />
+            <Input 
+              placeholder="Buscar propostas..." 
+              className="pl-10 w-64 bg-white/80 backdrop-blur-sm border-purple-200/50 focus:border-purple-500 focus:ring-purple-500/20 rounded-xl shadow-sm" 
+            />
           </div>
-        </div>
-      </div>
-      <div className="flex justify-end mb-6">
         <Link href="/dashboard/propostas/nova">
-          <Button className="bg-black text-white hover:bg-gray-900 font-semibold px-6 py-2 text-base">
+            <Button className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg hover:shadow-purple-500/50 transition-all duration-300 rounded-xl px-6 h-11 font-semibold">
             + Nova Proposta
           </Button>
         </Link>
+        </div>
       </div>
+
+      {/* 📊 Resumo Financeiro */}
+      {summary && (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+          <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:scale-[1.03] hover:-translate-y-1 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-purple-100/50">
+            <div className="absolute inset-0 bg-gradient-to-br from-blue-600/0 via-blue-600/0 to-blue-600/0 group-hover:from-blue-600/10 group-hover:via-blue-600/10 group-hover:to-blue-600/10 transition-all duration-500"></div>
+            <CardContent className="p-6 relative z-10">
+              <p className="text-sm text-gray-600 font-medium mb-2">💼 Em Negociação</p>
+              <p className="text-3xl font-extrabold bg-gradient-to-r from-blue-600 to-blue-700 bg-clip-text text-transparent">
+                R$ {summary.negociacao.toLocaleString("pt-BR")}
+              </p>
+            </CardContent>
+          </Card>
+          <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:scale-[1.03] hover:-translate-y-1 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-purple-100/50">
+            <div className="absolute inset-0 bg-gradient-to-br from-red-600/0 via-red-600/0 to-red-600/0 group-hover:from-red-600/10 group-hover:via-red-600/10 group-hover:to-red-600/10 transition-all duration-500"></div>
+            <CardContent className="p-6 relative z-10">
+              <p className="text-sm text-gray-600 font-medium mb-2">❌ Canceladas</p>
+              <p className="text-3xl font-extrabold bg-gradient-to-r from-red-600 to-red-700 bg-clip-text text-transparent">
+                R$ {summary.canceladas.toLocaleString("pt-BR")}
+              </p>
+            </CardContent>
+          </Card>
+          <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:scale-[1.03] hover:-translate-y-1 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-purple-100/50">
+            <div className="absolute inset-0 bg-gradient-to-br from-orange-600/0 via-orange-600/0 to-orange-600/0 group-hover:from-orange-600/10 group-hover:via-orange-600/10 group-hover:to-orange-600/10 transition-all duration-500"></div>
+            <CardContent className="p-6 relative z-10">
+              <p className="text-sm text-gray-600 font-medium mb-2">📑 Em Processo</p>
+              <p className="text-3xl font-extrabold bg-gradient-to-r from-orange-600 to-orange-700 bg-clip-text text-transparent">
+                R$ {summary.processo.toLocaleString("pt-BR")}
+              </p>
+            </CardContent>
+          </Card>
+          <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:scale-[1.03] hover:-translate-y-1 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-purple-100/50">
+            <div className="absolute inset-0 bg-gradient-to-br from-green-600/0 via-green-600/0 to-green-600/0 group-hover:from-green-600/10 group-hover:via-green-600/10 group-hover:to-green-600/10 transition-all duration-500"></div>
+            <CardContent className="p-6 relative z-10">
+              <p className="text-sm text-gray-600 font-medium mb-2">✅ Contrato Assinado</p>
+              <p className="text-3xl font-extrabold bg-gradient-to-r from-green-600 to-green-700 bg-clip-text text-transparent">
+                R$ {summary.assinadas.toLocaleString("pt-BR")}
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       {/* Pipeline Kanban - Destaque Principal */}
       <div
@@ -809,8 +825,8 @@ export default function PropostasPage() {
             onDragOver={handleDragOver}
             onDrop={(e) => handleDrop(e, column.id)}
           >
-            <Card className="h-full shadow-lg border-0">
-              <CardHeader className="pb-4 bg-gradient-to-r from-gray-50 to-gray-100 rounded-t-lg">
+            <Card className="h-full shadow-xl border-0 bg-white/80 backdrop-blur-xl border border-purple-100/50">
+              <CardHeader className="pb-4 bg-gradient-to-r from-purple-50/50 to-pink-50/50 rounded-t-lg">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-3">
                     <div
@@ -1895,8 +1911,8 @@ export default function PropostasPage() {
                             >
                               {savingProposal ? (
                                 <>
-                                  <Loader2 className="h-4 w-4 mr-1 animate-spin" />
-                                  Salvando...
+                                  <LoadingButton size="sm" variant="white" />
+                                  <span className="ml-1">Salvando...</span>
                                 </>
                               ) : (
                                 "Salvar"
@@ -2311,8 +2327,8 @@ export default function PropostasPage() {
                             >
                               {isLoading ? (
                                 <>
-                                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                  Gerando ZIP...
+                                  <LoadingButton size="sm" variant="white" />
+                                  <span className="ml-2">Gerando ZIP...</span>
                                 </>
                               ) : (
                                 "📦 Baixar Tudo (ZIP)"

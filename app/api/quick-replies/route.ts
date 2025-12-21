@@ -8,11 +8,22 @@ import { v4 as uuid } from "uuid";
 const prisma = new PrismaClient();
 
 export async function POST(req: Request) {
-  const session = await getServerSession(authOptions);
+  try {
+    const session = await getServerSession(authOptions);
 
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
-  }
+    if (!session?.user?.email) {
+      return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
+    }
+
+    // Buscar usuário Team pelo email
+    const team = await prisma.team.findUnique({
+      where: { email: session.user.email },
+      select: { id: true },
+    });
+
+    if (!team) {
+      return NextResponse.json({ error: "Usuário não encontrado" }, { status: 404 });
+    }
 
   const contentType = req.headers.get("content-type") || "";
 
@@ -34,7 +45,7 @@ export async function POST(req: Request) {
     const bytes = Buffer.from(await file.arrayBuffer());
     const fileName = `${uuid()}-${file.name}`;
     const fileUpload = bucket.file(
-      `quickReplies/${session.user.id}/${fileName}`
+      `quickReplies/${team.id}/${fileName}`
     );
     await fileUpload.save(bytes, {
       metadata: { contentType: file.type },
@@ -59,7 +70,7 @@ export async function POST(req: Request) {
 
     const reply = await prisma.quickReply.create({
       data: {
-        userId: session.user.id,
+        userId: team.id,
         title,
         [fieldName]: url,
       },
@@ -73,26 +84,51 @@ export async function POST(req: Request) {
 
   const reply = await prisma.quickReply.create({
     data: {
-      userId: session.user.id,
+      userId: team.id,
       title,
       content,
     },
   });
 
   return NextResponse.json(reply);
+  } catch (error) {
+    console.error("❌ Erro ao criar quick reply:", error);
+    return NextResponse.json(
+      { error: "Erro interno ao criar resposta rápida" },
+      { status: 500 }
+    );
+  }
 }
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
+  try {
+    const session = await getServerSession(authOptions);
 
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
+    if (!session?.user?.email) {
+      return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
+    }
+
+    // Buscar usuário Team pelo email (como outras APIs fazem)
+    const team = await prisma.team.findUnique({
+      where: { email: session.user.email },
+      select: { id: true },
+    });
+
+    if (!team) {
+      return NextResponse.json({ error: "Usuário não encontrado" }, { status: 404 });
+    }
+
+    const replies = await prisma.quickReply.findMany({
+      where: { userId: team.id },
+      orderBy: { createdAt: "desc" },
+    });
+
+    return NextResponse.json(replies);
+  } catch (error) {
+    console.error("❌ Erro ao buscar quick replies:", error);
+    return NextResponse.json(
+      { error: "Erro interno ao buscar respostas rápidas" },
+      { status: 500 }
+    );
   }
-
-  const replies = await prisma.quickReply.findMany({
-    where: { userId: session.user.id },
-    orderBy: { createdAt: "desc" },
-  });
-
-  return NextResponse.json(replies);
 }

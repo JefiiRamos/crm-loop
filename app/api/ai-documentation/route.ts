@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 
-// Documentação Dr. Zeus Capital - Home Equity
+// Documentação Loop - Home Equity
 const documentation = [
   {
     id: '1',

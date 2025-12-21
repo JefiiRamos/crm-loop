@@ -18,6 +18,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { useDebounce } from "@/hooks/use-debounce";
+import { LoadingSpinner } from "@/components/ui/loading";
 
 type Citation = { file_id: string; quote?: string };
 type KbMessage = {
@@ -194,7 +195,7 @@ export default function OptimizedAgnesChat() {
               <div className="mt-2 flex items-center gap-2 text-xs text-gray-500">
                 <div className="flex items-center gap-1">
                   <div className="w-2 h-2 rounded-full bg-green-500"></div>
-                  <span>Fonte: Dr. Zeus Capital</span>
+                  <span>Fonte: Loop</span>
                 </div>
                 {m.context && (
                   <div className="flex items-center gap-1">
@@ -254,8 +255,7 @@ export default function OptimizedAgnesChat() {
                   <Sparkles className="h-4 w-4 text-purple-500" />
                 </CardTitle>
                 <p className="text-xs text-muted-foreground">
-                  Respostas inteligentes baseadas no conhecimento da Dr. Zeus
-                  Capital
+                  Respostas inteligentes baseadas no conhecimento da Loop
                 </p>
               </div>
             </div>
@@ -300,7 +300,7 @@ export default function OptimizedAgnesChat() {
                     </div>
                     <div className="max-w-[85%] rounded-2xl bg-white px-4 py-3 text-sm shadow-sm border">
                       <div className="flex items-center gap-2 text-gray-600">
-                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <LoadingSpinner size="sm" variant="inline" />
                         {isTyping ? "Digitando..." : "Pensando…"}
                       </div>
                     </div>

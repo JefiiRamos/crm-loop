@@ -1372,7 +1372,7 @@ export default function LeadsPage() {
   };
 
   return (
-    <div className="flex-1 space-y-6 p-8 pt-6 bg-gray-50 min-h-screen">
+    <div className="flex-1 space-y-8 p-6 pt-6">
       {/* Modal de Follow Up */}
       <Dialog open={showFollowUpModal} onOpenChange={setShowFollowUpModal}>
         <DialogContent>
@@ -1841,22 +1841,23 @@ export default function LeadsPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-3xl font-bold tracking-tight">
+      {/* Header Section */}
+      <div className="flex items-center justify-between space-y-2 relative">
+        <div className="relative z-10">
+          <div className="absolute -inset-4 bg-gradient-to-r from-purple-600/10 to-pink-600/10 rounded-3xl blur-2xl -z-10"></div>
+          <h2 className="text-5xl font-bold tracking-tight bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent animate-gradient">
             Leads & Contatos
           </h2>
-          <p className="text-muted-foreground">
+          <p className="text-gray-600 mt-3 text-lg font-medium">
             Gerencie seus leads e acompanhe o funil de vendas
           </p>
         </div>
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center gap-3 relative z-10">
           <div className="relative">
-            <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-purple-400" />
             <Input
               placeholder="Buscar leads..."
-              className="pl-8 w-64"
+              className="pl-10 w-64 bg-white/80 backdrop-blur-sm border-purple-200/50 focus:border-purple-500 focus:ring-purple-500/20 rounded-xl shadow-sm"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -1866,6 +1867,7 @@ export default function LeadsPage() {
             variant="outline"
             onClick={handleExportToExcel}
             title="Exportar leads para Excel"
+            className="bg-white/80 backdrop-blur-sm border-purple-200/50 hover:border-purple-400 shadow-sm rounded-xl"
           >
             <Download className="mr-2 h-4 w-4" />
             Exportar Excel
@@ -1875,6 +1877,7 @@ export default function LeadsPage() {
             variant="outline"
             onClick={() => setShowExcelModal(true)}
             title="Importar leads do Excel"
+            className="bg-white/80 backdrop-blur-sm border-purple-200/50 hover:border-purple-400 shadow-sm rounded-xl"
           >
             <FileSpreadsheet className="mr-2 h-4 w-4" />
             Importar Excel
@@ -1883,13 +1886,16 @@ export default function LeadsPage() {
           <Button
             variant="outline"
             onClick={() => window.open("/dashboard/leads/trash", "_blank")}
-            className="text-red-600 hover:text-red-700"
+            className="text-red-600 hover:text-red-700 bg-white/80 backdrop-blur-sm border-red-200/50 hover:border-red-400 shadow-sm rounded-xl"
           >
             <Trash2 className="mr-2 h-4 w-4" />
             Lixeira
           </Button>
 
-          <Button onClick={() => setShowNewLead(true)}>
+          <Button 
+            onClick={() => setShowNewLead(true)}
+            className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg hover:shadow-purple-500/50 transition-all duration-300 rounded-xl"
+          >
             <Plus className="mr-2 h-4 w-4" />
             Novo Lead
           </Button>
@@ -1897,17 +1903,31 @@ export default function LeadsPage() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {leadStats.map((stat) => (
-          <Card key={stat.label}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        {leadStats.map((stat, index) => (
+          <Card 
+            key={stat.label}
+            className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:scale-[1.03] hover:-translate-y-1 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-purple-100/50"
+          >
+            {/* Animated Background Gradient */}
+            <div className="absolute inset-0 bg-gradient-to-br from-purple-600/0 via-pink-600/0 to-purple-600/0 group-hover:from-purple-600/10 group-hover:via-pink-600/10 group-hover:to-purple-600/10 transition-all duration-500"></div>
+            
+            {/* Glow Effect */}
+            <div className="absolute -inset-1 bg-gradient-to-r from-purple-600 to-pink-600 rounded-2xl opacity-0 group-hover:opacity-20 blur-xl transition-opacity duration-500 -z-10"></div>
+            
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 relative z-10 pt-6 px-6">
+              <CardTitle className="text-sm font-bold text-gray-800 uppercase tracking-wide">
                 {stat.label}
               </CardTitle>
-              <stat.icon className="h-4 w-4 text-muted-foreground" />
+              <div className="p-3 rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 group-hover:from-purple-600 group-hover:to-pink-600 transition-all duration-300 shadow-lg group-hover:shadow-purple-500/50 transform group-hover:rotate-6">
+                <stat.icon className="h-5 w-5 text-white" />
+              </div>
             </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stat.value}</div>
+            <CardContent className="relative z-10 px-6 pb-6">
+              <div className="text-4xl font-extrabold bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent mb-2">
+                {stat.value}
+              </div>
+              <p className="text-sm text-gray-600 font-medium">{stat.change}</p>
             </CardContent>
           </Card>
         ))}
@@ -1925,8 +1945,8 @@ export default function LeadsPage() {
             onDragOver={handleDragOver}
             onDrop={(e) => handleDrop(e, column.id)}
           >
-            <Card className="h-full shadow-lg border-0">
-              <CardHeader className="pb-4 bg-gradient-to-r from-gray-50 to-gray-100 rounded-t-lg">
+            <Card className="h-full shadow-xl border-0 bg-white/80 backdrop-blur-xl border border-purple-100/50">
+              <CardHeader className="pb-4 bg-gradient-to-r from-purple-50/50 to-pink-50/50 rounded-t-lg">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-3">
                     <div
@@ -2980,12 +3000,21 @@ export default function LeadsPage() {
             </CardHeader>
             <CardContent className="space-y-6">
               {loadingFullDetails ? (
-                <div className="flex items-center justify-center py-8">
-                  <div className="text-center">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
-                    <p className="mt-2 text-sm text-gray-600">
-                      Carregando detalhes completos...
-                    </p>
+                <div className="space-y-6">
+                  <div className="border rounded-lg p-6 space-y-4">
+                    <div className="h-6 w-48 bg-muted animate-pulse rounded-md" />
+                    <div className="space-y-2">
+                      <div className="h-4 w-full bg-muted animate-pulse rounded-md" />
+                      <div className="h-4 w-2/3 bg-muted animate-pulse rounded-md" />
+                      <div className="h-4 w-3/4 bg-muted animate-pulse rounded-md" />
+                    </div>
+                  </div>
+                  <div className="border rounded-lg p-6 space-y-4">
+                    <div className="h-6 w-48 bg-muted animate-pulse rounded-md" />
+                    <div className="space-y-2">
+                      <div className="h-4 w-full bg-muted animate-pulse rounded-md" />
+                      <div className="h-4 w-2/3 bg-muted animate-pulse rounded-md" />
+                    </div>
                   </div>
                 </div>
               ) : fullDetailsData ? (

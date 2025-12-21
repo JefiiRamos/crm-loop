@@ -179,7 +179,7 @@ export async function POST(req: NextRequest) {
           messages: [
             {
               role: "system",
-              content: `Você é Agnes, a assistente IA da Dr. Zeus Capital. 
+              content: `Você é Agnes, a assistente IA da Loop. 
               
               Você tem acesso ao conhecimento específico da empresa sobre:
               - Home Equity
@@ -219,7 +219,7 @@ export async function POST(req: NextRequest) {
         messages: [
           {
             role: "system",
-            content: `Você é Agnes, assistente IA da Dr. Zeus Capital. 
+            content: `Você é Agnes, assistente IA da Loop. 
               
               Você é especializada em:
               - Home Equity (empréstimo com garantia imobiliária)

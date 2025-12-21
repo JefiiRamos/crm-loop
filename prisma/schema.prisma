@@ -80,6 +80,8 @@ model Team {
   templates          Template[]
   whatsappSessions   WhatsAppSession[]
 
+  subscriptions   Subscription[]
+
 
   @@index([teamId], map: "Team_teamId_fkey")
   @@index([directorId], map: "Team_directorId_fkey")
@@ -566,3 +568,42 @@ model LeadFile {
 
   @@index([leadId], map: "LeadFile_leadId_fkey")
 }
+
+model Plan {
+  id                String   @id @default(cuid())
+  name              String   // Essencial, Profissional, Gestor, Empresarial
+  price             Int      // em centavos (19700)
+  interval          String   // 'monthly' | 'yearly'
+  maxUsers          Int
+  maxWhatsapps      Int
+  description       String?
+  kiwifyProductId   String   @unique
+  isActive          Boolean  @default(true)
+
+  subscriptions     Subscription[]
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model Subscription {
+  id                String   @id @default(cuid())
+  teamId            String
+  planId            String
+
+  status            String   // 'ACTIVE' | 'CANCELED' | 'PAST_DUE'
+  startedAt         DateTime @default(now())
+  endedAt           DateTime?
+
+  kiwifyOrderId     String   @unique
+  kiwifyCustomerEmail String
+
+  team              Team     @relation(fields: [teamId], references: [id])
+  plan              Plan     @relation(fields: [planId], references: [id])
+
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([teamId])
+  @@index([planId])
+}
+

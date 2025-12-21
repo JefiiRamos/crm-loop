@@ -96,7 +96,7 @@ function fmtMoney(n?: number) {
 export async function gerarPDFHomeEquity({
   paramsHomeEquity,
   parcelasHomeEquity,
-  marcaEmpresa = "Zeus Capital",
+  marcaEmpresa = "Loop",
   logoUrl,
   nomeUsuarioLogado = "",
 }: {
@@ -253,7 +253,7 @@ export async function gerarPDFHomeEquity({
   doc.rect(margin, pageH - 18, pageW - margin * 2, 10, "F");
   doc.setFont("montserrat", "bold").setFontSize(8).setTextColor(255);
   doc.text(
-    "www.drzeuscapital.com.br | contato@drzeuscapital.com.br",
+    "www.loop.com.br | contato@loop.com.br",
     pageW / 2,
     pageH - 11,
     { align: "center" }
@@ -299,7 +299,7 @@ export async function gerarPDFHomeEquity({
       doc.rect(margin, pageH2 - 18, pageW2 - margin * 2, 10, "F");
       doc.setFont("montserrat", "bold").setFontSize(8).setTextColor(255);
       doc.text(
-        "www.drzeuscapital.com.br | contato@drzeuscapital.com.br",
+        "www.loop.com.br | contato@loop.com.br",
         pageW2 / 2,
         pageH2 - 11,
         { align: "center" }

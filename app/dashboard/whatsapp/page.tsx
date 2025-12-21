@@ -31,7 +31,6 @@ import {
   Clock,
   Archive,
 } from "lucide-react";
-import FloatingAgnes from "@/components/FloatingAgnes";
 
 function formatBRPhone(raw?: string | null): string {
   if (!raw) return "";
@@ -2568,31 +2567,43 @@ const WhatsAppChats = () => {
                 <div
                   className="d-flex justify-content-between align-items-center"
                   style={{
-                    background:
-                      "linear-gradient(135deg, var(--primary-blue) 0%, var(--blue-600) 100%)",
-                    padding: "8px 12px",
-                    borderRadius: "0 0 8px 8px",
-                    boxShadow: "var(--shadow-sm)",
-                    borderBottom: "1px solid var(--blue-700)",
+                    background: "linear-gradient(135deg, #8B5CF6 0%, #EC4899 100%)",
+                    padding: "16px 20px",
+                    borderRadius: "0",
+                    boxShadow: "0 4px 20px rgba(139, 92, 246, 0.3)",
+                    borderBottom: "none",
+                    position: "relative",
+                    overflow: "hidden",
                   }}
                 >
                   <div
                     style={{
+                      position: "absolute",
+                      inset: 0,
+                      background: "radial-gradient(circle at 20% 50%, rgba(255,255,255,0.1) 0%, transparent 50%)",
+                  }}
+                  />
+                  <div
+                    style={{
                       display: "flex",
                       alignItems: "center",
-                      gap: "8px",
+                      gap: "12px",
+                      position: "relative",
+                      zIndex: 1,
                     }}
                   >
                     <div
                       style={{
-                        width: "18px",
-                        height: "18px",
-                        background: "rgba(255, 255, 255, 0.2)",
-                        borderRadius: "4px",
+                        width: "40px",
+                        height: "40px",
+                        background: "rgba(255, 255, 255, 0.25)",
+                        backdropFilter: "blur(10px)",
+                        borderRadius: "12px",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
-                        fontSize: "8px",
+                        fontSize: "20px",
+                        boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
                       }}
                     >
                       💬
@@ -2602,18 +2613,20 @@ const WhatsAppChats = () => {
                         className="mb-0 fw-bold"
                         style={{
                           color: "white",
-                          fontSize: "12px",
+                          fontSize: "16px",
                           margin: 0,
-                          lineHeight: "1.1",
+                          lineHeight: "1.2",
+                          textShadow: "0 2px 8px rgba(0,0,0,0.2)",
                         }}
                       >
                         Conversas
                       </h6>
                       <small
                         style={{
-                          color: "rgba(255, 255, 255, 0.7)",
-                          fontSize: "8px",
-                          lineHeight: "1.1",
+                          color: "rgba(255, 255, 255, 0.9)",
+                          fontSize: "11px",
+                          lineHeight: "1.2",
+                          fontWeight: "500",
                         }}
                       >
                         Gerencie suas conversas
@@ -2625,10 +2638,24 @@ const WhatsAppChats = () => {
                 {/* Campo de busca */}
                 <div
                   style={{
-                    padding: "8px 12px",
-                    borderBottom: "1px solid var(--blue-200)",
+                    padding: "16px 20px",
+                    background: "linear-gradient(to bottom, rgba(139, 92, 246, 0.05), transparent)",
+                    borderBottom: "1px solid rgba(139, 92, 246, 0.1)",
                   }}
                 >
+                  <div style={{ position: "relative" }}>
+                    <Search
+                      style={{
+                        position: "absolute",
+                        left: "12px",
+                        top: "50%",
+                        transform: "translateY(-50%)",
+                        width: "18px",
+                        height: "18px",
+                        color: "#8B5CF6",
+                        zIndex: 1,
+                      }}
+                    />
                   <input
                     type="text"
                     placeholder="Buscar conversas..."
@@ -2636,32 +2663,35 @@ const WhatsAppChats = () => {
                     onChange={(e) => setSearchQuery(e.target.value)}
                     style={{
                       width: "100%",
-                      padding: "6px 8px",
-                      borderRadius: "6px",
-                      border: "1px solid var(--blue-200)",
+                        padding: "12px 12px 12px 40px",
+                        borderRadius: "12px",
+                        border: "2px solid rgba(139, 92, 246, 0.2)",
                       background: "white",
-                      fontSize: "11px",
+                        fontSize: "13px",
                       fontWeight: "500",
-                      color: "var(--gray-800)",
+                        color: "#1f2937",
                       transition: "all 0.3s ease",
-                      boxShadow: "var(--shadow-sm)",
+                        boxShadow: "0 2px 8px rgba(139, 92, 246, 0.1)",
                     }}
                     onFocus={(e) => {
-                      e.currentTarget.style.borderColor = "var(--primary-blue)";
-                      e.currentTarget.style.boxShadow = "var(--shadow-md)";
+                        e.currentTarget.style.borderColor = "#8B5CF6";
+                        e.currentTarget.style.boxShadow = "0 4px 16px rgba(139, 92, 246, 0.25)";
+                        e.currentTarget.style.transform = "scale(1.02)";
                     }}
                     onBlur={(e) => {
-                      e.currentTarget.style.borderColor = "var(--blue-200)";
-                      e.currentTarget.style.boxShadow = "var(--shadow-sm)";
+                        e.currentTarget.style.borderColor = "rgba(139, 92, 246, 0.2)";
+                        e.currentTarget.style.boxShadow = "0 2px 8px rgba(139, 92, 246, 0.1)";
+                        e.currentTarget.style.transform = "scale(1)";
                     }}
                   />
+                  </div>
                 </div>
 
                 {/* Dropdowns Colapsáveis */}
                 <div
                   style={{
-                    background: "white",
-                    borderBottom: "1px solid var(--blue-200)",
+                    background: "linear-gradient(to bottom, rgba(139, 92, 246, 0.02), transparent)",
+                    borderBottom: "1px solid rgba(139, 92, 246, 0.1)",
                   }}
                 >
                   {/* Dropdown Conexões */}
@@ -2679,14 +2709,28 @@ const WhatsAppChats = () => {
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "space-between",
-                        padding: "6px 8px",
-                        background: "transparent",
+                        padding: "12px 16px",
+                        background: showConnectionsDropdown 
+                          ? "linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(236, 72, 153, 0.1) 100%)"
+                          : "transparent",
                         border: "none",
                         cursor: "pointer",
-                        fontSize: "10px",
+                        fontSize: "13px",
                         fontWeight: "600",
-                        color: "var(--primary-blue)",
+                        color: "#8B5CF6",
                         transition: "all 0.3s ease",
+                        borderRadius: "8px",
+                        margin: "4px 8px",
+                      }}
+                      onMouseEnter={(e) => {
+                        if (!showConnectionsDropdown) {
+                          e.currentTarget.style.background = "rgba(139, 92, 246, 0.05)";
+                        }
+                      }}
+                      onMouseLeave={(e) => {
+                        if (!showConnectionsDropdown) {
+                          e.currentTarget.style.background = "transparent";
+                        }
                       }}
                     >
                       <div
@@ -2756,14 +2800,28 @@ const WhatsAppChats = () => {
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "space-between",
-                        padding: "6px 8px",
-                        background: "transparent",
+                        padding: "12px 16px",
+                        background: showArchivedDropdown 
+                          ? "linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(236, 72, 153, 0.1) 100%)"
+                          : "transparent",
                         border: "none",
                         cursor: "pointer",
-                        fontSize: "10px",
+                        fontSize: "13px",
                         fontWeight: "600",
-                        color: "var(--primary-blue)",
+                        color: "#8B5CF6",
                         transition: "all 0.3s ease",
+                        borderRadius: "8px",
+                        margin: "4px 8px",
+                      }}
+                      onMouseEnter={(e) => {
+                        if (!showArchivedDropdown) {
+                          e.currentTarget.style.background = "rgba(139, 92, 246, 0.05)";
+                        }
+                      }}
+                      onMouseLeave={(e) => {
+                        if (!showArchivedDropdown) {
+                          e.currentTarget.style.background = "transparent";
+                        }
                       }}
                     >
                       <div
@@ -2829,14 +2887,28 @@ const WhatsAppChats = () => {
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "space-between",
-                        padding: "6px 8px",
-                        background: "transparent",
+                        padding: "12px 16px",
+                        background: showTagsDropdown 
+                          ? "linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(236, 72, 153, 0.1) 100%)"
+                          : "transparent",
                         border: "none",
                         cursor: "pointer",
-                        fontSize: "10px",
+                        fontSize: "13px",
                         fontWeight: "600",
-                        color: "var(--primary-blue)",
+                        color: "#8B5CF6",
                         transition: "all 0.3s ease",
+                        borderRadius: "8px",
+                        margin: "4px 8px",
+                      }}
+                      onMouseEnter={(e) => {
+                        if (!showTagsDropdown) {
+                          e.currentTarget.style.background = "rgba(139, 92, 246, 0.05)";
+                        }
+                      }}
+                      onMouseLeave={(e) => {
+                        if (!showTagsDropdown) {
+                          e.currentTarget.style.background = "transparent";
+                        }
                       }}
                     >
                       <div
@@ -2968,14 +3040,53 @@ const WhatsAppChats = () => {
                         console.log("🎯 Chat selecionado:", chat);
                         setSelectedChat(chat);
                       }}
+                      style={{
+                        padding: "16px 20px",
+                        borderBottom: "1px solid rgba(139, 92, 246, 0.1)",
+                        transition: "all 0.2s ease",
+                        cursor: "pointer",
+                        background: selectedChat?.id === chat.id 
+                          ? "linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(236, 72, 153, 0.1) 100%)"
+                          : "white",
+                        borderLeft: selectedChat?.id === chat.id ? "4px solid #8B5CF6" : "4px solid transparent",
+                      }}
+                      onMouseEnter={(e) => {
+                        if (selectedChat?.id !== chat.id) {
+                          e.currentTarget.style.background = "linear-gradient(135deg, rgba(139, 92, 246, 0.05) 0%, rgba(236, 72, 153, 0.05) 100%)";
+                          e.currentTarget.style.transform = "translateX(4px)";
+                        }
+                      }}
+                      onMouseLeave={(e) => {
+                        if (selectedChat?.id !== chat.id) {
+                          e.currentTarget.style.background = "white";
+                          e.currentTarget.style.transform = "translateX(0)";
+                        }
+                      }}
                     >
                       <div className="d-flex align-items-start">
-                        <div className={styles.chatAvatarContainer}>
+                        <div 
+                          style={{
+                            display: "flex",
+                            flexDirection: "column",
+                            alignItems: "center",
+                            gap: "8px",
+                            flexShrink: 0,
+                            marginRight: "12px",
+                            minWidth: "48px",
+                          }}
+                        >
                           {chat.contact?.avatarUrl ? (
                             <img
                               src={chat.contact.avatarUrl}
                               alt={chat.contact?.name || "Contato"}
                               className={styles.contactAvatar}
+                              style={{
+                                width: "48px",
+                                height: "48px",
+                                borderRadius: "50%",
+                                objectFit: "cover",
+                                flexShrink: 0,
+                              }}
                               onError={(e) => {
                                 const target = e.target as HTMLImageElement;
                                 target.style.display = "none";
@@ -2990,17 +3101,32 @@ const WhatsAppChats = () => {
                           <div
                             className={styles.chatAvatar}
                             style={{
-                              backgroundColor: "#25D366",
+                              width: "48px",
+                              height: "48px",
+                              borderRadius: "50%",
+                              background: "linear-gradient(135deg, #8B5CF6 0%, #EC4899 100%)",
                               display: chat.contact?.avatarUrl
                                 ? "none"
                                 : "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              boxShadow: "0 4px 12px rgba(139, 92, 246, 0.3)",
+                              fontSize: "20px",
+                              fontWeight: "700",
+                              color: "white",
+                              flexShrink: 0,
                             }}
                           >
-                            📱
+                            {chat.contact?.name 
+                              ? chat.contact.name.charAt(0).toUpperCase()
+                              : "💬"}
                           </div>
                           <h6
-                            className="mb-0 fw-semibold"
-                            style={{ fontSize: "12px" }}
+                            className="mb-0 fw-bold"
+                            style={{ 
+                              fontSize: "13px",
+                              color: selectedChat?.id === chat.id ? "#8B5CF6" : "#1f2937",
+                            }}
                           >
                             {chat.contact?.name || "Sem nome"}
                           </h6>
@@ -3010,11 +3136,15 @@ const WhatsAppChats = () => {
                             className="text-muted"
                             style={{
                               fontSize: "9px",
-                              fontWeight: "500",
-                              color: "#25D366",
+                              fontWeight: "600",
+                              color: "#8B5CF6",
+                              background: "linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(236, 72, 153, 0.1) 100%)",
+                              padding: "2px 6px",
+                              borderRadius: "6px",
+                              display: "inline-block",
                             }}
                           >
-                            📱 {chat.sessionName || "(sem sessão)"}
+                            🔗 {chat.sessionName || "(sem sessão)"}
                           </small>
 
                           {chat.lastMessage && (
@@ -3031,16 +3161,29 @@ const WhatsAppChats = () => {
                           )}
                           <div className="d-flex align-items-center gap-1 ms-2">
                             <button
-                              className="btn btn-sm btn-outline-secondary"
                               style={{
-                                padding: "1px 4px",
-                                fontSize: "8px",
+                                padding: "4px 8px",
+                                fontSize: "12px",
+                                borderRadius: "8px",
+                                border: "1px solid rgba(139, 92, 246, 0.2)",
+                                background: "rgba(139, 92, 246, 0.05)",
+                                color: "#8B5CF6",
+                                cursor: "pointer",
+                                transition: "all 0.2s ease",
                               }}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setSelectedChatForTags(chat);
                                 setShowTagModal(true);
                                 initializeLocalTags(chat);
+                              }}
+                              onMouseEnter={(e) => {
+                                e.currentTarget.style.background = "rgba(139, 92, 246, 0.15)";
+                                e.currentTarget.style.borderColor = "#8B5CF6";
+                              }}
+                              onMouseLeave={(e) => {
+                                e.currentTarget.style.background = "rgba(139, 92, 246, 0.05)";
+                                e.currentTarget.style.borderColor = "rgba(139, 92, 246, 0.2)";
                               }}
                               title="Gerenciar tags"
                             >
@@ -3070,16 +3213,17 @@ const WhatsAppChats = () => {
                                   paddingLeft: "5px",
                                   color:
                                     chat.lastMessage.direction === "outbound"
-                                      ? "green"
-                                      : "#25D366",
+                                      ? "#10b981"
+                                      : "#8B5CF6",
                                   backgroundColor:
                                     chat.lastMessage.direction === "outbound"
                                       ? ""
                                       : "transparent",
+                                  fontWeight: "bold",
                                 }}
                               >
                                 {chat.lastMessage.direction === "outbound"
-                                  ? "Enviada"
+                                  ? "✓"
                                   : "●"}
                               </span>
                             </p>
@@ -3092,10 +3236,12 @@ const WhatsAppChats = () => {
                                   className="badge me-1"
                                   style={{
                                     backgroundColor: tag.color,
-                                    fontSize: "7px",
+                                    fontSize: "9px",
                                     color: "white",
-                                    padding: "1px 3px",
-                                    borderRadius: "3px",
+                                    padding: "3px 8px",
+                                    borderRadius: "8px",
+                                    fontWeight: "600",
+                                    boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
                                   }}
                                 >
                                   {tag.name}
@@ -4177,15 +4323,101 @@ const WhatsAppChats = () => {
                     </div>
                   </>
                 ) : (
-                  <div className={styles.emptyState}>
-                    <div className={styles.emptyIcon}>📱</div>
-                    <h5 className={styles.emptyTitle}>
+                  <div 
+                    className={styles.emptyState}
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      height: "100%",
+                      background: "linear-gradient(135deg, rgba(139, 92, 246, 0.05) 0%, rgba(236, 72, 153, 0.05) 100%)",
+                      position: "relative",
+                      overflow: "hidden",
+                    }}
+                  >
+                    <div
+                      style={{
+                        position: "absolute",
+                        inset: 0,
+                        background: "radial-gradient(circle at 30% 50%, rgba(139, 92, 246, 0.1) 0%, transparent 50%)",
+                      }}
+                    />
+                    <div
+                      style={{
+                        width: "120px",
+                        height: "120px",
+                        borderRadius: "50%",
+                        background: "linear-gradient(135deg, #8B5CF6 0%, #EC4899 100%)",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        fontSize: "60px",
+                        boxShadow: "0 20px 60px rgba(139, 92, 246, 0.3)",
+                        marginBottom: "24px",
+                        position: "relative",
+                        zIndex: 1,
+                        animation: "pulse 2s ease-in-out infinite",
+                      }}
+                    >
+                      <div
+                        style={{
+                          position: "absolute",
+                          inset: "-10px",
+                          borderRadius: "50%",
+                          background: "linear-gradient(135deg, #8B5CF6 0%, #EC4899 100%)",
+                          opacity: 0.3,
+                          filter: "blur(20px)",
+                          zIndex: -1,
+                        }}
+                      />
+                      📱
+                    </div>
+                    <h3
+                      style={{
+                        fontSize: "24px",
+                        fontWeight: 700,
+                        background: "linear-gradient(135deg, #8B5CF6 0%, #EC4899 100%)",
+                        WebkitBackgroundClip: "text",
+                        WebkitTextFillColor: "transparent",
+                        backgroundClip: "text",
+                        marginBottom: "12px",
+                        position: "relative",
+                        zIndex: 1,
+                      }}
+                    >
                       Selecione uma conversa
-                    </h5>
-                    <p className={styles.emptyDescription}>
-                      Escolha uma conversa na lista para ver as mensagens do
-                      WhatsApp
+                    </h3>
+                    <p
+                      style={{
+                        fontSize: "15px",
+                        color: "#64748b",
+                        marginTop: 0,
+                        maxWidth: 400,
+                        textAlign: "center",
+                        lineHeight: "1.6",
+                        position: "relative",
+                        zIndex: 1,
+                      }}
+                    >
+                      Escolha uma conversa na lista para ver as mensagens do WhatsApp
                     </p>
+                    <div
+                      style={{
+                        marginTop: "24px",
+                        padding: "12px 24px",
+                        background: "white",
+                        borderRadius: "12px",
+                        boxShadow: "0 4px 20px rgba(139, 92, 246, 0.15)",
+                        border: "2px solid rgba(139, 92, 246, 0.2)",
+                        position: "relative",
+                        zIndex: 1,
+                      }}
+                    >
+                      <p style={{ margin: 0, fontSize: "13px", color: "#8B5CF6", fontWeight: 600 }}>
+                        💡 Dica: Use a busca para encontrar conversas rapidamente
+                      </p>
+                    </div>
                   </div>
                 )}
               </div>
@@ -5217,8 +5449,6 @@ const WhatsAppChats = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Botão Flutuante da Agnes */}
-      <FloatingAgnes />
     </>
   );
 };

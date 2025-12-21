@@ -66,6 +66,48 @@ export async function GET(req: NextRequest) {
       refresh_token: user.googleRefreshToken,
     });
 
+    // Verificar se o token precisa ser renovado
+    try {
+      await oauth2Client.getAccessToken();
+    } catch (error) {
+      console.log("Token expirado, tentando renovar...");
+      try {
+        const { credentials } = await oauth2Client.refreshAccessToken();
+        oauth2Client.setCredentials(credentials);
+
+        // Atualizar tokens no banco de dados
+        if (user.id) {
+          // Verificar se é User ou Team
+          const isTeam = await prisma.team.findUnique({ where: { id: user.id } });
+          if (isTeam) {
+            await prisma.team.update({
+              where: { id: user.id },
+              data: {
+                googleAccessToken: credentials.access_token,
+                googleRefreshToken: credentials.refresh_token || user.googleRefreshToken,
+              },
+            });
+          } else {
+            await prisma.user.update({
+              where: { id: user.id },
+              data: {
+                googleAccessToken: credentials.access_token,
+                googleRefreshToken: credentials.refresh_token || user.googleRefreshToken,
+              },
+            });
+          }
+        }
+      } catch (refreshError) {
+        console.error("Erro ao renovar token:", refreshError);
+        return NextResponse.json(
+          {
+            error: "Sessão expirada. Reconecte sua conta Google.",
+          },
+          { status: 401 }
+        );
+      }
+    }
+
     const calendar = google.calendar({ version: 'v3', auth: oauth2Client });
 
     // Definir período de busca (padrão: 7 dias)

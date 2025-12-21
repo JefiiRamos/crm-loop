@@ -430,7 +430,7 @@ export function gerarPDFSimulacao({
   resultLanceFixo,
   paramsLance,
   dadosTabela,
-  marcaEmpresa = "Zeus Capital",
+  marcaEmpresa = "Loop",
   logoUrl,
   returnBase64,
 }: SimuladorPDFProps) {
@@ -1091,7 +1091,7 @@ export function gerarPDFHomeEquity({
   paramsHomeEquity,
   parcelasHomeEquity,
   resultHomeEquity, // opcional
-  marcaEmpresa = "Zeus Capital",
+  marcaEmpresa = "Loop",
   logoUrl,
   nomeUsuarioLogado = "",
 }: HomeEquityPDFProps) {
@@ -1308,9 +1308,9 @@ export function gerarPDFHomeEquity({
       doc.setFillColor(...PRIMARY);
       doc.rect(M, footerY, pageWidth - M * 2, 18, "F");
       doc.setFontSize(9).setTextColor(255);
-      doc.text("www.drzeuscapital.com.br", M + 8, footerY + 12);
+      doc.text("www.loop.com.br", M + 8, footerY + 12);
       doc.text(
-        "contato@drzeuscapital.com.br",
+        "contato@loop.com.br",
         pageWidth - M - 8,
         footerY + 12,
         {

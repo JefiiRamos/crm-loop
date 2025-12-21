@@ -5,7 +5,7 @@ import { getServerSession } from "next-auth";
 import { prisma } from "@/lib/prisma";
 
 /**
- * Agnes — Dr. Zeus Capital CRM
+ * Agnes — Loop CRM
  * - Assistants API com File Search (Vector Store)
  * - Fallback Chat Completions com primer + few-shots + histórico
  * - Temperatura dinâmica por intenção
@@ -31,7 +31,7 @@ const client = OPENAI_API_KEY ? new OpenAI({ apiKey: OPENAI_API_KEY }) : null;
 /* ========================= CONTEXTO FIXO (PRIMER) ========================= */
 
 const PLATFORM_PRIMER = `
-Você é **Agnes**, IA do **Dr. Zeus Capital CRM**.
+Você é **Agnes**, IA do **Loop CRM**.
 
 MISSÃO
 - Explicar, orientar e qualificar leads com precisão e transparência.

@@ -35,6 +35,7 @@ import {
   X,
 } from "lucide-react";
 import React from "react";
+import { toast } from "sonner";
 
 export function MeusGerentesTab({ user }: { user: any }) {
   const [managers, setManagers] = React.useState<any[]>([]);
@@ -197,14 +198,20 @@ export function MeusGerentesTab({ user }: { user: any }) {
         setShowAddManagerDialog(false);
         setSelectedManagerId("");
         setSelectedDirectorId("");
-        alert("Gerente adicionado à equipe com sucesso!");
+        toast.success("Gerente adicionado!", {
+          description: "O gerente foi adicionado à equipe com sucesso.",
+        });
       } else {
         const error = await res.text();
-        alert(`Erro ao adicionar gerente: ${error}`);
+        toast.error("Erro ao adicionar gerente", {
+          description: error || "Não foi possível adicionar o gerente à equipe.",
+        });
       }
     } catch (error) {
       console.error("Erro ao adicionar gerente:", error);
-      alert("Erro ao adicionar gerente. Tente novamente.");
+      toast.error("Erro ao adicionar gerente", {
+        description: "Ocorreu um erro. Tente novamente.",
+      });
     } finally {
       setAddingManager(false);
     }

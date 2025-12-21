@@ -20,6 +20,7 @@ import {
   Target,
   Award
 } from "lucide-react";
+import { Loading } from "@/components/ui/loading";
 
 interface Director {
   id: string;
@@ -128,12 +129,11 @@ export default function DiretoresPage() {
   if (status === "loading" || loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">
-            {status === "loading" ? "Carregando sessão..." : "Carregando diretores..."}
-          </p>
-        </div>
+        <Loading 
+          text={status === "loading" ? "Carregando sessão..." : "Carregando diretores..."} 
+          size="lg" 
+          variant="purple" 
+        />
       </div>
     );
   }

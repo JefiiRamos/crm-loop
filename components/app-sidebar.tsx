@@ -15,6 +15,7 @@ import {
   TrendingUp,
   UserCog,
   Users,
+  CreditCard,
 } from "lucide-react";
 
 import {
@@ -105,14 +106,6 @@ const menuItems: MenuItem[] = [
     match: "segment",
   },
   {
-    title: "IA (Agnes)",
-    url: "/dashboard/agnes",
-    icon: Bot,
-    badge: null,
-    permissao: null,
-    match: "segment",
-  },
-  {
     title: "Leads & Contatos",
     url: "/dashboard/leads",
     icon: Users,
@@ -184,6 +177,14 @@ const menuItems: MenuItem[] = [
     permissao: null,
     match: "segment",
   },
+  {
+    title: "Planos",
+    url: "/dashboard/planos",
+    icon: CreditCard,
+    badge: null,
+    permissao: null,
+    match: "segment",
+  },
   // {
   //   title: "Diretores",
   //   url: "/dashboard/diretores",
@@ -219,25 +220,19 @@ export function AppSidebar() {
   const { data: session } = useSession();
 
   return (
-    <Sidebar className="border-r bg-white shadow-lg min-w-[16rem]">
-      <SidebarHeader className="p-4 border-b bg-white">
+    <Sidebar className="border-r bg-gradient-to-b from-slate-50 to-white shadow-xl min-w-[16rem] backdrop-blur-sm">
+      <SidebarHeader className="p-6 bg-gradient-to-r from-purple-600/10 to-pink-600/10 border-b border-purple-200/30">
         <Link
           href="/dashboard"
           onClick={(e) => e.stopPropagation()}
-          className="flex items-center gap-3"
+          className="flex items-center justify-center"
         >
-          <div className="h-10 w-10 rounded-lg overflow-hidden">
+          <div className="h-12 w-full">
             <img
-              src="/images/zeus-capital-logo.png"
-              alt="Dr. Zeus Capital"
-              className="h-full w-full object-cover"
+              src="/images/loop-logo-gradient (1).png"
+              alt="Loop"
+              className="h-full w-full object-contain"
             />
-          </div>
-          <div className="grid flex-1 text-left text-sm leading-tight">
-            <span className="truncate font-bold text-lg">Dr. Zeus Capital</span>
-            <span className="truncate text-xs text-muted-foreground">
-              CRM Profissional
-            </span>
           </div>
         </Link>
       </SidebarHeader>
@@ -282,20 +277,21 @@ export function AppSidebar() {
                         asChild
                         isActive={active}
                         className={`
-                                            group relative rounded-md px-3 py-2 transition
-                                            hover:bg-muted
-                                            data-[active=true]:bg-black data-[active=true]:text-white
-                                            data-[active=true]:shadow-inner
-                                            before:content-[''] before:absolute before:left-0 before:top-1 before:bottom-1 before:w-1.5
-                                            data-[active=true]:before:bg-black
+                                            group relative rounded-xl px-4 py-3 transition-all duration-300
+                                            hover:bg-gradient-to-r hover:from-purple-50 hover:to-pink-50
+                                            hover:shadow-md hover:scale-[1.02]
+                                            data-[active=true]:bg-gradient-to-r data-[active=true]:from-purple-600 data-[active=true]:to-pink-600
+                                            data-[active=true]:text-white data-[active=true]:shadow-lg data-[active=true]:shadow-purple-500/50
+                                            before:content-[''] before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-1 before:h-8 before:rounded-r-full
+                                            data-[active=true]:before:bg-white data-[active=true]:before:shadow-lg
                                           `}
                       >
                         <Link
                           href={item.url}
                           className="flex items-center gap-2"
                         >
-                          <Icon className="h-4 w-4 shrink-0 text-muted-foreground group-data-[active=true]:text-white" />
-                          <span className="truncate">{item.title}</span>
+                          <Icon className="h-5 w-5 shrink-0 text-gray-600 group-hover:text-purple-600 group-data-[active=true]:text-white transition-colors" />
+                          <span className="truncate font-medium group-data-[active=true]:font-semibold">{item.title}</span>
                           {item.badge && (
                             <span
                               className="ml-auto rounded-full px-2 py-0.5 text-xs font-medium
@@ -330,10 +326,10 @@ export function AppSidebar() {
                 >
                   <Link
                     href={item.url}
-                    className="flex items-center gap-2 text-gray-600 hover:text-gray-900 hover:bg-gray-50"
+                    className="flex items-center gap-2 text-gray-600 hover:text-purple-600 hover:bg-purple-50/50 rounded-lg px-3 py-2 transition-all duration-200"
                   >
                     <Icon className="h-4 w-4 shrink-0" />
-                    <span className="truncate text-sm">{item.title}</span>
+                    <span className="truncate text-sm font-medium">{item.title}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -345,7 +341,7 @@ export function AppSidebar() {
             <SidebarMenuButton asChild>
               <button
                 onClick={() => signOut({ callbackUrl: "/login" })}
-                className="flex items-center gap-2 text-red-600 hover:text-red-700 hover:bg-red-50"
+                className="flex items-center gap-2 text-red-600 hover:text-white hover:bg-gradient-to-r hover:from-red-500 hover:to-pink-500 rounded-lg px-3 py-2 transition-all duration-200 font-medium w-full"
               >
                 <LogOut className="h-4 w-4" />
                 <span>Sair</span>

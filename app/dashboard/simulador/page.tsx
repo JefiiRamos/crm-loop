@@ -169,7 +169,7 @@ export default function SimuladorPage() {
         resultLanceFixo,
         paramsLance,
         dadosTabela: dadosTabelaConsorcio, // vem do estado
-        marcaEmpresa: pendingPDFConfig?.marcaEmpresa ?? "Zeus Capital",
+        marcaEmpresa: pendingPDFConfig?.marcaEmpresa ?? "Loop",
         logoUrl: pendingPDFConfig?.logoUrl,
         // 👇 novo flag para retornar base64 (vamos ajustar a função)
         returnBase64: true as any,
@@ -234,7 +234,7 @@ export default function SimuladorPage() {
         resultLanceFixo,
         paramsLance,
         dadosTabela: dadosTabelaConsorcio,
-        marcaEmpresa: pendingPDFConfig?.marcaEmpresa ?? "Zeus Capital",
+        marcaEmpresa: pendingPDFConfig?.marcaEmpresa ?? "Loop",
         logoUrl: pendingPDFConfig?.logoUrl,
         returnBase64: true as any,
       } as any);
@@ -612,7 +612,7 @@ export default function SimuladorPage() {
       const pdfBase64 = await gerarPDFHomeEquity({
         paramsHomeEquity,
         parcelasHomeEquity,
-        marcaEmpresa: "Zeus Capital",
+        marcaEmpresa: "Loop",
         logoUrl: "/images/central.png",
         nomeUsuarioLogado: nomeUsuario,
       });
@@ -639,7 +639,7 @@ export default function SimuladorPage() {
       const pdfBase64 = await gerarPDFHomeEquity({
         paramsHomeEquity,
         parcelasHomeEquity,
-        marcaEmpresa: "Zeus Capital",
+        marcaEmpresa: "Loop",
         logoUrl: "/images/central.png",
         nomeUsuarioLogado: nomeUsuario,
       });
@@ -904,16 +904,18 @@ export default function SimuladorPage() {
       <>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Seção Parâmetros */}
-          <Card className="bg-white border border-gray-200 shadow-sm">
-            <CardHeader className="border-b border-gray-100 pb-4">
+          <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-purple-100/50">
+            <div className="absolute inset-0 bg-gradient-to-br from-purple-600/0 via-pink-600/0 to-purple-600/0 group-hover:from-purple-600/5 group-hover:via-pink-600/5 group-hover:to-purple-600/5 transition-all duration-500"></div>
+            <CardHeader className="border-b border-purple-100/50 pb-4 relative z-10 pt-6 px-6">
               <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-2">
-                  <List className="h-5 w-5 text-blue-600" />
-                  <CardTitle className="text-lg font-semibold text-gray-900">
+                <div className="flex items-center space-x-3">
+                  <div className="p-2 rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 group-hover:from-purple-600 group-hover:to-pink-600 transition-all duration-300 shadow-lg group-hover:shadow-purple-500/50 transform group-hover:rotate-6">
+                    <List className="h-5 w-5 text-white" />
+                  </div>
+                  <CardTitle className="text-lg font-bold text-gray-900">
                     Parâmetros
                   </CardTitle>
                 </div>
-                <div className="flex items-center space-x-2"></div>
               </div>
             </CardHeader>
             <CardContent className="p-6 space-y-6">
@@ -1358,14 +1360,14 @@ export default function SimuladorPage() {
               {/* Ajuste do botão para chamar o handler correto e garantir parâmetros válidos */}
               <div className="pt-2 flex justify-center">
                 <Button
-                  className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg text-base font-semibold"
+                  className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white px-8 py-3 rounded-xl text-base font-semibold shadow-lg hover:shadow-purple-500/50 transition-all duration-300"
                   onClick={handleConsorcioReduzido}
                   type="button"
                   disabled={loadingConsorcio}
                 >
                   {loadingConsorcio ? (
                     <span className="flex items-center">
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <LoadingSpinner size="sm" variant="inline" />
                       Carregando...
                     </span>
                   ) : (
@@ -1377,12 +1379,15 @@ export default function SimuladorPage() {
           </Card>
 
           {/* Seção Lance */}
-          <Card className="bg-white border border-gray-200 shadow-sm">
-            <CardHeader className="border-b border-gray-100 pb-4">
+          <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-purple-100/50">
+            <div className="absolute inset-0 bg-gradient-to-br from-purple-600/0 via-pink-600/0 to-purple-600/0 group-hover:from-purple-600/5 group-hover:via-pink-600/5 group-hover:to-purple-600/5 transition-all duration-500"></div>
+            <CardHeader className="border-b border-purple-100/50 pb-4 relative z-10 pt-6 px-6">
               <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-2">
-                  <Wallet className="h-5 w-5 text-green-600" />
-                  <CardTitle className="text-lg font-semibold text-gray-900">
+                <div className="flex items-center space-x-3">
+                  <div className="p-2 rounded-xl bg-gradient-to-br from-green-500 to-emerald-500 group-hover:from-green-600 group-hover:to-emerald-600 transition-all duration-300 shadow-lg group-hover:shadow-green-500/50 transform group-hover:rotate-6">
+                    <Wallet className="h-5 w-5 text-white" />
+                  </div>
+                  <CardTitle className="text-lg font-bold text-gray-900">
                     Lance
                   </CardTitle>
                 </div>
@@ -1530,12 +1535,12 @@ export default function SimuladorPage() {
 
               <Button
                 onClick={handleCalculoLanceFixo}
-                className="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-lg font-medium"
+                className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white py-3 rounded-xl font-semibold shadow-lg hover:shadow-green-500/50 transition-all duration-300"
                 disabled={loadingLanceFixo}
               >
                 {loadingLanceFixo ? (
                   <span className="flex items-center justify-center">
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <LoadingSpinner size="sm" variant="inline" />
                     Carregando...
                   </span>
                 ) : (
@@ -1548,10 +1553,13 @@ export default function SimuladorPage() {
 
         {/* Seção de Resultados - Cards de Opções */}
         <div className="mt-8">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-gray-900">
+          <div className="flex items-center justify-between mb-6">
+            <div className="relative">
+              <div className="absolute -inset-2 bg-gradient-to-r from-purple-600/10 to-pink-600/10 rounded-xl blur-lg -z-10"></div>
+              <h3 className="text-2xl font-bold bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent">
               Resultados da Simulação
             </h3>
+            </div>
             <PDFConfigModal
               onExport={(config) => {
                 const dadosTabela = gerarDadosTabela();
@@ -1573,27 +1581,23 @@ export default function SimuladorPage() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Card Sorteio - sempre visível */}
-            <Card className="bg-white border border-gray-200 shadow-sm">
-              <CardHeader className="pb-3">
+            <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-purple-100/50">
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-600/0 via-blue-600/0 to-blue-600/0 group-hover:from-blue-600/5 group-hover:via-blue-600/5 group-hover:to-blue-600/5 transition-all duration-500"></div>
+              <CardHeader className="pb-3 relative z-10 pt-6 px-6">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
-                      <DollarSign className="h-4 w-4 text-blue-600" />
+                  <div className="flex items-center space-x-3">
+                    <div className="p-2 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 group-hover:from-blue-600 group-hover:to-blue-700 transition-all duration-300 shadow-lg group-hover:shadow-blue-500/50 transform group-hover:rotate-6">
+                      <DollarSign className="h-4 w-4 text-white" />
                     </div>
                     <div>
-                      <CardTitle className="text-sm font-semibold">
+                      <CardTitle className="text-sm font-bold text-gray-900">
                         Sorteio
                       </CardTitle>
                     </div>
                   </div>
-                  <div className="flex items-center space-x-2">
-                    <div className="w-4 h-4 bg-blue-100 rounded-full flex items-center justify-center">
-                      <BarChart3 className="h-3 w-3 text-blue-600" />
-                    </div>
-                  </div>
                 </div>
               </CardHeader>
-              <CardContent className="space-y-3">
+              <CardContent className="space-y-3 relative z-10 px-6 pb-6">
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-600">Crédito contratado:</span>
                   <span className="font-medium">
@@ -1674,27 +1678,23 @@ export default function SimuladorPage() {
 
             {/* Card Lance Fixo */}
             {paramsLance?.tipoLance === "lance-fixo" && (
-              <Card className="bg-white border border-gray-200 shadow-sm">
-                <CardHeader className="pb-3">
+              <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-purple-100/50">
+                <div className="absolute inset-0 bg-gradient-to-br from-purple-600/0 via-pink-600/0 to-purple-600/0 group-hover:from-purple-600/5 group-hover:via-pink-600/5 group-hover:to-purple-600/5 transition-all duration-500"></div>
+                <CardHeader className="pb-3 relative z-10 pt-6 px-6">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-2">
-                      <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center">
-                        <FileText className="h-4 w-4 text-gray-600" />
+                    <div className="flex items-center space-x-3">
+                      <div className="p-2 rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 group-hover:from-purple-600 group-hover:to-pink-600 transition-all duration-300 shadow-lg group-hover:shadow-purple-500/50 transform group-hover:rotate-6">
+                        <FileText className="h-4 w-4 text-white" />
                       </div>
                       <div>
-                        <CardTitle className="text-sm font-semibold">
+                        <CardTitle className="text-sm font-bold text-gray-900">
                           Lance fixo
                         </CardTitle>
                       </div>
                     </div>
-                    <div className="flex items-center space-x-2">
-                      <div className="w-4 h-4 bg-blue-100 rounded-full flex items-center justify-center">
-                        <BarChart3 className="h-3 w-3 text-blue-600" />
-                      </div>
-                    </div>
                   </div>
                 </CardHeader>
-                <CardContent className="space-y-3">
+                <CardContent className="space-y-3 relative z-10 px-6 pb-6">
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-600">Crédito contratado:</span>
                     <span className="font-medium">
@@ -1813,27 +1813,23 @@ export default function SimuladorPage() {
 
             {/* Card Lance Livre */}
             {paramsLance?.tipoLance === "lance-livre" && (
-              <Card className="bg-white border border-gray-200 shadow-sm">
-                <CardHeader className="pb-3">
+              <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-purple-100/50">
+                <div className="absolute inset-0 bg-gradient-to-br from-green-600/0 via-emerald-600/0 to-green-600/0 group-hover:from-green-600/5 group-hover:via-emerald-600/5 group-hover:to-green-600/5 transition-all duration-500"></div>
+                <CardHeader className="pb-3 relative z-10 pt-6 px-6">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-2">
-                      <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center">
-                        <FileText className="h-4 w-4 text-gray-600" />
+                    <div className="flex items-center space-x-3">
+                      <div className="p-2 rounded-xl bg-gradient-to-br from-green-500 to-emerald-500 group-hover:from-green-600 group-hover:to-emerald-600 transition-all duration-300 shadow-lg group-hover:shadow-green-500/50 transform group-hover:rotate-6">
+                        <FileText className="h-4 w-4 text-white" />
                       </div>
                       <div>
-                        <CardTitle className="text-sm font-semibold">
+                        <CardTitle className="text-sm font-bold text-gray-900">
                           Lance livre
                         </CardTitle>
                       </div>
                     </div>
-                    <div className="flex items-center space-x-2">
-                      <div className="w-4 h-4 bg-blue-100 rounded-full flex items-center justify-center">
-                        <BarChart3 className="h-3 w-3 text-blue-600" />
-                      </div>
-                    </div>
                   </div>
                 </CardHeader>
-                <CardContent className="space-y-3">
+                <CardContent className="space-y-3 relative z-10 px-6 pb-6">
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-600">Crédito contratado:</span>
                     <span className="font-medium">
@@ -1968,8 +1964,8 @@ export default function SimuladorPage() {
                     const dadosTabela = gerarDadosTabela();
                     setDadosTabelaConsorcio(dadosTabela);
                     setPendingPDFConfig({
-                      marcaEmpresa: "Zeus Capital",
-                      logoUrl: "/images/zeus-capital-logo.png",
+                      marcaEmpresa: "Loop",
+                      logoUrl: "/images/loop-logo-gradient (1).png",
                     });
                     setLeadFlowContext("consorcio");
                     setIsLeadModalOpen(true);
@@ -2260,15 +2256,37 @@ export default function SimuladorPage() {
   }, [paramsLanceFixo, resultSorteio]);
 
   return (
-    <div className="flex-1 space-y-6 p-8 pt-6 bg-gray-50 min-h-screen">
-      <h2 className="text-3xl font-bold mb-6">Simuladores Financeiros</h2>
+    <div className="flex-1 space-y-8 p-6 pt-6">
+      {/* Header Section */}
+      <div className="flex items-center justify-between space-y-2 relative mb-8">
+        <div className="relative z-10">
+          <div className="absolute -inset-4 bg-gradient-to-r from-purple-600/10 to-pink-600/10 rounded-3xl blur-2xl -z-10"></div>
+          <h2 className="text-5xl font-bold tracking-tight bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent animate-gradient">
+            Simuladores Financeiros
+          </h2>
+          <p className="text-gray-600 mt-3 text-lg font-medium">
+            Calcule e simule diferentes modalidades financeiras
+          </p>
+        </div>
+      </div>
       <Tabs
         value={selectedTab}
         onValueChange={(val) => setSelectedTab(val as any)}
+        className="space-y-6"
       >
-        <TabsList className="grid w-full grid-cols-2 bg-white border border-gray-200">
-          <TabsTrigger value="consorcio">Consórcio</TabsTrigger>
-          <TabsTrigger value="home-equity">Home Equity</TabsTrigger>
+        <TabsList className="bg-white/80 backdrop-blur-sm border border-purple-100/50 shadow-lg rounded-xl p-1.5 h-12 grid w-full grid-cols-2">
+          <TabsTrigger 
+            value="consorcio"
+            className="rounded-lg font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-pink-600 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
+          >
+            Consórcio
+          </TabsTrigger>
+          <TabsTrigger 
+            value="home-equity"
+            className="rounded-lg font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-pink-600 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
+          >
+            Home Equity
+          </TabsTrigger>
         </TabsList>
 
         {/* Consórcio */}
@@ -2280,8 +2298,8 @@ export default function SimuladorPage() {
         <TabsContent value="home-equity" className="space-y-6">
           <div className="space-y-6">
             {/* Seção Cálculo */}
-            <Card className="bg-white border border-gray-200 shadow-sm">
-              <CardHeader className="border-b border-gray-100 pb-4">
+            <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl border border-purple-100/50">
+              <CardHeader className="border-b border-purple-100/50 pb-4">
                 <CardTitle className="text-lg font-semibold text-gray-900">
                   Cálculo
                 </CardTitle>
@@ -2550,7 +2568,7 @@ export default function SimuladorPage() {
                   >
                     {loadingHomeEquity ? (
                       <span className="flex items-center justify-center">
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        <LoadingSpinner size="sm" variant="inline" />
                         Carregando...
                       </span>
                     ) : (
@@ -2734,7 +2752,7 @@ export default function SimuladorPage() {
                   <div className="relative">
                     {loadingLeads ? (
                       <div className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-500">
-                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <LoadingSpinner size="sm" variant="inline" />
                         Carregando leads...
                       </div>
                     ) : (
@@ -2988,7 +3006,7 @@ export default function SimuladorPage() {
                   >
                     {isDownloading ? (
                       <span className="inline-flex items-center gap-2">
-                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <LoadingSpinner size="sm" variant="inline" />
                         Gerando…
                       </span>
                     ) : (
@@ -3032,7 +3050,7 @@ export default function SimuladorPage() {
                   >
                     {isSavingPDF ? (
                       <span className="inline-flex items-center gap-2">
-                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <LoadingSpinner size="sm" variant="inline" />
                         Salvando…
                       </span>
                     ) : (

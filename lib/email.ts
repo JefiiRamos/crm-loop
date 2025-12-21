@@ -34,9 +34,9 @@ export const sendPasswordResetEmail = async (
   const resetUrl = `${process.env.NEXTAUTH_URL}/redefinir-senha?token=${resetToken}`;
 
   const mailOptions = {
-    from: `"Dr. Zeus Capital CRM" <${process.env.EMAIL_USER}>`,
+    from: `"Loop CRM" <${process.env.EMAIL_USER}>`,
     to: email,
-    subject: "🔐 Redefinição de Senha - Dr. Zeus Capital CRM",
+    subject: "🔐 Redefinição de Senha - Loop CRM",
     html: `
       <!DOCTYPE html>
       <html lang="pt-BR">
@@ -132,13 +132,13 @@ export const sendPasswordResetEmail = async (
         <div class="container">
           <div class="header">
             <h1>🔐 Redefinição de Senha</h1>
-            <p style="margin: 10px 0 0 0; opacity: 0.9;">Dr. Zeus Capital CRM</p>
+            <p style="margin: 10px 0 0 0; opacity: 0.9;">Loop CRM</p>
           </div>
           
           <div class="content">
             <h2>Olá! 👋</h2>
             
-            <p>Recebemos uma solicitação para redefinir a senha da sua conta no <strong>Dr. Zeus Capital CRM</strong>.</p>
+            <p>Recebemos uma solicitação para redefinir a senha da sua conta no <strong>Loop CRM</strong>.</p>
             
             <p>Se você fez esta solicitação, clique no botão abaixo para criar uma nova senha:</p>
             
@@ -164,7 +164,7 @@ export const sendPasswordResetEmail = async (
           </div>
           
           <div class="footer">
-            <p><strong>Dr. Zeus Capital</strong></p>
+            <p><strong>Loop</strong></p>
             <p>📧 ddiegerfernandes@gmail.com | 📱 (14) 99752-5533</p>
             <p>Este é um email automático, não responda a esta mensagem.</p>
           </div>
@@ -173,7 +173,7 @@ export const sendPasswordResetEmail = async (
       </html>
     `,
     text: `
-      Redefinição de Senha - Dr. Zeus Capital CRM
+      Redefinição de Senha - Loop CRM
       
       Olá!
       
@@ -187,7 +187,7 @@ export const sendPasswordResetEmail = async (
       Se você não solicitou esta redefinição, ignore este email.
       
       --
-      Dr. Zeus Capital
+      Loop
       Email: ddiegerfernandes@gmail.com
       Telefone: (14) 99752-5533
     `,
@@ -206,9 +206,9 @@ export const sendPasswordResetEmail = async (
 // Enviar email de confirmação de senha alterada
 export const sendPasswordChangedEmail = async (email: string) => {
   const mailOptions = {
-    from: `"Dr. Zeus Capital CRM" <${process.env.EMAIL_USER}>`,
+    from: `"Loop CRM" <${process.env.EMAIL_USER}>`,
     to: email,
-    subject: "✅ Senha Alterada com Sucesso - Dr. Zeus Capital CRM",
+    subject: "✅ Senha Alterada com Sucesso - Loop CRM",
     html: `
       <!DOCTYPE html>
       <html lang="pt-BR">
@@ -280,7 +280,7 @@ export const sendPasswordChangedEmail = async (email: string) => {
         <div class="container">
           <div class="header">
             <h1>✅ Senha Alterada</h1>
-            <p style="margin: 10px 0 0 0; opacity: 0.9;">Dr. Zeus Capital CRM</p>
+            <p style="margin: 10px 0 0 0; opacity: 0.9;">Loop CRM</p>
           </div>
           
           <div class="content">
@@ -305,7 +305,7 @@ export const sendPasswordChangedEmail = async (email: string) => {
           </div>
           
           <div class="footer">
-            <p><strong>Dr. Zeus Capital</strong></p>
+            <p><strong>Loop</strong></p>
             <p>📧 ddiegerfernandes@gmail.com | 📱 (14) 99752-5533</p>
             <p>Este é um email automático, não responda a esta mensagem.</p>
           </div>
@@ -314,7 +314,7 @@ export const sendPasswordChangedEmail = async (email: string) => {
       </html>
     `,
     text: `
-      Senha Alterada com Sucesso - Dr. Zeus Capital CRM
+      Senha Alterada com Sucesso - Loop CRM
       
       Sucesso!
       
@@ -330,7 +330,7 @@ export const sendPasswordChangedEmail = async (email: string) => {
       Para acessar sua conta: ${process.env.NEXTAUTH_URL}/login
       
       --
-      Dr. Zeus Capital
+      Loop
       Email: ddiegerfernandes@gmail.com
       Telefone: (14) 99752-5533
     `,

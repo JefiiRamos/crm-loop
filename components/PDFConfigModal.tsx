@@ -19,8 +19,8 @@ interface PDFConfigModalProps {
 }
 
 export function PDFConfigModal({ onExport, children }: PDFConfigModalProps) {
-  const [marcaEmpresa, setMarcaEmpresa] = useState("Zeus Capital");
-  const [logoUrl, setLogoUrl] = useState("/images/zeus-capital-logo.png");
+  const [marcaEmpresa, setMarcaEmpresa] = useState("Loop");
+  const [logoUrl, setLogoUrl] = useState("/images/loop-logo-gradient (1).png");
   const [isOpen, setIsOpen] = useState(false);
 
   const handleExport = () => {

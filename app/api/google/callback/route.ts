@@ -11,12 +11,12 @@ export async function GET(req: NextRequest) {
 
   if (error) {
     console.error("Erro no OAuth:", error);
-    return NextResponse.redirect(new URL("/agenda?error=auth_failed", req.url));
+    return NextResponse.redirect(new URL("/dashboard/agenda?error=auth_failed", req.url));
   }
 
   if (!code) {
     console.error("Código de autorização não fornecido");
-    return NextResponse.redirect(new URL("/agenda?error=no_code", req.url));
+    return NextResponse.redirect(new URL("/dashboard/agenda?error=no_code", req.url));
   }
 
   try {
@@ -47,7 +47,7 @@ export async function GET(req: NextRequest) {
     if (!tokens || !tokens.access_token) {
       console.error("Tokens inválidos recebidos do Google:", tokens);
       return NextResponse.redirect(
-        new URL("/agenda?error=invalid_tokens", req.url)
+        new URL("/dashboard/agenda?error=invalid_tokens", req.url)
       );
     }
 

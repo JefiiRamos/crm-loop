@@ -6,9 +6,9 @@ import "./globals.css";
 import Providers from "./providers";
 
 export const metadata: Metadata = {
-  title: "Dr. Zeus Capital - CRM Sistema Integrado",
+  title: "Loop - CRM Sistema Integrado",
   description:
-    "Plataforma CRM da Dr. Zeus Capital com WhatsApp, Pipeline e Simuladores",
+    "Plataforma CRM da Loop com WhatsApp, Pipeline e Simuladores",
   generator: "v0.dev",
 };
 
