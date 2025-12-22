@@ -5,9 +5,21 @@ const prisma = new PrismaClient();
 
 export async function GET() {
   try {
+    const now = new Date();
+    
     const pendentes = await prisma.campaignDispatch.findMany({
-      where: { status: "pending" },
-      orderBy: { createdAt: "asc" }
+      where: { 
+        status: "pending",
+        deletedAt: null,
+        OR: [
+          { scheduledAt: null },
+          { scheduledAt: { lte: now } }
+        ]
+      },
+      orderBy: [
+        { scheduledAt: "asc" },
+        { createdAt: "asc" }
+      ]
     });
 
     return NextResponse.json({
