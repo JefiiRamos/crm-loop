@@ -62,6 +62,8 @@ import {
   Trash2,
   CheckCircle2,
   Clock,
+  Pencil,
+  Save,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -176,8 +178,10 @@ export default function ConexoesPage() {
     []
   );
   const [selectedSegmentName, setSelectedSegmentName] = useState("");
-  const [isDeleteSessionModalOpen, setIsDeleteSessionModalOpen] = useState(false);
-  const [sessionToDelete, setSessionToDelete] = useState<WhatsAppSession | null>(null);
+  const [isDeleteSessionModalOpen, setIsDeleteSessionModalOpen] =
+    useState(false);
+  const [sessionToDelete, setSessionToDelete] =
+    useState<WhatsAppSession | null>(null);
   const loadSegmentContacts = async (
     segmentId: string,
     segmentName: string
@@ -260,6 +264,13 @@ export default function ConexoesPage() {
   const [newMessageText, setNewMessageText] = useState("");
   const [isAddingMessage, setIsAddingMessage] = useState(false);
   const [showVariablesDropdown, setShowVariablesDropdown] = useState(false);
+  const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
+  const [editingMessageText, setEditingMessageText] = useState("");
+  const [isUpdatingMessage, setIsUpdatingMessage] = useState(false);
+  const [deletingMessageId, setDeletingMessageId] = useState<string | null>(
+    null
+  );
+  const [isLoadingMessages, setIsLoadingMessages] = useState(false);
 
   // Variáveis disponíveis para templates
   const availableVariables = [
@@ -353,10 +364,18 @@ export default function ConexoesPage() {
       });
 
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ error: "Erro desconhecido" }));
-        console.error("❌ Erro na resposta da API:", response.status, errorData);
+        const errorData = await response
+          .json()
+          .catch(() => ({ error: "Erro desconhecido" }));
+        console.error(
+          "❌ Erro na resposta da API:",
+          response.status,
+          errorData
+        );
         toast.error("Erro ao criar sessão", {
-          description: errorData.error || `Erro ${response.status}: Não foi possível criar a sessão.`,
+          description:
+            errorData.error ||
+            `Erro ${response.status}: Não foi possível criar a sessão.`,
           duration: 4000,
         });
         return null;
@@ -364,14 +383,17 @@ export default function ConexoesPage() {
 
       const data = await response.json();
       console.log("📋 Resposta da API:", data);
-      
+
       if (data.status && data.session) {
         setCurrentSession(data.session);
         return data.session;
       } else {
         console.error("❌ Resposta da API sem status ou sessão:", data);
         toast.error("Erro ao criar sessão", {
-          description: data.error || data.message || "A API não retornou uma sessão válida.",
+          description:
+            data.error ||
+            data.message ||
+            "A API não retornou uma sessão válida.",
           duration: 4000,
         });
         return null;
@@ -379,7 +401,9 @@ export default function ConexoesPage() {
     } catch (error: any) {
       console.error("❌ Erro ao criar/buscar sessão:", error);
       toast.error("Erro ao criar sessão", {
-        description: error.message || "Erro de conexão ao criar a sessão. Verifique sua conexão.",
+        description:
+          error.message ||
+          "Erro de conexão ao criar a sessão. Verifique sua conexão.",
         duration: 4000,
       });
       return null;
@@ -501,17 +525,23 @@ export default function ConexoesPage() {
       try {
         const response = await fetch(
           `${WHATSAPP_EXTERNAL_API}/${sessionName}/createsession`,
-          { 
-            method: "POST", 
+          {
+            method: "POST",
             headers: { "Content-Type": "application/json" },
-            signal: AbortSignal.timeout(30000) // 30 segundos timeout
+            signal: AbortSignal.timeout(30000), // 30 segundos timeout
           }
         );
 
         if (!response.ok) {
           const errorText = await response.text();
-          console.error("❌ Erro na resposta do WPPConnect:", response.status, errorText);
-          throw new Error(`Erro ao criar sessão no WPPConnect: ${response.status}`);
+          console.error(
+            "❌ Erro na resposta do WPPConnect:",
+            response.status,
+            errorText
+          );
+          throw new Error(
+            `Erro ao criar sessão no WPPConnect: ${response.status}`
+          );
         }
 
         const data = await response.json();
@@ -521,25 +551,33 @@ export default function ConexoesPage() {
           // Começa a verificar status
           await checkSessionStatusOnCreate(sessionName);
         } else {
-          console.error("❌ Erro ao criar sessão no WPPConnect:", data.message || data);
+          console.error(
+            "❌ Erro ao criar sessão no WPPConnect:",
+            data.message || data
+          );
           await updateSessionStatus(sessionName, "ERROR");
           toast.error("Erro ao criar sessão", {
-            description: data.message || "Não foi possível criar a sessão no servidor WhatsApp.",
+            description:
+              data.message ||
+              "Não foi possível criar a sessão no servidor WhatsApp.",
             duration: 4000,
           });
         }
       } catch (fetchError: any) {
         console.error("❌ Erro ao chamar API WPPConnect:", fetchError);
         await updateSessionStatus(sessionName, "ERROR");
-        
-        if (fetchError.name === 'AbortError') {
+
+        if (fetchError.name === "AbortError") {
           toast.error("Timeout ao criar sessão", {
-            description: "O servidor WhatsApp não respondeu a tempo. Tente novamente.",
+            description:
+              "O servidor WhatsApp não respondeu a tempo. Tente novamente.",
             duration: 5000,
           });
         } else {
           toast.error("Erro ao criar sessão", {
-            description: fetchError.message || "Não foi possível conectar ao servidor WhatsApp.",
+            description:
+              fetchError.message ||
+              "Não foi possível conectar ao servidor WhatsApp.",
             duration: 4000,
           });
         }
@@ -552,7 +590,8 @@ export default function ConexoesPage() {
         await updateSessionStatus(sessionName, "ERROR");
       }
       toast.error("Erro ao criar sessão", {
-        description: error.message || "Ocorreu um erro inesperado. Tente novamente.",
+        description:
+          error.message || "Ocorreu um erro inesperado. Tente novamente.",
         duration: 4000,
       });
       return null;
@@ -859,6 +898,7 @@ export default function ConexoesPage() {
 
   // Carregar mensagens de um template
   const loadTemplateMessages = async (templateId: string) => {
+    setIsLoadingMessages(true);
     try {
       const response = await fetch(`/api/templates/${templateId}/messages`);
       const data = await response.json();
@@ -868,6 +908,9 @@ export default function ConexoesPage() {
       }
     } catch (error) {
       console.error("Erro ao carregar mensagens:", error);
+      toast.error("Erro ao carregar mensagens");
+    } finally {
+      setIsLoadingMessages(false);
     }
   };
 
@@ -907,6 +950,7 @@ export default function ConexoesPage() {
     templateId: string,
     messageId: string
   ) => {
+    setDeletingMessageId(messageId);
     try {
       const response = await fetch(
         `/api/templates/${templateId}/messages?messageId=${messageId}`,
@@ -919,23 +963,96 @@ export default function ConexoesPage() {
 
       if (data.status) {
         console.log("Mensagem deletada");
+        toast.success("Mensagem deletada com sucesso");
         // Recarregar mensagens
         await loadTemplateMessages(templateId);
         return true;
       } else {
         console.error("Erro ao deletar mensagem:", data.error);
+        toast.error("Erro ao deletar mensagem");
         return false;
       }
     } catch (error) {
       console.error("Erro ao deletar mensagem:", error);
+      toast.error("Erro ao deletar mensagem");
       return false;
+    } finally {
+      setDeletingMessageId(null);
     }
+  };
+
+  // Atualizar mensagem do template
+  const updateMessageFromTemplate = async (
+    templateId: string,
+    messageId: string,
+    text: string
+  ) => {
+    setIsUpdatingMessage(true);
+    try {
+      // Busca a mensagem atual para preservar campos de mídia
+      const currentMessage = templateMessages.find((m) => m.id === messageId);
+
+      const response = await fetch(`/api/templates/${templateId}/messages`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          messageId,
+          text,
+          // Preserva campos de mídia existentes
+          audioUrl: currentMessage?.audioUrl || null,
+          imageUrl: currentMessage?.imageUrl || null,
+          videoUrl: currentMessage?.videoUrl || null,
+          documentUrl: currentMessage?.documentUrl || null,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (data.status) {
+        console.log("Mensagem atualizada:", data.message);
+        toast.success("Mensagem atualizada com sucesso");
+        // Recarregar mensagens
+        await loadTemplateMessages(templateId);
+        setEditingMessageId(null);
+        setEditingMessageText("");
+        return true;
+      } else {
+        console.error("Erro ao atualizar mensagem:", data.error);
+        toast.error("Erro ao atualizar mensagem");
+        return false;
+      }
+    } catch (error) {
+      console.error("Erro ao atualizar mensagem:", error);
+      toast.error("Erro ao atualizar mensagem");
+      return false;
+    } finally {
+      setIsUpdatingMessage(false);
+    }
+  };
+
+  // Iniciar edição de mensagem
+  const startEditingMessage = (message: TemplateMessage) => {
+    setEditingMessageId(message.id);
+    setEditingMessageText(message.text || "");
+  };
+
+  // Cancelar edição
+  const cancelEditing = () => {
+    setEditingMessageId(null);
+    setEditingMessageText("");
   };
 
   // Abrir modal de mensagens do template
   const openTemplateMessagesModal = async (template: Template) => {
     setSelectedTemplate(template);
     setIsTemplateMessagesModalOpen(true);
+    setEditingMessageId(null);
+    setEditingMessageText("");
+    setIsUpdatingMessage(false);
+    setDeletingMessageId(null);
+    setIsLoadingMessages(true);
     await loadTemplateMessages(template.id);
   };
 
@@ -976,25 +1093,25 @@ export default function ConexoesPage() {
 
       <Tabs defaultValue="connections" className="space-y-6">
         <TabsList className="bg-white/80 backdrop-blur-sm border border-purple-100/50 shadow-lg rounded-xl p-1.5 h-12">
-          <TabsTrigger 
+          <TabsTrigger
             value="connections"
             className="rounded-lg px-6 font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-pink-600 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
           >
             Conexões
           </TabsTrigger>
-          <TabsTrigger 
+          <TabsTrigger
             value="segments"
             className="rounded-lg px-6 font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-pink-600 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
           >
             Segmentação
           </TabsTrigger>
-          <TabsTrigger 
+          <TabsTrigger
             value="templates"
             className="rounded-lg px-6 font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-pink-600 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
           >
             Templates
           </TabsTrigger>
-          <TabsTrigger 
+          <TabsTrigger
             value="send"
             className="rounded-lg px-6 font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-pink-600 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
           >
@@ -1022,16 +1139,16 @@ export default function ConexoesPage() {
           <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
             {/* Sessões do WhatsApp */}
             {whatsappSessions.map((session) => (
-              <Card 
-                key={session.id} 
+              <Card
+                key={session.id}
                 className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:scale-[1.02] hover:-translate-y-1 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-purple-100/50"
               >
                 {/* Animated Background Gradient */}
                 <div className="absolute inset-0 bg-gradient-to-br from-purple-600/0 via-pink-600/0 to-purple-600/0 group-hover:from-purple-600/10 group-hover:via-pink-600/10 group-hover:to-purple-600/10 transition-all duration-500"></div>
-                
+
                 {/* Glow Effect */}
                 <div className="absolute -inset-1 bg-gradient-to-r from-purple-600 to-pink-600 rounded-2xl opacity-0 group-hover:opacity-20 blur-xl transition-opacity duration-500 -z-10"></div>
-                
+
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 relative z-10 pt-6 px-6">
                   <div className="flex items-center gap-3 flex-1 min-w-0">
                     <div className="p-2 rounded-xl bg-gradient-to-br from-green-500 to-emerald-500 group-hover:from-green-600 group-hover:to-emerald-600 transition-all duration-300 shadow-lg group-hover:shadow-green-500/50 transform group-hover:rotate-6 flex-shrink-0">
@@ -1039,7 +1156,7 @@ export default function ConexoesPage() {
                     </div>
                     <CardTitle className="text-sm font-bold text-gray-800 truncate">
                       WhatsApp - {session.sessionName}
-                  </CardTitle>
+                    </CardTitle>
                   </div>
                   <Badge
                     variant="outline"
@@ -1071,16 +1188,21 @@ export default function ConexoesPage() {
                   <div className="space-y-3">
                     <div className="flex items-center gap-2 text-sm text-gray-600 bg-purple-50/50 rounded-lg px-3 py-2">
                       <Smartphone className="h-3.5 w-3.5 text-purple-600 flex-shrink-0" />
-                      <span className="font-medium">Sessão: <span className="text-gray-800 font-semibold">{session.sessionName}</span></span>
+                      <span className="font-medium">
+                        Sessão:{" "}
+                        <span className="text-gray-800 font-semibold">
+                          {session.sessionName}
+                        </span>
+                      </span>
                     </div>
                     <div className="flex items-center gap-2 text-xs text-gray-600 bg-purple-50/50 rounded-lg px-3 py-2">
                       <Clock className="h-3.5 w-3.5 text-purple-600 flex-shrink-0" />
                       <span className="font-medium">
-                      {session.lastConnected
-                        ? `Conectado em: ${new Date(
-                            session.lastConnected
+                        {session.lastConnected
+                          ? `Conectado em: ${new Date(
+                              session.lastConnected
                             ).toLocaleString("pt-BR")}`
-                        : "Nunca conectado"}
+                          : "Nunca conectado"}
                       </span>
                     </div>
                     <div className="flex flex-wrap gap-2 pt-2">
@@ -1630,7 +1752,8 @@ export default function ConexoesPage() {
                       !selectedSessionName
                     ) {
                       toast.warning("Campos obrigatórios", {
-                        description: "Digite o nome da campanha, selecione o segmento e a sessão WhatsApp.",
+                        description:
+                          "Digite o nome da campanha, selecione o segmento e a sessão WhatsApp.",
                         duration: 4000,
                       });
                       return;
@@ -1638,7 +1761,8 @@ export default function ConexoesPage() {
 
                     if (!selectedTemplates || selectedTemplates.length === 0) {
                       toast.warning("Template necessário", {
-                        description: "Selecione pelo menos um template para a campanha.",
+                        description:
+                          "Selecione pelo menos um template para a campanha.",
                         duration: 4000,
                       });
                       return;
@@ -1647,27 +1771,30 @@ export default function ConexoesPage() {
                     setIsDisparoLoading(true);
 
                     try {
-                      const res = await fetch(`/api/campaigns/create-and-send`, {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({
-                          campaignName,
-                          segmentId: selectedSegment,
-                          sessionName: selectedSessionName,
-                          scheduledAt: scheduledAt
-                            ? (() => {
-                                const scheduleDate =
-                                  createLocalScheduleDateTime(scheduledAt);
-                                return scheduleDate
-                                  ? toISOString(scheduleDate)
-                                  : null;
-                              })()
-                            : null,
-                          delay: customDelay * 1000,
-                          contactDelay: customContactDelay * 1000,
-                          templateIds: selectedTemplates,
-                        }),
-                      });
+                      const res = await fetch(
+                        `/api/campaigns/create-and-send`,
+                        {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            campaignName,
+                            segmentId: selectedSegment,
+                            sessionName: selectedSessionName,
+                            scheduledAt: scheduledAt
+                              ? (() => {
+                                  const scheduleDate =
+                                    createLocalScheduleDateTime(scheduledAt);
+                                  return scheduleDate
+                                    ? toISOString(scheduleDate)
+                                    : null;
+                                })()
+                              : null,
+                            delay: customDelay * 1000,
+                            contactDelay: customContactDelay * 1000,
+                            templateIds: selectedTemplates,
+                          }),
+                        }
+                      );
 
                       const data = await res.json();
                       if (data.status) {
@@ -1675,7 +1802,7 @@ export default function ConexoesPage() {
                           description: `${data.enqueued} mensagens foram enfileiradas e serão enviadas em breve.`,
                           duration: 5000,
                         });
-                        
+
                         // Limpar formulário após sucesso
                         setCampaignName("");
                         setSelectedTemplates([]);
@@ -1684,14 +1811,17 @@ export default function ConexoesPage() {
                       } else {
                         console.error("SEND", res);
                         toast.error("Erro ao disparar mensagens", {
-                          description: data.error || "Não foi possível criar o disparo. Tente novamente.",
+                          description:
+                            data.error ||
+                            "Não foi possível criar o disparo. Tente novamente.",
                           duration: 5000,
                         });
                       }
                     } catch (error) {
                       console.error("Erro ao disparar:", error);
                       toast.error("Erro ao disparar mensagens", {
-                        description: "Ocorreu um erro inesperado. Tente novamente.",
+                        description:
+                          "Ocorreu um erro inesperado. Tente novamente.",
                         duration: 5000,
                       });
                     } finally {
@@ -1861,7 +1991,7 @@ export default function ConexoesPage() {
                 <div className="p-2 rounded-lg bg-gradient-to-br from-purple-500 to-pink-500">
                   <Plus className="h-5 w-5 text-white" />
                 </div>
-              Nova Conexão WhatsApp
+                Nova Conexão WhatsApp
               </div>
             </DialogTitle>
             <DialogDescription className="text-gray-600 mt-2 font-medium">
@@ -1871,7 +2001,10 @@ export default function ConexoesPage() {
 
           <div className="space-y-6">
             <div className="space-y-3">
-              <Label htmlFor="session-name" className="text-sm font-semibold text-gray-700">
+              <Label
+                htmlFor="session-name"
+                className="text-sm font-semibold text-gray-700"
+              >
                 Nome da Sessão
               </Label>
               <Input
@@ -2230,18 +2363,6 @@ export default function ConexoesPage() {
                   rows={4}
                   className="w-full"
                 />
-
-                {/* Preview das variáveis */}
-                {newMessageText && (
-                  <div className="p-3 bg-gray-50 rounded-md border">
-                    <Label className="text-xs text-gray-600 mb-2 block">
-                      Preview:
-                    </Label>
-                    <div className="text-sm">
-                      {renderTextWithVariables(newMessageText)}
-                    </div>
-                  </div>
-                )}
               </div>
 
               <div className="flex gap-2">
@@ -2456,7 +2577,14 @@ export default function ConexoesPage() {
             <div className="space-y-2">
               <Label>Mensagens do Template</Label>
               <div className="space-y-2 max-h-60 overflow-y-auto">
-                {templateMessages.length === 0 ? (
+                {isLoadingMessages ? (
+                  <div className="flex flex-col items-center justify-center py-8">
+                    <RefreshCw className="h-6 w-6 animate-spin text-muted-foreground mb-2" />
+                    <p className="text-sm text-muted-foreground">
+                      Carregando mensagens...
+                    </p>
+                  </div>
+                ) : templateMessages.length === 0 ? (
                   <p className="text-sm text-muted-foreground text-center py-4">
                     Nenhuma mensagem criada ainda
                   </p>
@@ -2466,68 +2594,161 @@ export default function ConexoesPage() {
                       key={message.id}
                       className="border rounded-lg p-3 bg-muted/50"
                     >
-                      <div className="flex items-start justify-between">
-                        <div className="flex-1">
+                      {editingMessageId === message.id ? (
+                        // Modo de edição
+                        <div className="space-y-3">
                           <div className="flex items-center gap-2 mb-1">
                             <Badge variant="outline" className="text-xs">
                               #{index + 1}
                             </Badge>
                             <span className="text-xs text-muted-foreground">
-                              {new Date(message.createdAt).toLocaleString()}
+                              Editando mensagem
                             </span>
                           </div>
+                          <Textarea
+                            value={editingMessageText}
+                            onChange={(e) =>
+                              setEditingMessageText(e.target.value)
+                            }
+                            rows={4}
+                            className="w-full"
+                            placeholder="Digite sua mensagem..."
+                          />
 
-                          {message.text && (
-                            <div className="text-sm">
-                              {renderTextWithVariables(message.text)}
-                            </div>
-                          )}
-
-                          <div className="flex flex-col gap-2 mt-2">
-                            {message.imageUrl && (
-                              <img
-                                src={message.imageUrl}
-                                className="h-20 rounded"
-                              />
-                            )}
-                            {message.videoUrl && (
-                              <video
-                                src={message.videoUrl}
-                                controls
-                                className="h-20"
-                              />
-                            )}
-                            {message.audioUrl && (
-                              <audio src={message.audioUrl} controls />
-                            )}
-                            {message.documentUrl && (
-                              <a
-                                href={message.documentUrl}
-                                target="_blank"
-                                className="text-blue-500 underline"
-                              >
-                                📄 Abrir Documento
-                              </a>
-                            )}
+                          <div className="flex gap-2">
+                            <Button
+                              size="sm"
+                              onClick={async () => {
+                                if (
+                                  selectedTemplate &&
+                                  editingMessageText.trim()
+                                ) {
+                                  await updateMessageFromTemplate(
+                                    selectedTemplate.id,
+                                    message.id,
+                                    editingMessageText
+                                  );
+                                }
+                              }}
+                              disabled={
+                                !editingMessageText.trim() || isUpdatingMessage
+                              }
+                            >
+                              {isUpdatingMessage ? (
+                                <>
+                                  <RefreshCw className="h-3 w-3 mr-1 animate-spin" />
+                                  Salvando...
+                                </>
+                              ) : (
+                                <>
+                                  <Save className="h-3 w-3 mr-1" />
+                                  Salvar
+                                </>
+                              )}
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={cancelEditing}
+                              disabled={isUpdatingMessage}
+                            >
+                              Cancelar
+                            </Button>
                           </div>
                         </div>
+                      ) : (
+                        // Modo de visualização
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-1">
+                              <Badge variant="outline" className="text-xs">
+                                #{index + 1}
+                              </Badge>
+                              <span className="text-xs text-muted-foreground">
+                                {new Date(message.createdAt).toLocaleString()}
+                              </span>
+                            </div>
 
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={async () => {
-                            if (selectedTemplate) {
-                              await deleteMessageFromTemplate(
-                                selectedTemplate.id,
-                                message.id
-                              );
-                            }
-                          }}
-                          className="ml-2"
-                        >
-                          <X className="h-3 w-3" />
-                        </Button>
-                      </div>
+                            {message.text && (
+                              <div className="text-sm">
+                                {renderTextWithVariables(message.text)}
+                              </div>
+                            )}
+
+                            <div className="flex flex-col gap-2 mt-2">
+                              {message.imageUrl && (
+                                <img
+                                  src={message.imageUrl}
+                                  className="h-20 rounded"
+                                  alt="Imagem da mensagem"
+                                />
+                              )}
+                              {message.videoUrl && (
+                                <video
+                                  src={message.videoUrl}
+                                  controls
+                                  className="h-20"
+                                />
+                              )}
+                              {message.audioUrl && (
+                                <audio src={message.audioUrl} controls />
+                              )}
+                              {message.documentUrl && (
+                                <a
+                                  href={message.documentUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-blue-500 underline"
+                                >
+                                  📄 Abrir Documento
+                                </a>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="flex gap-1 ml-2">
+                            {message.text && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => startEditingMessage(message)}
+                                title="Editar mensagem"
+                                disabled={
+                                  deletingMessageId === message.id ||
+                                  isUpdatingMessage
+                                }
+                              >
+                                <Pencil className="h-3 w-3" />
+                              </Button>
+                            )}
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={async () => {
+                                if (
+                                  confirm(
+                                    "Tem certeza que deseja deletar esta mensagem?"
+                                  ) &&
+                                  selectedTemplate
+                                ) {
+                                  await deleteMessageFromTemplate(
+                                    selectedTemplate.id,
+                                    message.id
+                                  );
+                                }
+                              }}
+                              title="Deletar mensagem"
+                              disabled={deletingMessageId === message.id}
+                            >
+                              {deletingMessageId === message.id ? (
+                                <RefreshCw className="h-3 w-3 animate-spin" />
+                              ) : (
+                                <Trash2 className="h-3 w-3" />
+                              )}
+                            </Button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   ))
                 )}
@@ -2541,6 +2762,10 @@ export default function ConexoesPage() {
                   setSelectedTemplate(null);
                   setTemplateMessages([]);
                   setNewMessageText("");
+                  setEditingMessageId(null);
+                  setEditingMessageText("");
+                  setIsUpdatingMessage(false);
+                  setDeletingMessageId(null);
                 }}
               >
                 Fechar
@@ -2551,7 +2776,10 @@ export default function ConexoesPage() {
       </Dialog>
 
       {/* Modal de Confirmação de Deleção de Sessão */}
-      <AlertDialog open={isDeleteSessionModalOpen} onOpenChange={setIsDeleteSessionModalOpen}>
+      <AlertDialog
+        open={isDeleteSessionModalOpen}
+        onOpenChange={setIsDeleteSessionModalOpen}
+      >
         <AlertDialogContent className="sm:max-w-md">
           <AlertDialogHeader>
             <div className="flex items-center gap-3 mb-2">
@@ -2575,8 +2803,9 @@ export default function ConexoesPage() {
                     </p>
                     <div className="mt-4 p-3 bg-amber-50 dark:bg-amber-900/20 rounded-lg border border-amber-200 dark:border-amber-800">
                       <p className="text-sm text-amber-800 dark:text-amber-200">
-                        ⚠️ <strong>Atenção:</strong> Esta ação não pode ser desfeita. 
-                        Todos os dados relacionados a esta sessão serão perdidos.
+                        ⚠️ <strong>Atenção:</strong> Esta ação não pode ser
+                        desfeita. Todos os dados relacionados a esta sessão
+                        serão perdidos.
                       </p>
                     </div>
                   </>
@@ -2608,14 +2837,16 @@ export default function ConexoesPage() {
                     } else {
                       const data = await response.json();
                       toast.error("Erro ao deletar sessão", {
-                        description: data.error || "Não foi possível deletar a sessão.",
+                        description:
+                          data.error || "Não foi possível deletar a sessão.",
                         duration: 4000,
                       });
                     }
                   } catch (error) {
                     console.error("Erro ao deletar sessão:", error);
                     toast.error("Erro ao deletar sessão", {
-                      description: "Ocorreu um erro inesperado. Tente novamente.",
+                      description:
+                        "Ocorreu um erro inesperado. Tente novamente.",
                       duration: 4000,
                     });
                   } finally {

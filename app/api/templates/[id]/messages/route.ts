@@ -63,6 +63,13 @@ export async function POST(
       });
 
       // 🔹 Upload para Firebase Storage via Admin SDK
+      if (!bucket) {
+        return NextResponse.json(
+          { status: false, error: "Firebase Storage não configurado" },
+          { status: 500 }
+        );
+      }
+
       const fileBuffer = Buffer.from(await file.arrayBuffer());
       const fileName = `${uuid()}-${file.name}`;
       const fileUpload = bucket.file(`templates/${id}/${fileName}`);
