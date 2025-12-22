@@ -3,25 +3,28 @@ import { PrismaClient } from "@prisma/client";
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log("🔍 Procurando usuário admin@loop.com...");
+  // Email do usuário a ser aprovado
+  const emailToApprove = process.argv[2] || "jefaoodev@gmail.com";
   
-  const admin = await prisma.team.findUnique({
-    where: { email: "admin@loop.com" },
+  console.log(`🔍 Procurando usuário ${emailToApprove}...`);
+  
+  const user = await prisma.team.findUnique({
+    where: { email: emailToApprove },
   });
 
-  if (!admin) {
-    console.error("❌ Usuário admin@loop.com não encontrado!");
+  if (!user) {
+    console.error(`❌ Usuário ${emailToApprove} não encontrado!`);
     return;
   }
 
   console.log("📋 Usuário encontrado:");
-  console.log(`   - ID: ${admin.id}`);
-  console.log(`   - Nome: ${admin.name}`);
-  console.log(`   - Email: ${admin.email}`);
-  console.log(`   - Position: ${admin.position}`);
-  console.log(`   - AccessStatus atual: ${admin.accessStatus || "null"}`);
+  console.log(`   - ID: ${user.id}`);
+  console.log(`   - Nome: ${user.name}`);
+  console.log(`   - Email: ${user.email}`);
+  console.log(`   - Position: ${user.position}`);
+  console.log(`   - AccessStatus atual: ${user.accessStatus || "null"}`);
 
-  if (admin.accessStatus === "approved") {
+  if (user.accessStatus === "approved") {
     console.log("✅ Usuário já está aprovado!");
     return;
   }
@@ -29,7 +32,7 @@ async function main() {
   console.log("\n🔄 Aprovando usuário...");
   
   const updated = await prisma.team.update({
-    where: { id: admin.id },
+    where: { id: user.id },
     data: {
       accessStatus: "approved",
       approvedAt: new Date(),

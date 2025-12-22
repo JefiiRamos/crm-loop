@@ -15,7 +15,7 @@ const plans = [
     price: 197,
     priceUnit: "mês",
     popular: false,
-    paymentUrl: "https://pay.kiwify.com.br/2DAJp6n",
+    paymentUrl: "https://pay.kiwify.com.br/02SNAcR",
     features: [
       { text: "WHATSAPPS CONECTADOS: 2 inclusos", highlight: true },
       { text: "USUÁRIOS: 1 usuário", highlight: true },
@@ -255,7 +255,7 @@ export default function PlanosPage() {
                 </div>
 
                 {/* Features */}
-                <ul className="space-y-3 mb-6">
+                <ul className="space-y-3 mb-6">Começar agora
                   {plan.features.map((feature, index) => (
                     <li
                       key={index}
