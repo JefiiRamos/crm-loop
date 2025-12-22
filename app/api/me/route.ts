@@ -38,6 +38,7 @@ export async function GET() {
             id: subscription.id,
             status: subscription.status,
             startedAt: subscription.startedAt,
+            endedAt: subscription.endedAt,
             plan: {
               id: subscription.plan.id,
               name: subscription.plan.name,

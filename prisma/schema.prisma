@@ -8,17 +8,17 @@ datasource db {
 }
 
 model User {
-  id                     String    @id @default(cuid())
-  name                   String
-  email                  String    @unique
-  phone                  String
-  profession             String
-  password               String
-  googleAccessToken      String?
-  googleEmail            String?
-  googleRefreshToken     String?
-  resetPasswordToken     String?
-  resetPasswordExpiry    DateTime?
+  id                  String    @id @default(cuid())
+  name                String
+  email               String    @unique
+  phone               String
+  profession          String
+  password            String
+  googleAccessToken   String?
+  googleEmail         String?
+  googleRefreshToken  String?
+  resetPasswordToken  String?
+  resetPasswordExpiry DateTime?
 }
 
 model Company {
@@ -30,44 +30,44 @@ model Company {
 }
 
 model Team {
-  id                     String            @id @default(cuid())
-  name                   String
-  email                  String            @unique
-  position               String
-  password               String?
-  teamId                 String?
-  googleAccessToken      String?           @db.Text
-  googleEmail            String?
-  googleRefreshToken     String?           @db.Text
-  directorId             String?
-  avatarUrl              String?
-  cpf                    String?            @default("")   
-  phone                  String?            @default("")   
-  birthDate              String?           
-  cnpj                   String?           
-  address                String?         
-  accessStatus           String?            @default("pending") // 'pending' | 'approved' | 'rejected'
-  requestedAt            DateTime?          @default(now())
-  approvedAt             DateTime?
-  createdAt              DateTime?          @default(now())
-  resetPasswordToken     String?
-  resetPasswordExpiry    DateTime?
-  updatedAt              DateTime?          @updatedAt
-  
+  id                  String    @id @default(cuid())
+  name                String
+  email               String    @unique
+  position            String
+  password            String?
+  teamId              String?
+  googleAccessToken   String?   @db.Text
+  googleEmail         String?
+  googleRefreshToken  String?   @db.Text
+  directorId          String?
+  avatarUrl           String?
+  cpf                 String?   @default("")
+  phone               String?   @default("")
+  birthDate           String?
+  cnpj                String?
+  address             String?
+  accessStatus        String?   @default("pending") // 'pending' | 'approved' | 'rejected'
+  requestedAt         DateTime? @default(now())
+  approvedAt          DateTime?
+  createdAt           DateTime? @default(now())
+  resetPasswordToken  String?
+  resetPasswordExpiry DateTime?
+  updatedAt           DateTime? @updatedAt
+
   // 🏢 Dados da Empresa
-  companyName            String?
-  companyCnpj            String?
-  companyPhone           String?
-  companyEmail           String?
-  companyAddress         String?
-  companyWebsite         String?
-  companyDescription     String?
-  companyLogo            String?
-  companySize            String?            // 'micro' | 'pequena' | 'media' | 'grande'
-  companySector          String?            // 'tecnologia' | 'financeiro' | 'saude' | 'educacao' | 'outros'
-  companyFounded         String?            // Ano de fundação
-  companyRevenue         String?            // Faturamento anual
-  companyEmployees       String?            // Número de funcionários
+  companyName        String?
+  companyCnpj        String?
+  companyPhone       String?
+  companyEmail       String?
+  companyAddress     String?
+  companyWebsite     String?
+  companyDescription String?
+  companyLogo        String?
+  companySize        String? // 'micro' | 'pequena' | 'media' | 'grande'
+  companySector      String? // 'tecnologia' | 'financeiro' | 'saude' | 'educacao' | 'outros'
+  companyFounded     String? // Ano de fundação
+  companyRevenue     String? // Faturamento anual
+  companyEmployees   String? // Número de funcionários
   campaigns          Campaing[]
   leads              Lead[]            @relation("LeadCreator")
   meetings           Meeting[]
@@ -80,11 +80,12 @@ model Team {
   templates          Template[]
   whatsappSessions   WhatsAppSession[]
 
-  subscriptions   Subscription[]
-
+  subscriptions       Subscription[]
+  subscriptionsAsUser Subscription[] @relation("SubscriptionUser")
 
   @@index([teamId], map: "Team_teamId_fkey")
   @@index([directorId], map: "Team_directorId_fkey")
+  @@index([cpf], map: "Team_cpf_idx")
 }
 
 model TeamGroup {
@@ -119,7 +120,7 @@ model TeamPermission {
 model Lead {
   id             String       @id @default(cuid())
   name           String
-  email          String?      
+  email          String?
   phone          String
   ocupation      String
   potentialValue String
@@ -135,9 +136,9 @@ model Lead {
   proposals      Proposal[]
   simulations    Simulation[]
   meetings       Meeting[]
+  files          LeadFile[]
 
   @@index([createdBy])
-  files LeadFile[]
 }
 
 model Proposal {
@@ -176,29 +177,28 @@ model Proposal {
 }
 
 model Proponent {
-  id          String   @id @default(cuid())
-  name        String
-  cpf         String
-  email       String
-  phone       String
-  razaoSocial String?
-  nomeEmpresa String?
+  id             String  @id @default(cuid())
+  name           String
+  cpf            String
+  email          String
+  phone          String
+  razaoSocial    String?
+  nomeEmpresa    String?
   dataNascimento String?
-  ocupacao    String?
+  ocupacao       String?
   // 🏠 Dados habitacionais
-  endereco    String?
-  bairro      String?
-  cep         String?
-  cidadeUf    String?
-  rendaMensal String?
-  cnpj        String?
-  proposalId  String
-  
-  proposal    Proposal @relation(fields: [proposalId], references: [id])
+  endereco       String?
+  bairro         String?
+  cep            String?
+  cidadeUf       String?
+  rendaMensal    String?
+  cnpj           String?
+  proposalId     String
+
+  proposal Proposal @relation(fields: [proposalId], references: [id])
 
   @@index([proposalId], map: "Proponent_proposalId_fkey")
 }
-
 
 model Property {
   id           String          @id @default(cuid())
@@ -219,7 +219,7 @@ model Property {
 model PropertyOwner {
   id         String    @id @default(cuid())
   name       String
-  propertyId String?   // agora opcional
+  propertyId String? // agora opcional
   property   Property? @relation(fields: [propertyId], references: [id])
 
   @@index([propertyId])
@@ -511,16 +511,15 @@ model SegmentContact {
 }
 
 model Dispatch {
-  id              Int       @id @default(autoincrement())
-  phone           String
-  message         String
-  sessionName     String
-  status          String     @default("pending")
+  id               Int      @id @default(autoincrement())
+  phone            String
+  message          String
+  sessionName      String
+  status           String   @default("pending")
   providerResponse Json?
-  errorMessage    String?
-  createdAt       DateTime   @default(now())
+  errorMessage     String?
+  createdAt        DateTime @default(now())
 }
-
 
 model CampaignDispatch {
   id           String    @id @default(uuid())
@@ -552,6 +551,7 @@ model QuickReply {
 
   @@index([userId])
 }
+
 model LeadFile {
   id           String   @id @default(cuid())
   url          String?  @db.Text
@@ -570,40 +570,55 @@ model LeadFile {
 }
 
 model Plan {
-  id                String   @id @default(cuid())
-  name              String   // Essencial, Profissional, Gestor, Empresarial
-  price             Int      // em centavos (19700)
-  interval          String   // 'monthly' | 'yearly'
-  maxUsers          Int
-  maxWhatsapps      Int
-  description       String?
-  kiwifyProductId   String   @unique
-  isActive          Boolean  @default(true)
+  id              String       @id @default(cuid())
+  name            String // Essencial, Profissional, Gestor, Empresarial
+  price           Int // em centavos (ex: 19700)
+  interval        PlanInterval // monthly | yearly
+  maxUsers        Int
+  maxWhatsapps    Int
+  description     String?
+  kiwifyProductId String // ID do PRODUTO na Kiwify (mesmo para todos os planos)
+  isActive        Boolean      @default(true)
 
-  subscriptions     Subscription[]
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  subscriptions Subscription[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // 🔐 Garante que não exista dois planos iguais
+  // para o mesmo produto e intervalo
+  @@unique([kiwifyProductId, price, interval])
+  // 🔎 Índices para performance e lookup no webhook
+  @@index([kiwifyProductId])
+  @@index([price])
 }
 
 model Subscription {
-  id                String   @id @default(cuid())
-  teamId            String
-  planId            String
+  id     String  @id @default(cuid())
+  teamId String
+  planId String
+  userId String?
 
-  status            String   // 'ACTIVE' | 'CANCELED' | 'PAST_DUE'
-  startedAt         DateTime @default(now())
-  endedAt           DateTime?
+  status    String // 'ACTIVE' | 'CANCELED' | 'PAST_DUE'
+  startedAt DateTime  @default(now())
+  endedAt   DateTime?
 
-  kiwifyOrderId     String   @unique
+  kiwifyOrderId       String @unique
   kiwifyCustomerEmail String
 
-  team              Team     @relation(fields: [teamId], references: [id])
-  plan              Plan     @relation(fields: [planId], references: [id])
+  team Team  @relation(fields: [teamId], references: [id])
+  plan Plan  @relation(fields: [planId], references: [id])
+  user Team? @relation("SubscriptionUser", fields: [userId], references: [id])
 
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([teamId])
   @@index([planId])
+  @@index([userId])
 }
 
+enum PlanInterval {
+  monthly
+  yearly
+}
