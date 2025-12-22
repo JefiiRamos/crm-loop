@@ -41,62 +41,229 @@ export async function POST(req: NextRequest) {
     );
 
     // Processa a mensagem (pode ser objeto ou string)
-    let messageText: string;
-    let messagePayload: { telnumber: string; message: string };
-
+    let messageData: any;
+    
     if (typeof message === "string") {
       // Tenta parsear se for JSON stringificado
       try {
-        const parsed = JSON.parse(message);
-        messageText = parsed.text || parsed.message || message;
+        messageData = JSON.parse(message);
       } catch {
         // Se não for JSON, usa como texto
-        messageText = message;
+        messageData = { type: "text", text: message };
       }
     } else if (typeof message === "object") {
-      // Se for objeto, extrai o texto
-      messageText = message.text || message.message || JSON.stringify(message);
+      messageData = message;
     } else {
-      messageText = String(message);
+      messageData = { type: "text", text: String(message) };
     }
-
-    // Monta payload simples (apenas texto por enquanto)
-    // Para mídias, seria necessário usar rotas específicas (/sendimage, /sendvideo, etc)
-    messagePayload = {
-      telnumber: phone,
-      message: messageText,
-    };
 
     // Remove barras finais duplicadas e sanitiza a URL
     const baseUrl = WHATSAPP_SERVER_URL.replace(/\/+$/, "");
     const sanitizedSessionName = sessionName.trim();
-    const sendUrl = `${baseUrl}/${sanitizedSessionName}/sendmessage`;
 
-    console.log(`🌐 URL completa: ${sendUrl}`);
-    console.log(`📦 Payload:`, JSON.stringify(messagePayload, null, 2));
+    // Detecta tipo de mensagem e usa rota apropriada
+    const messageType = messageData.type || "text";
+    
+    if (messageType === "audio" && messageData.audioUrl) {
+      // 🔹 Envio de áudio
+      console.log(`🎙️ Enviando áudio para ${phone} via sessão ${sessionName}`);
+      console.log(`🔗 URL do áudio: ${messageData.audioUrl}`);
+      
+      try {
+        // Faz download do áudio da URL
+        const audioResponse = await axios.get(messageData.audioUrl, {
+          responseType: "arraybuffer",
+          timeout: 30000,
+          maxContentLength: 50 * 1024 * 1024, // 50MB max
+          maxBodyLength: 50 * 1024 * 1024,
+        });
+        
+        const audioBuffer = Buffer.from(audioResponse.data);
+        const base64Audio = audioBuffer.toString("base64");
+        
+        // Detecta o tipo MIME do áudio pela URL ou header
+        const contentType = audioResponse.headers['content-type'] || 'audio/ogg';
+        const audioMimeType = contentType.includes('audio/') 
+          ? contentType 
+          : 'audio/ogg'; // fallback para ogg
+        
+        const sendUrl = `${baseUrl}/${encodeURIComponent(sanitizedSessionName)}/sendptt`;
+        
+        console.log(`🌐 URL completa: ${sendUrl}`);
+        console.log(`📦 Enviando áudio em base64 (tamanho: ${base64Audio.length} chars, tipo: ${audioMimeType})`);
+        
+        const response = await axios.post(
+          sendUrl,
+          {
+            telnumber: phone,
+            audioPath: `data:${audioMimeType};base64,${base64Audio}`,
+          },
+          {
+            timeout: 90000, // 90 segundos para áudio (aumentado)
+          }
+        );
+        
+        console.log(`✅ Áudio enviado com sucesso:`, response.data);
+        
+        return NextResponse.json({
+          success: true,
+          provider: response.data,
+        });
+      } catch (audioError: any) {
+        console.error("❌ Erro ao enviar áudio:", {
+          message: audioError.message,
+          response: audioError.response?.data,
+          status: audioError.response?.status,
+          url: messageData.audioUrl,
+        });
+        return NextResponse.json(
+          { 
+            error: "Erro ao enviar áudio", 
+            details: audioError.response?.data?.message || audioError.message || "Falha ao processar áudio"
+          },
+          { status: 500 }
+        );
+      }
+    } else if (messageType === "image" && messageData.imageUrl) {
+      // 🔹 Envio de imagem
+      console.log(`🖼️ Enviando imagem para ${phone} via sessão ${sessionName}`);
+      
+      try {
+        const sendUrl = `${baseUrl}/${encodeURIComponent(sanitizedSessionName)}/sendimage`;
+        const caption = messageData.text || "";
+        
+        const response = await axios.post(
+          sendUrl,
+          {
+            telnumber: phone,
+            imagePath: messageData.imageUrl,
+            filename: `image-${Date.now()}.jpg`,
+            caption,
+          },
+          {
+            timeout: 60000,
+          }
+        );
+        
+        return NextResponse.json({
+          success: true,
+          provider: response.data,
+        });
+      } catch (imageError: any) {
+        console.error("❌ Erro ao enviar imagem:", imageError.response?.data || imageError.message);
+        return NextResponse.json(
+          { 
+            error: "Erro ao enviar imagem", 
+            details: imageError.message || "Falha ao processar imagem"
+          },
+          { status: 500 }
+        );
+      }
+    } else if (messageType === "video" && messageData.videoUrl) {
+      // 🔹 Envio de vídeo
+      console.log(`🎥 Enviando vídeo para ${phone} via sessão ${sessionName}`);
+      
+      try {
+        const sendUrl = `${baseUrl}/${encodeURIComponent(sanitizedSessionName)}/sendvideo`;
+        const caption = messageData.text || "";
+        
+        const response = await axios.post(
+          sendUrl,
+          {
+            telnumber: phone,
+            videoPath: messageData.videoUrl,
+            filename: `video-${Date.now()}.mp4`,
+            caption,
+          },
+          {
+            timeout: 90000, // 90 segundos para vídeo
+          }
+        );
+        
+        return NextResponse.json({
+          success: true,
+          provider: response.data,
+        });
+      } catch (videoError: any) {
+        console.error("❌ Erro ao enviar vídeo:", videoError.response?.data || videoError.message);
+        return NextResponse.json(
+          { 
+            error: "Erro ao enviar vídeo", 
+            details: videoError.message || "Falha ao processar vídeo"
+          },
+          { status: 500 }
+        );
+      }
+    } else if (messageType === "document" && messageData.documentUrl) {
+      // 🔹 Envio de documento
+      console.log(`📄 Enviando documento para ${phone} via sessão ${sessionName}`);
+      
+      try {
+        const sendUrl = `${baseUrl}/${encodeURIComponent(sanitizedSessionName)}/senddocument`;
+        
+        const response = await axios.post(
+          sendUrl,
+          {
+            telnumber: phone,
+            filePath: messageData.documentUrl,
+            filename: `document-${Date.now()}.pdf`,
+          },
+          {
+            timeout: 60000,
+          }
+        );
+        
+        return NextResponse.json({
+          success: true,
+          provider: response.data,
+        });
+      } catch (docError: any) {
+        console.error("❌ Erro ao enviar documento:", docError.response?.data || docError.message);
+        return NextResponse.json(
+          { 
+            error: "Erro ao enviar documento", 
+            details: docError.message || "Falha ao processar documento"
+          },
+          { status: 500 }
+        );
+      }
+    } else {
+      // 🔹 Envio de texto simples
+      const messageText = messageData.text || messageData.message || JSON.stringify(messageData);
+      
+      const messagePayload = {
+        telnumber: phone,
+        message: messageText,
+      };
 
-    // Valida se a URL é válida
-    try {
-      new URL(sendUrl);
-    } catch (urlError) {
-      console.error(`❌ URL inválida: ${sendUrl}`);
-      return NextResponse.json(
-        {
-          error: "URL do servidor WhatsApp inválida",
-          details: `URL: ${sendUrl}`,
-        },
-        { status: 500 }
-      );
+      const sendUrl = `${baseUrl}/${sanitizedSessionName}/sendmessage`;
+
+      console.log(`🌐 URL completa: ${sendUrl}`);
+      console.log(`📦 Payload:`, JSON.stringify(messagePayload, null, 2));
+
+      // Valida se a URL é válida
+      try {
+        new URL(sendUrl);
+      } catch (urlError) {
+        console.error(`❌ URL inválida: ${sendUrl}`);
+        return NextResponse.json(
+          {
+            error: "URL do servidor WhatsApp inválida",
+            details: `URL: ${sendUrl}`,
+          },
+          { status: 500 }
+        );
+      }
+
+      const response = await axios.post(sendUrl, messagePayload, {
+        timeout: 30000,
+      });
+      
+      return NextResponse.json({
+        success: true,
+        provider: response.data,
+      });
     }
-
-    const response = await axios.post(sendUrl, messagePayload, {
-      timeout: 30000,
-    });
-
-    return NextResponse.json({
-      success: true,
-      provider: response.data,
-    });
   } catch (err: any) {
     console.error("❌ DISPATCHER erro:", err.response?.data || err.message);
     return NextResponse.json(
