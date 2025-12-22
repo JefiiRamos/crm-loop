@@ -64,8 +64,14 @@ export async function POST(
 
       // 🔹 Upload para Firebase Storage via Admin SDK
       if (!bucket) {
+        console.error("❌ Firebase Storage não está configurado. Verifique as variáveis de ambiente:");
+        console.error("   - FIREBASE_SERVICE_ACCOUNT (JSON completo) OU");
+        console.error("   - FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY");
         return NextResponse.json(
-          { status: false, error: "Firebase Storage não configurado" },
+          { 
+            status: false, 
+            error: "Firebase Storage não configurado. Verifique as credenciais do Firebase nas variáveis de ambiente." 
+          },
           { status: 500 }
         );
       }

@@ -271,6 +271,12 @@ export default function ConexoesPage() {
     null
   );
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [isUploadingVideo, setIsUploadingVideo] = useState(false);
+  const [isUploadingAudio, setIsUploadingAudio] = useState(false);
+  const [isUploadingDocument, setIsUploadingDocument] = useState(false);
+  const [isUploadingRecordedAudio, setIsUploadingRecordedAudio] =
+    useState(false);
 
   // Variáveis disponíveis para templates
   const availableVariables = [
@@ -480,23 +486,56 @@ export default function ConexoesPage() {
   ) => {
     if (!selectedTemplate) return;
 
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("type", type);
+    // Define o estado de loading apropriado
+    const setLoadingState = (loading: boolean) => {
+      switch (type) {
+        case "image":
+          setIsUploadingImage(loading);
+          break;
+        case "video":
+          setIsUploadingVideo(loading);
+          break;
+        case "audio":
+          setIsUploadingAudio(loading);
+          break;
+        case "document":
+          setIsUploadingDocument(loading);
+          break;
+      }
+    };
 
-    const res = await fetch(`/api/templates/${selectedTemplate.id}/messages`, {
-      method: "POST",
-      body: formData,
-    });
+    setLoadingState(true);
 
-    const data = await res.json();
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("type", type);
 
-    if (data.status) {
-      await loadTemplateMessages(selectedTemplate.id);
-      toast.success("Arquivo enviado com sucesso");
-      if (ref.current) ref.current.value = "";
-    } else {
-      toast.error(data?.error || "Erro ao enviar arquivo");
+      const res = await fetch(
+        `/api/templates/${selectedTemplate.id}/messages`,
+        {
+          method: "POST",
+          body: formData,
+        }
+      );
+
+      const data = await res.json();
+
+      if (data.status) {
+        // Recarrega mensagens até aparecer na lista
+        await loadTemplateMessages(selectedTemplate.id);
+        // Recarregar lista de templates para atualizar contagem
+        await loadTemplates();
+        toast.success("Arquivo enviado com sucesso");
+        if (ref.current) ref.current.value = "";
+      } else {
+        toast.error(data?.error || "Erro ao enviar arquivo");
+      }
+    } catch (error) {
+      console.error("Erro ao fazer upload:", error);
+      toast.error("Erro ao enviar arquivo");
+    } finally {
+      setLoadingState(false);
     }
   };
   const createSession = async (sessionName: string) => {
@@ -930,15 +969,20 @@ export default function ConexoesPage() {
 
       if (data.status) {
         console.log("Mensagem adicionada:", data.message);
-        // Recarregar mensagens
+        toast.success("Mensagem adicionada com sucesso");
+        // Recarregar mensagens do template
         await loadTemplateMessages(templateId);
+        // Recarregar lista de templates para atualizar contagem
+        await loadTemplates();
         return data.message;
       } else {
         console.error("Erro ao adicionar mensagem:", data.error);
+        toast.error(data.error || "Erro ao adicionar mensagem");
         return null;
       }
     } catch (error) {
       console.error("Erro ao adicionar mensagem:", error);
+      toast.error("Erro ao adicionar mensagem");
       return null;
     } finally {
       setIsAddingMessage(false);
@@ -966,6 +1010,8 @@ export default function ConexoesPage() {
         toast.success("Mensagem deletada com sucesso");
         // Recarregar mensagens
         await loadTemplateMessages(templateId);
+        // Recarregar lista de templates para atualizar contagem
+        await loadTemplates();
         return true;
       } else {
         console.error("Erro ao deletar mensagem:", data.error);
@@ -1015,6 +1061,8 @@ export default function ConexoesPage() {
         toast.success("Mensagem atualizada com sucesso");
         // Recarregar mensagens
         await loadTemplateMessages(templateId);
+        // Recarregar lista de templates para atualizar contagem (caso tenha mudado)
+        await loadTemplates();
         setEditingMessageId(null);
         setEditingMessageText("");
         return true;
@@ -1382,10 +1430,10 @@ export default function ConexoesPage() {
                         <Settings className="mr-2 h-3 w-3" />
                         Configurar
                       </Button>
-                      <Button size="sm" className="flex-shrink-0">
+                      {/* <Button size="sm" className="flex-shrink-0">
                         <Send className="mr-2 h-3 w-3" />
                         Usar
-                      </Button>
+                      </Button> */}
                       <Button
                         size="sm"
                         className="flex-shrink-0 bg-red-600 text-white"
@@ -2399,11 +2447,18 @@ export default function ConexoesPage() {
                     type="file"
                     accept="image/*"
                     ref={imageInputRef}
+                    disabled={isUploadingImage}
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (file) handleFileUpload(file, "image", imageInputRef);
                     }}
                   />
+                  {isUploadingImage && (
+                    <div className="flex items-center gap-2 mt-2 text-sm text-muted-foreground">
+                      <RefreshCw className="h-4 w-4 animate-spin" />
+                      <span>Enviando imagem...</span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Vídeo */}
@@ -2414,11 +2469,18 @@ export default function ConexoesPage() {
                     type="file"
                     accept="video/*"
                     ref={videoInputRef}
+                    disabled={isUploadingVideo}
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (file) handleFileUpload(file, "video", videoInputRef);
                     }}
                   />
+                  {isUploadingVideo && (
+                    <div className="flex items-center gap-2 mt-2 text-sm text-muted-foreground">
+                      <RefreshCw className="h-4 w-4 animate-spin" />
+                      <span>Enviando vídeo...</span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Áudio */}
@@ -2429,11 +2491,22 @@ export default function ConexoesPage() {
                     type="file"
                     accept="audio/*"
                     ref={audioInputRef}
+                    disabled={isUploadingAudio || isUploadingRecordedAudio}
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (file) handleFileUpload(file, "audio", audioInputRef);
                     }}
                   />
+                  {(isUploadingAudio || isUploadingRecordedAudio) && (
+                    <div className="flex items-center gap-2 mt-2 text-sm text-muted-foreground">
+                      <RefreshCw className="h-4 w-4 animate-spin" />
+                      <span>
+                        {isUploadingRecordedAudio
+                          ? "Enviando áudio gravado..."
+                          : "Enviando áudio..."}
+                      </span>
+                    </div>
+                  )}
 
                   {/* Gravação manual */}
                   <div className="mt-2 flex gap-2">
@@ -2441,6 +2514,7 @@ export default function ConexoesPage() {
                       <Button
                         size="sm"
                         variant="outline"
+                        disabled={isUploadingRecordedAudio || isUploadingAudio}
                         onClick={async () => {
                           if (!selectedTemplate) return;
                           try {
@@ -2470,6 +2544,7 @@ export default function ConexoesPage() {
                       <Button
                         size="sm"
                         variant="destructive"
+                        disabled={isUploadingRecordedAudio}
                         onClick={async () => {
                           if (!mediaRecorder || !selectedTemplate) return;
 
@@ -2521,6 +2596,7 @@ export default function ConexoesPage() {
                             type: file.type,
                           });
 
+                          setIsUploadingRecordedAudio(true);
                           try {
                             const res = await fetch(
                               `/api/templates/${selectedTemplate.id}/messages`,
@@ -2531,7 +2607,10 @@ export default function ConexoesPage() {
 
                             if (data.status) {
                               toast.success("🎙️ Áudio gravado com sucesso!");
+                              // Recarrega mensagens até aparecer na lista
                               await loadTemplateMessages(selectedTemplate.id);
+                              // Recarregar lista de templates para atualizar contagem
+                              await loadTemplates();
                             } else {
                               toast.error(
                                 data?.error || "Erro ao salvar o áudio"
@@ -2540,6 +2619,8 @@ export default function ConexoesPage() {
                           } catch (err) {
                             console.error("❌ Erro upload áudio:", err);
                             toast.error("Falha no upload do áudio");
+                          } finally {
+                            setIsUploadingRecordedAudio(false);
                           }
 
                           mediaRecorder.stream
@@ -2549,7 +2630,14 @@ export default function ConexoesPage() {
                           setMediaRecorder(null);
                         }}
                       >
-                        ⏹ Parar Gravação
+                        {isUploadingRecordedAudio ? (
+                          <>
+                            <RefreshCw className="h-4 w-4 animate-spin mr-2" />
+                            Enviando...
+                          </>
+                        ) : (
+                          "⏹ Parar Gravação"
+                        )}
                       </Button>
                     )}
                   </div>
@@ -2563,12 +2651,19 @@ export default function ConexoesPage() {
                     type="file"
                     accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"
                     ref={documentInputRef}
+                    disabled={isUploadingDocument}
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (file)
                         handleFileUpload(file, "document", documentInputRef);
                     }}
                   />
+                  {isUploadingDocument && (
+                    <div className="flex items-center gap-2 mt-2 text-sm text-muted-foreground">
+                      <RefreshCw className="h-4 w-4 animate-spin" />
+                      <span>Enviando documento...</span>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -2660,53 +2755,121 @@ export default function ConexoesPage() {
                         // Modo de visualização
                         <div className="flex items-start justify-between">
                           <div className="flex-1">
-                            <div className="flex items-center gap-2 mb-1">
+                            <div className="flex items-center gap-2 mb-2">
                               <Badge variant="outline" className="text-xs">
                                 #{index + 1}
                               </Badge>
                               <span className="text-xs text-muted-foreground">
                                 {new Date(message.createdAt).toLocaleString()}
                               </span>
+                              {/* Badge indicando tipo de mídia quando não há texto */}
+                              {message.audioUrl && !message.text && (
+                                <Badge variant="secondary" className="text-xs">
+                                  🎙️ Áudio
+                                </Badge>
+                              )}
+                              {message.imageUrl && !message.text && (
+                                <Badge variant="secondary" className="text-xs">
+                                  🖼️ Imagem
+                                </Badge>
+                              )}
+                              {message.videoUrl && !message.text && (
+                                <Badge variant="secondary" className="text-xs">
+                                  🎥 Vídeo
+                                </Badge>
+                              )}
+                              {message.documentUrl && !message.text && (
+                                <Badge variant="secondary" className="text-xs">
+                                  📄 Documento
+                                </Badge>
+                              )}
                             </div>
 
                             {message.text && (
-                              <div className="text-sm">
+                              <div className="text-sm mb-3">
                                 {renderTextWithVariables(message.text)}
                               </div>
                             )}
 
                             <div className="flex flex-col gap-2 mt-2">
                               {message.imageUrl && (
-                                <img
-                                  src={message.imageUrl}
-                                  className="h-20 rounded"
-                                  alt="Imagem da mensagem"
-                                />
+                                <div className="flex flex-col gap-1">
+                                  <Badge
+                                    variant="secondary"
+                                    className="text-xs w-fit"
+                                  >
+                                    🖼️ Imagem
+                                  </Badge>
+                                  <img
+                                    src={message.imageUrl}
+                                    className="h-32 rounded border"
+                                    alt="Imagem da mensagem"
+                                  />
+                                </div>
                               )}
                               {message.videoUrl && (
-                                <video
-                                  src={message.videoUrl}
-                                  controls
-                                  className="h-20"
-                                />
+                                <div className="flex flex-col gap-1">
+                                  <Badge
+                                    variant="secondary"
+                                    className="text-xs w-fit"
+                                  >
+                                    🎥 Vídeo
+                                  </Badge>
+                                  <video
+                                    src={message.videoUrl}
+                                    controls
+                                    className="h-32 rounded border"
+                                  />
+                                </div>
                               )}
                               {message.audioUrl && (
-                                <audio src={message.audioUrl} controls />
+                                <div className="flex flex-col gap-2">
+                                  <Badge
+                                    variant="secondary"
+                                    className="text-xs w-fit"
+                                  >
+                                    🎙️ Áudio
+                                  </Badge>
+                                  <div className="bg-gray-50 rounded-lg p-3 border">
+                                    <audio
+                                      src={message.audioUrl}
+                                      controls
+                                      className="w-full"
+                                    />
+                                  </div>
+                                  <a
+                                    href={message.audioUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-xs text-blue-500 underline hover:text-blue-700 w-fit"
+                                  >
+                                    🔗 Abrir áudio em nova aba
+                                  </a>
+                                </div>
                               )}
                               {message.documentUrl && (
-                                <a
-                                  href={message.documentUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-blue-500 underline"
-                                >
-                                  📄 Abrir Documento
-                                </a>
+                                <div className="flex flex-col gap-1">
+                                  <Badge
+                                    variant="secondary"
+                                    className="text-xs w-fit"
+                                  >
+                                    📄 Documento
+                                  </Badge>
+                                  <a
+                                    href={message.documentUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-sm text-blue-500 underline hover:text-blue-700 w-fit"
+                                  >
+                                    📄 Abrir Documento
+                                  </a>
+                                </div>
                               )}
                             </div>
                           </div>
 
                           <div className="flex gap-1 ml-2">
+                            {/* Botão de editar - só aparece se tiver texto */}
                             {message.text && (
                               <Button
                                 variant="outline"
@@ -2715,12 +2878,14 @@ export default function ConexoesPage() {
                                 title="Editar mensagem"
                                 disabled={
                                   deletingMessageId === message.id ||
-                                  isUpdatingMessage
+                                  isUpdatingMessage ||
+                                  isLoadingMessages
                                 }
                               >
                                 <Pencil className="h-3 w-3" />
                               </Button>
                             )}
+                            {/* Botão de deletar - sempre visível */}
                             <Button
                               variant="outline"
                               size="sm"
@@ -2738,7 +2903,10 @@ export default function ConexoesPage() {
                                 }
                               }}
                               title="Deletar mensagem"
-                              disabled={deletingMessageId === message.id}
+                              disabled={
+                                deletingMessageId === message.id ||
+                                isLoadingMessages
+                              }
                             >
                               {deletingMessageId === message.id ? (
                                 <RefreshCw className="h-3 w-3 animate-spin" />
