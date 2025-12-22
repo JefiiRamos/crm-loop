@@ -3,12 +3,16 @@ import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
   try {
     const { error } = await req.json();
+    const { id } = await params;
 
     await prisma.campaignDispatch.update({
-      where: { id: params.id },
+      where: { id },
       data: {
         status: "failed",
         error: error?.substring(0, 500) ?? "Unknown error",

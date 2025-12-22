@@ -113,38 +113,38 @@ const menuItems: MenuItem[] = [
     permissao: null,
     match: "segment",
   },
-  {
-    title: "Propostas",
-    url: "/dashboard/propostas",
-    icon: TrendingUp,
-    badge: null,
-    permissao: "propostas",
-    match: "segment",
-  },
-  {
-    title: "Propostas Recebidas",
-    url: "/admin/propostas-recebidas",
-    icon: FileText,
-    badge: null,
-    permissao: "admin",
-    match: "segment",
-  },
-  {
-    title: "Propostas Enviadas",
-    url: "/dashboard/propostas/enviadas",
-    icon: FileText,
-    badge: null,
-    permissao: "propostas_enviadas",
-    match: "segment",
-  },
-  {
-    title: "Simulador",
-    url: "/dashboard/simulador",
-    icon: Calculator,
-    badge: null,
-    permissao: "simuladores",
-    match: "segment",
-  },
+  // {
+  //   title: "Propostas",
+  //   url: "/dashboard/propostas",
+  //   icon: TrendingUp,
+  //   badge: null,
+  //   permissao: "propostas",
+  //   match: "segment",
+  // },
+  // {
+  //   title: "Propostas Recebidas",
+  //   url: "/admin/propostas-recebidas",
+  //   icon: FileText,
+  //   badge: null,
+  //   permissao: "admin",
+  //   match: "segment",
+  // },
+  // {
+  //   title: "Propostas Enviadas",
+  //   url: "/dashboard/propostas/enviadas",
+  //   icon: FileText,
+  //   badge: null,
+  //   permissao: "propostas_enviadas",
+  //   match: "segment",
+  // },
+  // {
+  //   title: "Simulador",
+  //   url: "/dashboard/simulador",
+  //   icon: Calculator,
+  //   badge: null,
+  //   permissao: "simuladores",
+  //   match: "segment",
+  // },
   {
     title: "Conexões",
     url: "/dashboard/conexoes",
@@ -161,22 +161,22 @@ const menuItems: MenuItem[] = [
     permissao: null,
     match: "segment",
   },
-  {
-    title: "Gestão de equipe",
-    url: "/dashboard/team",
-    icon: UserCog,
-    badge: null,
-    permissao: null,
-    match: "segment",
-  },
-  {
-    title: "Agenda",
-    url: "/dashboard/agenda",
-    icon: Calendar,
-    badge: null,
-    permissao: null,
-    match: "segment",
-  },
+  // {
+  //   title: "Gestão de equipe",
+  //   url: "/dashboard/team",
+  //   icon: UserCog,
+  //   badge: null,
+  //   permissao: null,
+  //   match: "segment",
+  // },
+  // {
+  //   title: "Agenda",
+  //   url: "/dashboard/agenda",
+  //   icon: Calendar,
+  //   badge: null,
+  //   permissao: null,
+  //   match: "segment",
+  // },
   {
     title: "Planos",
     url: "/dashboard/planos",
@@ -291,7 +291,9 @@ export function AppSidebar() {
                           className="flex items-center gap-2"
                         >
                           <Icon className="h-5 w-5 shrink-0 text-gray-600 group-hover:text-purple-600 group-data-[active=true]:text-white transition-colors" />
-                          <span className="truncate font-medium group-data-[active=true]:font-semibold">{item.title}</span>
+                          <span className="truncate font-medium group-data-[active=true]:font-semibold">
+                            {item.title}
+                          </span>
                           {item.badge && (
                             <span
                               className="ml-auto rounded-full px-2 py-0.5 text-xs font-medium
@@ -329,7 +331,9 @@ export function AppSidebar() {
                     className="flex items-center gap-2 text-gray-600 hover:text-purple-600 hover:bg-purple-50/50 rounded-lg px-3 py-2 transition-all duration-200"
                   >
                     <Icon className="h-4 w-4 shrink-0" />
-                    <span className="truncate text-sm font-medium">{item.title}</span>
+                    <span className="truncate text-sm font-medium">
+                      {item.title}
+                    </span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>

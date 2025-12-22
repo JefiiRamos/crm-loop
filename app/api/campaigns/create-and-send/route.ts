@@ -184,7 +184,9 @@ export async function POST(req: NextRequest) {
           ? (() => {
               try {
                 const luxonDate = DateTime.fromJSDate(new Date(m.scheduledAt));
-                return luxonDate.isValid ? luxonDate.toJSDate() : new Date(m.scheduledAt);
+                return luxonDate.isValid
+                  ? luxonDate.toJSDate()
+                  : new Date(m.scheduledAt);
               } catch {
                 return new Date(m.scheduledAt);
               }
