@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Plus,
   Search,
@@ -37,33 +38,92 @@ import {
   Edit,
   Loader2,
   Trash2,
+  GripVertical,
+  X,
+  AlertTriangle,
 } from "lucide-react";
 import * as XLSX from "xlsx";
 import { useSession } from "next-auth/react";
+import { toast } from "react-toastify";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
-const pipelineColumns = [
-  { id: "novos_leads", title: "Novos Leads", color: "bg-blue-500", count: 2 },
-  {
-    id: "primeiro_contato",
-    title: "Primeiro Contato",
-    color: "bg-purple-500",
-    count: 2,
-  },
-  { id: "agendamento", title: "Agendamento", color: "bg-yellow-500", count: 1 },
-  { id: "reuniao", title: "Reunião", color: "bg-orange-500", count: 1 },
-  { id: "negociacao", title: "Negociação", color: "bg-green-500", count: 1 },
-  { id: "proposta", title: "Proposta", color: "bg-green-500", count: 1 },
-  { id: "lixeira", title: "Lixeira", color: "bg-red-800", count: 1 }, // Substitui Documentação
-  // Remover Aprovação e Assinatura
+// Cores disponíveis para os pipelines
+const availableColors = [
+  { name: "Azul", value: "bg-blue-500" },
+  { name: "Roxo", value: "bg-purple-500" },
+  { name: "Amarelo", value: "bg-yellow-500" },
+  { name: "Laranja", value: "bg-orange-500" },
+  { name: "Verde", value: "bg-green-500" },
+  { name: "Vermelho", value: "bg-red-500" },
+  { name: "Vermelho Escuro", value: "bg-red-800" },
+  { name: "Rosa", value: "bg-pink-500" },
+  { name: "Índigo", value: "bg-indigo-500" },
+  { name: "Ciano", value: "bg-cyan-500" },
 ];
 
 // Função utilitária para formatar moeda brasileira
+// Função para aplicar máscara de telefone brasileiro
+const maskPhone = (value: string) => {
+  // Remove tudo que não é dígito ou +
+  let digits = value.replace(/[^\d+]/g, "");
+  
+  // Se começar com +, mantém o + e processa o resto
+  const hasPlus = digits.startsWith("+");
+  if (hasPlus) {
+    digits = digits.slice(1);
+  }
+  
+  // Se tiver código do país (55), separa
+  let countryCode = "";
+  let phoneNumber = digits;
+  
+  if (digits.length > 11 && digits.startsWith("55")) {
+    countryCode = "55";
+    phoneNumber = digits.slice(2);
+  }
+  
+  // Limita a 11 dígitos (DDD + número)
+  phoneNumber = phoneNumber.slice(0, 11);
+  
+  // Aplica máscara no número
+  let formatted = phoneNumber;
+  if (phoneNumber.length <= 10) {
+    // Telefone fixo: (XX) XXXX-XXXX
+    formatted = phoneNumber
+      .replace(/^(\d{2})(\d)/, "($1) $2")
+      .replace(/(\d{4})(\d)/, "$1-$2");
+  } else {
+    // Celular: (XX) XXXXX-XXXX
+    formatted = phoneNumber
+      .replace(/^(\d{2})(\d)/, "($1) $2")
+      .replace(/(\d{5})(\d)/, "$1-$2");
+  }
+  
+  // Monta o resultado final
+  if (hasPlus && countryCode) {
+    return `+${countryCode} ${formatted}`;
+  } else if (hasPlus) {
+    return `+${formatted}`;
+  }
+  
+  return formatted;
+};
+
 function formatarMoedaBR(valor: string) {
   // Remove tudo que não for número
   let v = valor.replace(/\D/g, "");
@@ -89,11 +149,26 @@ interface LeadStat {
 }
 
 export default function LeadsPage() {
+  // Estado inicial dos pipelines (será carregado do banco)
+  const [pipelineColumns, setPipelineColumns] = useState<any[]>([]);
+  const [loadingPipelines, setLoadingPipelines] = useState(true);
+
+  // Estados para edição de pipelines
+  const [showEditPipelinesModal, setShowEditPipelinesModal] = useState(false);
+  const [editingPipelines, setEditingPipelines] = useState<any[]>([]);
+  const [draggedPipeline, setDraggedPipeline] = useState<any>(null);
+  const [savingPipelines, setSavingPipelines] = useState(false);
+  const [pipelineToDelete, setPipelineToDelete] = useState<{
+    id: string;
+    title: string;
+  } | null>(null);
+
   const [selectedLead, setSelectedLead] = useState<any>(null);
   const [showNewLead, setShowNewLead] = useState(false);
   const [draggedItem, setDraggedItem] = useState<any>(null);
   const [leads, setLeads] = useState<any[]>([]);
   const [dbLeads, setDbLeads] = useState<any[]>([]);
+  const [loadingLeads, setLoadingLeads] = useState(true);
   const [showScheduleMeeting, setShowScheduleMeeting] = useState(false);
   const [meetingForm, setMeetingForm] = useState({
     title: "",
@@ -251,7 +326,7 @@ export default function LeadsPage() {
         }).catch(console.error);
       }
     } else {
-      alert("Número de telefone não disponível");
+      toast.warning("Número de telefone não disponível");
     }
   };
 
@@ -287,7 +362,7 @@ export default function LeadsPage() {
         }).catch(console.error);
       }
     } else {
-      alert("E-mail não disponível");
+      toast.warning("E-mail não disponível");
     }
   };
 
@@ -343,10 +418,10 @@ export default function LeadsPage() {
         setDbLeads((prevLeads) =>
           prevLeads.filter((lead) => lead.id !== leadId)
         );
-        alert("Lead movido para a lixeira com sucesso!");
+        toast.success("Lead movido para a lixeira com sucesso!");
       } else {
         const error = await response.json();
-        alert(error.error || "Erro ao deletar lead");
+        toast.error(error.error || "Erro ao deletar lead");
       }
     } catch (error) {
       console.error("Erro ao deletar lead:", error);
@@ -367,7 +442,7 @@ export default function LeadsPage() {
 
   const handleSaveSchedule = async () => {
     if (!scheduleData.date || !scheduleData.time || !scheduleData.title) {
-      alert("Preencha todos os campos obrigatórios");
+      toast.warning("Preencha todos os campos obrigatórios");
       return;
     }
 
@@ -416,7 +491,7 @@ export default function LeadsPage() {
           });
         }
 
-        alert("Evento criado com sucesso no Google Calendar!");
+        toast.success("Evento criado com sucesso no Google Calendar! 📅");
         setShowScheduleModal(false);
         setScheduleData({
           title: "",
@@ -427,11 +502,11 @@ export default function LeadsPage() {
         });
       } else {
         const error = await response.json();
-        alert(`Erro ao criar evento: ${error.error || "Erro desconhecido"}`);
+        toast.error(`Erro ao criar evento: ${error.error || "Erro desconhecido"}`);
       }
     } catch (error) {
       console.error("Erro ao agendar:", error);
-      alert("Erro ao criar agendamento. Tente novamente.");
+      toast.error("Erro ao criar agendamento. Tente novamente.");
     }
   };
 
@@ -443,7 +518,7 @@ export default function LeadsPage() {
       setGoogleConnected(data.isConnected);
 
       if (!data.isConnected) {
-        alert(
+        toast.warning(
           "Você precisa conectar sua conta Google primeiro. Redirecionando para a página de agenda..."
         );
         window.open("/agenda", "_blank");
@@ -451,7 +526,7 @@ export default function LeadsPage() {
       }
     } catch (error) {
       console.error("Erro ao verificar conexão Google:", error);
-      alert("Erro ao verificar conexão Google");
+      toast.error("Erro ao verificar conexão Google");
     } finally {
       setCheckingGoogle(false);
     }
@@ -562,11 +637,11 @@ export default function LeadsPage() {
         fetchAllMeetings();
       } else {
         const error = await response.json();
-        alert(`Erro ao agendar reunião: ${error.error}`);
+        toast.error(`Erro ao agendar reunião: ${error.error}`);
       }
     } catch (error) {
       console.error("Erro:", error);
-      alert("Erro ao agendar reunião");
+      toast.error("Erro ao agendar reunião");
     } finally {
       setLoading(false);
     }
@@ -687,7 +762,7 @@ export default function LeadsPage() {
           `Proposta criada automaticamente para ${lead.name}:`,
           newProposal
         );
-        alert(`Proposta criada automaticamente para ${lead.name}!`);
+        toast.success(`Proposta criada automaticamente para ${lead.name}! 📄`);
       } else {
         const error = await createResponse.json();
         console.error("Erro ao criar proposta:", error);
@@ -701,7 +776,7 @@ export default function LeadsPage() {
   const handleSaveFollowUp = async () => {
     if (!pendingStatusChange) return;
     if (!followUpData.observation.trim()) {
-      alert("Observação é obrigatória!");
+      toast.warning("Observação é obrigatória!");
       return;
     }
     setShowFollowUpModal(false);
@@ -737,7 +812,7 @@ export default function LeadsPage() {
       });
       setPendingStatusChange(null);
     } catch (error) {
-      alert("Erro ao salvar follow-up ou atualizar lead!");
+      toast.error("Erro ao salvar follow-up ou atualizar lead!");
       console.error(error);
     } finally {
       setLoading(false);
@@ -755,9 +830,11 @@ export default function LeadsPage() {
 
     if (!user?.email || !user?.role) {
       console.log("❌ Dados do usuário incompletos");
+      setLoadingLeads(false);
       return;
     }
 
+    setLoadingLeads(true);
     try {
       const url = `/api/leads?userEmail=${encodeURIComponent(
         user.email
@@ -779,6 +856,8 @@ export default function LeadsPage() {
       }
     } catch (error) {
       console.error("❌ Erro ao carregar leads:", error);
+    } finally {
+      setLoadingLeads(false);
     }
   };
 
@@ -818,11 +897,11 @@ export default function LeadsPage() {
         fetchLeads();
       } else {
         const error = await response.json();
-        alert(error.error || "Erro ao salvar lead");
+        toast.error(error.error || "Erro ao salvar lead");
       }
     } catch (error) {
       console.error("Erro ao salvar lead:", error);
-      alert("Erro ao salvar lead");
+      toast.error("Erro ao salvar lead");
     } finally {
       setSavingLead(false);
     }
@@ -863,14 +942,14 @@ export default function LeadsPage() {
           product: "",
         });
         setShowNewLead(false);
-        alert("Lead criado com sucesso!");
+        toast.success("Lead criado com sucesso! 🎉");
       } else {
         const error = await response.json();
-        alert(error.error || "Erro ao criar lead");
+        toast.error(error.error || "Erro ao criar lead");
       }
     } catch (error) {
       console.error("Erro ao salvar lead:", error);
-      alert("Erro ao salvar lead");
+      toast.error("Erro ao salvar lead");
     } finally {
       setLoading(false);
     }
@@ -885,13 +964,11 @@ export default function LeadsPage() {
         .toLowerCase()
         .substring(file.name.lastIndexOf("."));
       if (!allowedTypes.includes(fileExtension)) {
-        alert(
-          "Tipo de arquivo não permitido. Apenas PDF, DOC e DOCX são aceitos."
-        );
+        toast.error("Tipo de arquivo não permitido. Apenas PDF, DOC e DOCX são aceitos.");
         return;
       }
       if (file.size > 10 * 1024 * 1024) {
-        alert("Arquivo muito grande. Tamanho máximo: 10MB");
+        toast.error("Arquivo muito grande. Tamanho máximo: 10MB");
         return;
       }
       setSelectedFile(file);
@@ -954,10 +1031,10 @@ export default function LeadsPage() {
       setShowUploadModal(false);
       setUploadingLead(null);
       setSelectedFile(null);
-      alert("Proposta criada e arquivo enviado com sucesso!");
+      toast.success("Proposta criada e arquivo enviado com sucesso! 📄");
     } catch (error) {
       console.error("Erro no upload:", error);
-      alert(`Erro ao enviar arquivo: ${error}`);
+      toast.error(`Erro ao enviar arquivo: ${error}`);
     } finally {
       setUploadLoading(false);
     }
@@ -989,9 +1066,7 @@ export default function LeadsPage() {
       ) {
         setContactsFile(file);
       } else {
-        alert(
-          "Tipo de arquivo não permitido. Apenas CSV, XLS e XLSX são aceitos."
-        );
+        toast.error("Tipo de arquivo não permitido. Apenas CSV, XLS e XLSX são aceitos.");
       }
     }
   };
@@ -1019,11 +1094,11 @@ export default function LeadsPage() {
         // Recarregar leads após upload bem-sucedido
         await fetchLeads();
       } else {
-        alert(`Erro: ${result.error}`);
+        toast.error(`Erro: ${result.error}`);
       }
     } catch (error) {
       console.error("Erro no upload:", error);
-      alert("Erro ao fazer upload do arquivo");
+      toast.error("Erro ao fazer upload do arquivo");
     } finally {
       setContactsUploadLoading(false);
     }
@@ -1078,12 +1153,12 @@ export default function LeadsPage() {
       }.xlsx`;
       XLSX.writeFile(wb, fileName);
 
-      alert(
-        `Planilha exportada com sucesso! ${dataToExport.length} leads exportados.`
+      toast.success(
+        `Planilha exportada com sucesso! ${dataToExport.length} leads exportados. 📊`
       );
     } catch (error) {
       console.error("Erro ao exportar:", error);
-      alert("Erro ao exportar planilha. Tente novamente.");
+      toast.error("Erro ao exportar planilha. Tente novamente.");
     }
   };
 
@@ -1105,7 +1180,7 @@ export default function LeadsPage() {
       ) {
         setExcelFile(file);
       } else {
-        alert("Tipo de arquivo não permitido. Apenas XLS e XLSX são aceitos.");
+        toast.error("Tipo de arquivo não permitido. Apenas XLS e XLSX são aceitos.");
       }
     }
   };
@@ -1247,7 +1322,7 @@ export default function LeadsPage() {
           });
         } catch (error) {
           console.error("Erro ao processar arquivo:", error);
-          alert(
+          toast.error(
             "Erro ao processar arquivo Excel. Verifique o formato e tente novamente."
           );
         } finally {
@@ -1258,7 +1333,7 @@ export default function LeadsPage() {
       reader.readAsArrayBuffer(excelFile);
     } catch (error) {
       console.error("Erro ao importar:", error);
-      alert("Erro ao importar arquivo. Tente novamente.");
+      toast.error("Erro ao importar arquivo. Tente novamente.");
       setExcelUploadLoading(false);
     }
   };
@@ -1279,6 +1354,7 @@ export default function LeadsPage() {
   useEffect(() => {
     if (user?.email && user?.role) {
       fetchLeads();
+      fetchPipelines();
     }
   }, [user]);
 
@@ -1330,6 +1406,158 @@ export default function LeadsPage() {
           lead.tags.some((tag: string) => tag.toLowerCase().includes(termo)))
     );
   }
+
+  // Função para carregar pipelines do banco
+  const fetchPipelines = async () => {
+    if (!user?.email) return;
+
+    setLoadingPipelines(true);
+    try {
+      const response = await fetch(
+        `/api/pipelines?userEmail=${encodeURIComponent(user.email)}`
+      );
+      if (response.ok) {
+        const data = await response.json();
+        setPipelineColumns(data);
+      } else {
+        console.error("Erro ao carregar pipelines");
+        // Usar pipelines padrão em caso de erro
+        setPipelineColumns([
+          { id: "novos_leads", title: "Novos Leads", color: "bg-blue-500", count: 0 },
+          { id: "primeiro_contato", title: "Primeiro Contato", color: "bg-purple-500", count: 0 },
+          { id: "agendamento", title: "Agendamento", color: "bg-yellow-500", count: 0 },
+          { id: "reuniao", title: "Reunião", color: "bg-orange-500", count: 0 },
+          { id: "negociacao", title: "Negociação", color: "bg-green-500", count: 0 },
+          { id: "proposta", title: "Proposta", color: "bg-green-500", count: 0 },
+          { id: "lixeira", title: "Lixeira", color: "bg-red-800", count: 0 },
+        ]);
+      }
+    } catch (error) {
+      console.error("Erro ao carregar pipelines:", error);
+    } finally {
+      setLoadingPipelines(false);
+    }
+  };
+
+  // Funções para edição de pipelines
+  const handleOpenEditPipelines = () => {
+    if (pipelineColumns.length === 0) {
+      toast.warning("Aguarde o carregamento dos pipelines");
+      return;
+    }
+    setEditingPipelines([...pipelineColumns]);
+    setShowEditPipelinesModal(true);
+  };
+
+  const handleSavePipelines = async () => {
+    if (!user?.email) {
+      toast.error("Usuário não identificado");
+      return;
+    }
+
+    setSavingPipelines(true);
+    try {
+      const response = await fetch("/api/pipelines", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          pipelines: editingPipelines,
+          userEmail: user.email,
+        }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setPipelineColumns(data.pipelines);
+        setShowEditPipelinesModal(false);
+        toast.success("Pipelines salvos com sucesso!");
+      } else {
+        const error = await response.json();
+        toast.error(error.error || "Erro ao salvar pipelines");
+      }
+    } catch (error) {
+      console.error("Erro ao salvar pipelines:", error);
+      toast.error("Erro ao salvar pipelines");
+    } finally {
+      setSavingPipelines(false);
+    }
+  };
+
+  const handleCancelEditPipelines = () => {
+    setEditingPipelines([...pipelineColumns]);
+    setShowEditPipelinesModal(false);
+  };
+
+  const handleAddPipeline = () => {
+    const newId = `pipeline_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    setEditingPipelines([
+      ...editingPipelines,
+      {
+        id: newId,
+        title: "Novo Pipeline",
+        color: "bg-blue-500",
+        count: 0,
+      },
+    ]);
+  };
+
+  const handleDeletePipeline = (pipelineId: string) => {
+    const pipeline = editingPipelines.find((p) => p.id === pipelineId);
+    if (pipeline) {
+      setPipelineToDelete({ id: pipelineId, title: pipeline.title });
+    }
+  };
+
+  const confirmDeletePipeline = () => {
+    if (pipelineToDelete) {
+      setEditingPipelines(
+        editingPipelines.filter((p) => p.id !== pipelineToDelete.id)
+      );
+      toast.success(`Pipeline "${pipelineToDelete.title}" removido com sucesso!`);
+      setPipelineToDelete(null);
+    }
+  };
+
+  const handleUpdatePipeline = (
+    pipelineId: string,
+    field: string,
+    value: any
+  ) => {
+    setEditingPipelines(
+      editingPipelines.map((p) =>
+        p.id === pipelineId ? { ...p, [field]: value } : p
+      )
+    );
+  };
+
+  const handlePipelineDragStart = (e: React.DragEvent, pipeline: any) => {
+    setDraggedPipeline(pipeline);
+    e.dataTransfer.effectAllowed = "move";
+  };
+
+  const handlePipelineDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+  };
+
+  const handlePipelineDrop = (e: React.DragEvent, targetIndex: number) => {
+    e.preventDefault();
+    if (!draggedPipeline) return;
+
+    const draggedIndex = editingPipelines.findIndex(
+      (p) => p.id === draggedPipeline.id
+    );
+    if (draggedIndex === -1) return;
+
+    const newPipelines = [...editingPipelines];
+    const [removed] = newPipelines.splice(draggedIndex, 1);
+    newPipelines.splice(targetIndex, 0, removed);
+
+    setEditingPipelines(newPipelines);
+    setDraggedPipeline(null);
+  };
 
   // [FUNÇÃO PARA BUSCAR DETALHES COMPLETOS DO LEAD]
   const handleViewFullDetails = async (lead: any) => {
@@ -1483,6 +1711,178 @@ export default function LeadsPage() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Modal de Edição de Pipelines */}
+      <Dialog
+        open={showEditPipelinesModal}
+        onOpenChange={setShowEditPipelinesModal}
+      >
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Editar Pipelines</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="bg-blue-50 p-4 rounded-lg">
+              <p className="text-sm text-blue-800">
+                Arraste os pipelines para reordená-los. Clique em editar para
+                modificar título e cor.
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              {editingPipelines.map((pipeline, index) => (
+                <div
+                  key={pipeline.id}
+                  draggable
+                  onDragStart={(e) => handlePipelineDragStart(e, pipeline)}
+                  onDragOver={handlePipelineDragOver}
+                  onDrop={(e) => handlePipelineDrop(e, index)}
+                  className={`flex items-center gap-3 p-4 border rounded-lg bg-white hover:shadow-md transition-all ${
+                    draggedPipeline?.id === pipeline.id
+                      ? "opacity-50 border-purple-500"
+                      : "border-gray-200"
+                  }`}
+                >
+                  <div className="cursor-move text-gray-400 hover:text-gray-600">
+                    <GripVertical className="h-5 w-5" />
+                  </div>
+
+                  <div
+                    className={`w-6 h-6 rounded-full ${pipeline.color} flex-shrink-0`}
+                  ></div>
+
+                  <div className="flex-1 grid grid-cols-2 gap-3">
+                    <div>
+                      <Label className="text-xs text-gray-600">Título</Label>
+                      <Input
+                        value={pipeline.title}
+                        onChange={(e) =>
+                          handleUpdatePipeline(
+                            pipeline.id,
+                            "title",
+                            e.target.value
+                          )
+                        }
+                        className="mt-1"
+                        placeholder="Nome do pipeline"
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs text-gray-600">Cor</Label>
+                      <Select
+                        value={pipeline.color}
+                        onValueChange={(value) =>
+                          handleUpdatePipeline(pipeline.id, "color", value)
+                        }
+                      >
+                        <SelectTrigger className="mt-1">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {availableColors.map((color) => (
+                            <SelectItem key={color.value} value={color.value}>
+                              <div className="flex items-center gap-2">
+                                <div
+                                  className={`w-4 h-4 rounded-full ${color.value}`}
+                                ></div>
+                                {color.name}
+                              </div>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleDeletePipeline(pipeline.id)}
+                    className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                    disabled={editingPipelines.length <= 1}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+
+            <Button
+              variant="outline"
+              onClick={handleAddPipeline}
+              className="w-full border-dashed"
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              Adicionar Pipeline
+            </Button>
+
+            <div className="flex space-x-2 pt-4 border-t">
+              <Button
+                variant="outline"
+                onClick={handleCancelEditPipelines}
+                className="flex-1"
+                disabled={savingPipelines}
+              >
+                Cancelar
+              </Button>
+              <Button
+                onClick={handleSavePipelines}
+                className="flex-1"
+                disabled={savingPipelines}
+              >
+                {savingPipelines ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Salvando...
+                  </>
+                ) : (
+                  "Salvar Alterações"
+                )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* AlertDialog de Confirmação de Exclusão de Pipeline */}
+      <AlertDialog
+        open={pipelineToDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPipelineToDelete(null);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-100">
+                <AlertTriangle className="h-5 w-5 text-red-600" />
+              </div>
+              <AlertDialogTitle className="text-xl">
+                Remover Pipeline?
+              </AlertDialogTitle>
+            </div>
+            <AlertDialogDescription className="pt-4 text-base">
+              Tem certeza que deseja remover o pipeline{" "}
+              <strong className="text-foreground">
+                "{pipelineToDelete?.title}"
+              </strong>
+              ? Os leads nesta fase serão movidos para{" "}
+              <strong>"Novos Leads"</strong>.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2 sm:gap-0">
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDeletePipeline}
+              className="bg-red-600 hover:bg-red-700 focus:ring-red-600"
+            >
+              Remover
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Modal de Import/Export Excel */}
       <Dialog open={showExcelModal} onOpenChange={setShowExcelModal}>
@@ -1892,6 +2292,16 @@ export default function LeadsPage() {
             Lixeira
           </Button>
 
+          <Button
+            variant="outline"
+            onClick={handleOpenEditPipelines}
+            className="bg-white/80 backdrop-blur-sm border-purple-200/50 hover:border-purple-400 shadow-sm rounded-xl"
+            title="Editar Pipelines"
+          >
+            <Edit className="mr-2 h-4 w-4" />
+            Editar Pipelines
+          </Button>
+
           <Button 
             onClick={() => setShowNewLead(true)}
             className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg hover:shadow-purple-500/50 transition-all duration-300 rounded-xl"
@@ -1934,11 +2344,22 @@ export default function LeadsPage() {
       </div>
 
       {/* Pipeline Kanban */}
-      <div
-        className="flex gap-4 overflow-x-auto pb-6"
-        style={{ minHeight: "calc(100vh - 300px)" }}
-      >
-        {pipelineColumns.map((column) => (
+      {loadingPipelines ? (
+        <div className="flex items-center justify-center py-12">
+          <Loader2 className="h-8 w-8 animate-spin text-purple-600" />
+          <span className="ml-3 text-gray-600">Carregando pipelines...</span>
+        </div>
+      ) : (
+        <div
+          className="flex gap-4 overflow-x-auto pb-6"
+          style={{ minHeight: "calc(100vh - 300px)" }}
+        >
+          {pipelineColumns.length === 0 ? (
+            <div className="flex items-center justify-center w-full py-12">
+              <p className="text-gray-500">Nenhum pipeline configurado</p>
+            </div>
+          ) : (
+            pipelineColumns.map((column) => (
           <div
             key={column.id}
             className="flex-shrink-0 w-72"
@@ -1968,12 +2389,48 @@ export default function LeadsPage() {
                 </div>
               </CardHeader>
               <CardContent className="space-y-3 p-3 max-h-[calc(100vh-300px)] overflow-y-auto">
-                {/* Leads do banco de dados */}
-                {filtrarLeads(dbLeads)
-                  .filter(
-                    (lead) => (lead.status || "novos_leads") === column.id
-                  )
-                  .map((lead) => (
+                {/* Loading Skeleton */}
+                {loadingLeads ? (
+                  <>
+                    {[...Array(3)].map((_, index) => (
+                      <div
+                        key={`skeleton-${column.id}-${index}`}
+                        className="p-3 bg-white border rounded-lg shadow-sm border-l-4 border-l-gray-300"
+                      >
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center space-x-2">
+                            <Skeleton className="h-7 w-7 rounded-full" />
+                            <div>
+                              <Skeleton className="h-4 w-24 mb-1" />
+                              <Skeleton className="h-3 w-20" />
+                            </div>
+                          </div>
+                          <Skeleton className="h-5 w-12 rounded-full" />
+                        </div>
+                        <div className="flex justify-between items-center mb-2">
+                          <Skeleton className="h-5 w-16 rounded-full" />
+                          <Skeleton className="h-4 w-20" />
+                        </div>
+                        <div className="flex items-center justify-between pt-1 border-t border-gray-100">
+                          <Skeleton className="h-3 w-24" />
+                          <div className="flex space-x-1">
+                            <Skeleton className="h-6 w-6 rounded" />
+                            <Skeleton className="h-6 w-6 rounded" />
+                            <Skeleton className="h-6 w-6 rounded" />
+                            <Skeleton className="h-6 w-6 rounded" />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </>
+                ) : (
+                  <>
+                    {/* Leads do banco de dados */}
+                    {filtrarLeads(dbLeads)
+                      .filter(
+                        (lead) => (lead.status || "novos_leads") === column.id
+                      )
+                      .map((lead) => (
                     <div
                       key={`db-${lead.id}`}
                       draggable
@@ -2130,9 +2587,11 @@ export default function LeadsPage() {
                       </div>
                     </div>
                   ))}
+                  </>
+                )}
 
                 {/* Leads estáticos existentes */}
-                {leads
+                {!loadingLeads && leads
                   .filter((lead) => lead.status === column.id)
                   .map((lead) => (
                     <div
@@ -2305,19 +2764,23 @@ export default function LeadsPage() {
                     </div>
                   ))}
 
-                <Button
-                  variant="ghost"
-                  className="w-full border-2 border-dashed border-gray-300 h-10 text-gray-500 hover:border-gray-400 hover:bg-gray-50 rounded-lg text-sm"
-                  onClick={() => setShowNewLead(true)}
-                >
-                  <Plus className="mr-1 h-4 w-4" />
-                  Adicionar
-                </Button>
+                {!loadingLeads && (
+                  <Button
+                    variant="ghost"
+                    className="w-full border-2 border-dashed border-gray-300 h-10 text-gray-500 hover:border-gray-400 hover:bg-gray-50 rounded-lg text-sm"
+                    onClick={() => setShowNewLead(true)}
+                  >
+                    <Plus className="mr-1 h-4 w-4" />
+                    Adicionar
+                  </Button>
+                )}
               </CardContent>
             </Card>
           </div>
-        ))}
-      </div>
+            ))
+          )}
+        </div>
+      )}
 
       {/* Modal de Detalhes do Lead */}
       {selectedLead && (
@@ -2656,48 +3119,57 @@ export default function LeadsPage() {
       )}
 
       {/* Modal Novo Lead */}
-      {showNewLead && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle>Novo Lead</CardTitle>
-                <Button variant="ghost" onClick={() => setShowNewLead(false)}>
-                  ×
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <form onSubmit={handleSaveLead}>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="lead-name">Nome Completo</Label>
-                    <Input
-                      id="lead-name"
-                      placeholder="Ex: João Silva"
-                      value={formData.name}
-                      onChange={(e) =>
-                        setFormData({ ...formData, name: e.target.value })
-                      }
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="lead-ocupation">Profissão</Label>
-                    <Input
-                      id="lead-ocupation"
-                      placeholder="Ex: Advogado"
-                      value={formData.ocupation}
-                      onChange={(e) =>
-                        setFormData({ ...formData, ocupation: e.target.value })
-                      }
-                    />
-                  </div>
+      <Dialog open={showNewLead} onOpenChange={setShowNewLead}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+              Novo Lead
+            </DialogTitle>
+            <p className="text-sm text-muted-foreground mt-1">
+              Preencha os dados do novo lead para começar a acompanhá-lo
+            </p>
+          </DialogHeader>
+          <form onSubmit={handleSaveLead} className="space-y-6">
+            <div className="bg-gradient-to-br from-purple-50/50 to-pink-50/50 p-4 rounded-lg border border-purple-100">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="lead-name" className="text-sm font-semibold text-gray-700">
+                    Nome Completo <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    id="lead-name"
+                    placeholder="Ex: João Silva"
+                    value={formData.name}
+                    onChange={(e) =>
+                      setFormData({ ...formData, name: e.target.value })
+                    }
+                    className="bg-white border-gray-200 focus:border-purple-500 focus:ring-purple-500"
+                    required
+                  />
                 </div>
+                <div className="space-y-2">
+                  <Label htmlFor="lead-ocupation" className="text-sm font-semibold text-gray-700">
+                    Profissão
+                  </Label>
+                  <Input
+                    id="lead-ocupation"
+                    placeholder="Ex: Advogado"
+                    value={formData.ocupation}
+                    onChange={(e) =>
+                      setFormData({ ...formData, ocupation: e.target.value })
+                    }
+                    className="bg-white border-gray-200 focus:border-purple-500 focus:ring-purple-500"
+                  />
+                </div>
+              </div>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="lead-email">E-mail</Label>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                <div className="space-y-2">
+                  <Label htmlFor="lead-email" className="text-sm font-semibold text-gray-700">
+                    E-mail <span className="text-red-500">*</span>
+                  </Label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                     <Input
                       id="lead-email"
                       type="email"
@@ -2706,25 +3178,37 @@ export default function LeadsPage() {
                       onChange={(e) =>
                         setFormData({ ...formData, email: e.target.value })
                       }
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="lead-phone">Telefone</Label>
-                    <Input
-                      id="lead-phone"
-                      placeholder="+55 11 99999-9999"
-                      value={formData.phone}
-                      onChange={(e) =>
-                        setFormData({ ...formData, phone: e.target.value })
-                      }
+                      className="bg-white border-gray-200 focus:border-purple-500 focus:ring-purple-500 pl-10"
                       required
                     />
                   </div>
                 </div>
-
                 <div className="space-y-2">
-                  <Label htmlFor="lead-value">Valor Potencial</Label>
+                  <Label htmlFor="lead-phone" className="text-sm font-semibold text-gray-700">
+                    Telefone <span className="text-red-500">*</span>
+                  </Label>
+                  <div className="relative">
+                    <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <Input
+                      id="lead-phone"
+                      placeholder="+55 11 99999-9999"
+                      value={formData.phone}
+                      onChange={(e) => {
+                        const maskedValue = maskPhone(e.target.value);
+                        setFormData({ ...formData, phone: maskedValue });
+                      }}
+                      className="bg-white border-gray-200 focus:border-purple-500 focus:ring-purple-500 pl-10"
+                      required
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                <div className="space-y-2">
+                  <Label htmlFor="lead-value" className="text-sm font-semibold text-gray-700">
+                    Valor Potencial
+                  </Label>
                   <Input
                     id="lead-value"
                     placeholder="R$ 50.000,00"
@@ -2733,18 +3217,20 @@ export default function LeadsPage() {
                       const formatted = formatarMoedaBR(e.target.value);
                       setFormData({ ...formData, potentialValue: formatted });
                     }}
+                    className="bg-white border-gray-200 focus:border-purple-500 focus:ring-purple-500"
                   />
                 </div>
-
                 <div className="space-y-2">
-                  <Label htmlFor="lead-product">Produto</Label>
+                  <Label htmlFor="lead-product" className="text-sm font-semibold text-gray-700">
+                    Produto
+                  </Label>
                   <Select
                     value={formData.product}
                     onValueChange={(value) =>
                       setFormData({ ...formData, product: value })
                     }
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="bg-white border-gray-200 focus:border-purple-500 focus:ring-purple-500">
                       <SelectValue placeholder="Selecione o produto" />
                     </SelectTrigger>
                     <SelectContent>
@@ -2753,38 +3239,56 @@ export default function LeadsPage() {
                     </SelectContent>
                   </Select>
                 </div>
+              </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="lead-notes">Observações</Label>
-                  <Textarea
-                    id="lead-notes"
-                    placeholder="Informações adicionais sobre o lead..."
-                    rows={3}
-                    value={formData.observations}
-                    onChange={(e) =>
-                      setFormData({ ...formData, observations: e.target.value })
-                    }
-                  />
-                </div>
+              <div className="mt-4 space-y-2">
+                <Label htmlFor="lead-notes" className="text-sm font-semibold text-gray-700">
+                  Observações
+                </Label>
+                <Textarea
+                  id="lead-notes"
+                  placeholder="Informações adicionais sobre o lead..."
+                  rows={4}
+                  value={formData.observations}
+                  onChange={(e) =>
+                    setFormData({ ...formData, observations: e.target.value })
+                  }
+                  className="bg-white border-gray-200 focus:border-purple-500 focus:ring-purple-500 resize-none"
+                />
+              </div>
+            </div>
 
-                <div className="flex space-x-2">
-                  <Button
-                    type="button"
-                    onClick={() => setShowNewLead(false)}
-                    variant="outline"
-                    disabled={loading}
-                  >
-                    Cancelar
-                  </Button>
-                  <Button type="submit" disabled={loading}>
-                    {loading ? "Salvando..." : "Adicionar Lead"}
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+            <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-200">
+              <Button
+                type="button"
+                onClick={() => setShowNewLead(false)}
+                variant="outline"
+                disabled={loading}
+                className="min-w-[120px]"
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                disabled={loading}
+                className="min-w-[120px] bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg hover:shadow-purple-500/50 transition-all duration-300"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Salvando...
+                  </>
+                ) : (
+                  <>
+                    <Plus className="mr-2 h-4 w-4" />
+                    Adicionar Lead
+                  </>
+                )}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
       {showUploadModal && uploadingLead && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <Card className="w-full max-w-md">
