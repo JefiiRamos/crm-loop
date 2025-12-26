@@ -3,6 +3,7 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { HeaderNav } from "@/components/header-nav";
 import { NextAuthProtectedRoute } from "@/components/NextAuthProtectedRoute";
+import FloatingAgnes from "@/components/FloatingAgnes";
 
 export default function DashboardLayout({
   children,
@@ -23,6 +24,7 @@ export default function DashboardLayout({
             </main>
           </div>
         </SidebarProvider>
+        <FloatingAgnes />
       </div>
     </NextAuthProtectedRoute>
   );

@@ -210,10 +210,24 @@ export default function ConexoesPage() {
   const [segments, setSegments] = useState<any[]>([]);
   const [newSegmentName, setNewSegmentName] = useState("");
   const [newSegmentDescription, setNewSegmentDescription] = useState("");
+  const [whatsappTags, setWhatsappTags] = useState<any[]>([]);
+  const [selectedTag, setSelectedTag] = useState("");
+  const [sendByTag, setSendByTag] = useState(false); // false = segmento, true = tag
   const loadSegments = async () => {
     const res = await fetch("/api/segments");
     const data = await res.json();
     if (data.status) setSegments(data.segments);
+  };
+  const loadWhatsappTags = async () => {
+    try {
+      const res = await fetch("/api/whatsapp/tags");
+      const data = await res.json();
+      if (Array.isArray(data)) {
+        setWhatsappTags(data);
+      }
+    } catch (error) {
+      console.error("Erro ao carregar tags:", error);
+    }
   };
   const createSegment = async () => {
     if (!newSegmentName.trim()) return alert("Informe um nome");
@@ -562,9 +576,12 @@ export default function ConexoesPage() {
 
       // Cria sessão no WPPConnect
       try {
-        const response = await fetch(
-          `${WHATSAPP_EXTERNAL_API}/${sessionName}/createsession`,
-          {
+        // Garantir que a URL não tenha barras duplas
+        const baseUrl = WHATSAPP_EXTERNAL_API.replace(/\/$/, ""); // Remove barra final se existir
+        const url = `${baseUrl}/${sessionName}/createsession`;
+        console.log("📡 Criando sessão no WPPConnect:", url);
+        
+        const response = await fetch(url, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             signal: AbortSignal.timeout(30000), // 30 segundos timeout
@@ -640,14 +657,33 @@ export default function ConexoesPage() {
   };
 
   const checkSessionStatus = async () => {
-    console.log("TESTE");
+    // Usar sessionId se disponível, senão usar currentSession
+    const sessionNameToCheck = sessionId || currentSession?.sessionName;
+    
+    if (!sessionNameToCheck) {
+      console.error("❌ Nenhuma sessão selecionada para verificar status");
+      toast.error("Erro", {
+        description: "Nenhuma sessão selecionada. Selecione uma sessão primeiro.",
+        duration: 3000,
+      });
+      return;
+    }
+
+    console.log("🔍 Verificando status da sessão:", sessionNameToCheck);
     try {
-      const url = `${WHATSAPP_EXTERNAL_API}/${sessionId}/status`;
-      console.log("URL chamada:", url);
+      // Garantir que a URL não tenha barras duplas
+      const baseUrl = WHATSAPP_EXTERNAL_API.replace(/\/$/, ""); // Remove barra final se existir
+      const url = `${baseUrl}/${sessionNameToCheck}/status`;
+      console.log("📡 URL chamada:", url);
 
       const response = await fetch(url);
       const text = await response.text(); // pega sempre como texto primeiro
-      console.log("Resposta bruta:", text);
+      console.log("📥 Resposta bruta:", text);
+
+      // Verificar se a resposta é HTML (erro)
+      if (text.trim().startsWith("<!DOCTYPE") || text.trim().startsWith("<html")) {
+        throw new Error(`Resposta não é JSON: ${text.slice(0, 200)}`);
+      }
 
       let data: any;
       try {
@@ -655,16 +691,18 @@ export default function ConexoesPage() {
       } catch (err) {
         throw new Error(`Resposta não é JSON: ${text.slice(0, 200)}`);
       }
+      
       if (data.message === "Sessão não encontrada") {
         setConnectionStatus("DISCONNECTED");
-        await updateSessionStatus(sessionId, "DISCONNECTED");
+        await updateSessionStatus(sessionNameToCheck, "DISCONNECTED");
       }
+      
       if (data.status) {
         setConnectionStatus(data.connectionState);
 
         if (data.connectionState !== "CONNECTED") {
           await updateSessionStatus(
-            sessionId,
+            sessionNameToCheck,
             data.connectionState,
             undefined // 👈 placeholder para qrCode
           );
@@ -672,32 +710,52 @@ export default function ConexoesPage() {
 
         if (data.connectionState === "QR_CODE") {
           // Se o status for QR_CODE, busca o QR code
-          await getQrCode(sessionId);
+          await getQrCode(sessionNameToCheck);
         } else if (data.connectionState === "CONNECTED") {
           console.log(data, data.numberInfo);
           await updateSessionStatus(
-            sessionId,
+            sessionNameToCheck,
             data.connectionState,
             undefined, // 👈 placeholder para qrCode
             data.numberInfo || null // 👈 agora cai no parâmetro certo
           );
         } else if (data.connectionState === "CREATING") {
-          console.log("CREATING", sessionId);
-          setTimeout(() => checkSessionStatusOnCreate(sessionId), 2000);
+          console.log("CREATING", sessionNameToCheck);
+          setTimeout(() => checkSessionStatusOnCreate(sessionNameToCheck), 2000);
         }
       }
     } catch (error) {
-      console.error("Erro ao verificar status da sessão:", error);
+      console.error("❌ Erro ao verificar status da sessão:", error);
       setConnectionStatus("DISCONNECTED");
-      await updateSessionStatus(sessionId, "DISCONNECTED");
+      if (sessionNameToCheck) {
+        await updateSessionStatus(sessionNameToCheck, "DISCONNECTED");
+      }
+      toast.error("Erro ao verificar status", {
+        description: error instanceof Error ? error.message : "Erro desconhecido",
+        duration: 4000,
+      });
     }
   };
   const checkSessionStatusOnCreate = async (sessionName: string) => {
-    console.log("CHECK (onCreate) ->", sessionName);
+    if (!sessionName) {
+      console.error("❌ Nenhum sessionName fornecido");
+      return;
+    }
+
+    console.log("🔍 CHECK (onCreate) ->", sessionName);
     try {
-      const url = `${WHATSAPP_EXTERNAL_API}/${sessionName}/status`;
+      // Garantir que a URL não tenha barras duplas
+      const baseUrl = WHATSAPP_EXTERNAL_API.replace(/\/$/, ""); // Remove barra final se existir
+      const url = `${baseUrl}/${sessionName}/status`;
+      console.log("📡 URL chamada:", url);
+
       const response = await fetch(url);
       const text = await response.text();
+
+      // Verificar se a resposta é HTML (erro)
+      if (text.trim().startsWith("<!DOCTYPE") || text.trim().startsWith("<html")) {
+        throw new Error(`Resposta não é JSON: ${text.slice(0, 200)}`);
+      }
 
       let data: any;
       try {
@@ -741,10 +799,18 @@ export default function ConexoesPage() {
   };
 
   const getQrCode = async (sessionName: string) => {
+    if (!sessionName) {
+      console.error("❌ Nenhum sessionName fornecido para buscar QR code");
+      return;
+    }
+
     try {
-      const response = await fetch(
-        `${WHATSAPP_EXTERNAL_API}/${sessionName}/getqrcode`
-      );
+      // Garantir que a URL não tenha barras duplas
+      const baseUrl = WHATSAPP_EXTERNAL_API.replace(/\/$/, ""); // Remove barra final se existir
+      const url = `${baseUrl}/${sessionName}/getqrcode`;
+      console.log("📡 Buscando QR code:", url);
+
+      const response = await fetch(url);
       const data = await response.json();
 
       if (data.status && data.qrcode) {
@@ -763,25 +829,48 @@ export default function ConexoesPage() {
   };
 
   const checkConnectionStatus = async () => {
+    // Usar sessionId se disponível, senão usar currentSession
+    const sessionNameToCheck = sessionId || currentSession?.sessionName;
+    
+    if (!sessionNameToCheck) {
+      console.error("❌ Nenhuma sessão selecionada para verificar status");
+      return;
+    }
+
     try {
-      const response = await fetch(
-        `${WHATSAPP_EXTERNAL_API}/${sessionId}/status`
-      );
-      const data = await response.json();
+      // Garantir que a URL não tenha barras duplas
+      const baseUrl = WHATSAPP_EXTERNAL_API.replace(/\/$/, ""); // Remove barra final se existir
+      const url = `${baseUrl}/${sessionNameToCheck}/status`;
+      console.log("📡 Verificando status da conexão:", url);
+
+      const response = await fetch(url);
+      const text = await response.text();
+
+      // Verificar se a resposta é HTML (erro)
+      if (text.trim().startsWith("<!DOCTYPE") || text.trim().startsWith("<html")) {
+        throw new Error(`Resposta não é JSON: ${text.slice(0, 200)}`);
+      }
+
+      let data: any;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        throw new Error(`Resposta não é JSON: ${text.slice(0, 200)}`);
+      }
 
       if (data.status) {
         setConnectionStatus(data.connectionState);
 
         // Atualizar status no banco
-        await updateSessionStatus(sessionId, data.connectionState);
+        await updateSessionStatus(sessionNameToCheck, data.connectionState);
 
         if (data.connectionState === "QR_CODE") {
           // Se ainda está em QR_CODE, busca o QR code novamente
-          await getQrCode(sessionId);
+          await getQrCode(sessionNameToCheck);
         } else if (data.connectionState === "CONNECTED") {
           console.log(data, data.numberInfo);
           await updateSessionStatus(
-            sessionId,
+            sessionNameToCheck,
             data.connectionState,
             undefined, // 👈 placeholder para qrCode
             data.numberInfo || null // 👈 agora cai no parâmetro certo
@@ -789,7 +878,11 @@ export default function ConexoesPage() {
         }
       }
     } catch (error) {
-      console.error("Erro ao verificar status:", error);
+      console.error("❌ Erro ao verificar status:", error);
+      toast.error("Erro ao verificar status", {
+        description: error instanceof Error ? error.message : "Erro desconhecido",
+        duration: 4000,
+      });
     }
   };
 
@@ -1109,6 +1202,7 @@ export default function ConexoesPage() {
     loadWhatsAppSessions();
     loadTemplates();
     loadCampaigns();
+    loadWhatsappTags();
   }, []);
 
   // Fechar dropdown de variáveis quando clicar fora
@@ -1718,22 +1812,65 @@ export default function ConexoesPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Segmento de Destino</Label>
-                  <Select
-                    value={selectedSegment}
-                    onValueChange={setSelectedSegment}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione um segmento" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {segments.map((segment) => (
-                        <SelectItem key={segment.id} value={segment.id}>
-                          {segment.name} ({segment.contacts.length} contatos)
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <div className="flex items-center justify-between">
+                    <Label>Destino do Envio</Label>
+                    <div className="flex items-center gap-2">
+                      <Label htmlFor="send-by-segment" className="text-sm font-normal cursor-pointer">
+                        Segmento
+                      </Label>
+                      <Switch
+                        id="send-by-segment"
+                        checked={sendByTag}
+                        onCheckedChange={(checked) => {
+                          setSendByTag(checked);
+                          setSelectedSegment("");
+                          setSelectedTag("");
+                        }}
+                      />
+                      <Label htmlFor="send-by-segment" className="text-sm font-normal cursor-pointer">
+                        Tag
+                      </Label>
+                    </div>
+                  </div>
+                  {!sendByTag ? (
+                    <Select
+                      value={selectedSegment}
+                      onValueChange={setSelectedSegment}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Selecione um segmento" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {segments.map((segment) => (
+                          <SelectItem key={segment.id} value={segment.id}>
+                            {segment.name} ({segment.contacts.length} contatos)
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <Select
+                      value={selectedTag}
+                      onValueChange={setSelectedTag}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Selecione uma tag" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {whatsappTags.map((tag) => (
+                          <SelectItem key={tag.id} value={tag.id}>
+                            <div className="flex items-center gap-2">
+                              <div
+                                className="w-3 h-3 rounded-full"
+                                style={{ backgroundColor: tag.color || "#007bff" }}
+                              />
+                              {tag.name} ({tag._count?.contacts || 0} contatos)
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
                 </div>
 
                 <div className="space-y-2">
@@ -1794,14 +1931,26 @@ export default function ConexoesPage() {
                   className="w-full"
                   disabled={isDisparoLoading}
                   onClick={async () => {
-                    if (
-                      !campaignName ||
-                      !selectedSegment ||
-                      !selectedSessionName
-                    ) {
+                    if (!campaignName || !selectedSessionName) {
                       toast.warning("Campos obrigatórios", {
                         description:
-                          "Digite o nome da campanha, selecione o segmento e a sessão WhatsApp.",
+                          "Digite o nome da campanha e selecione a sessão WhatsApp.",
+                        duration: 4000,
+                      });
+                      return;
+                    }
+
+                    if (!sendByTag && !selectedSegment) {
+                      toast.warning("Campos obrigatórios", {
+                        description: "Selecione um segmento de destino.",
+                        duration: 4000,
+                      });
+                      return;
+                    }
+
+                    if (sendByTag && !selectedTag) {
+                      toast.warning("Campos obrigatórios", {
+                        description: "Selecione uma tag de destino.",
                         duration: 4000,
                       });
                       return;
@@ -1819,12 +1968,29 @@ export default function ConexoesPage() {
                     setIsDisparoLoading(true);
 
                     try {
-                      const res = await fetch(
-                        `/api/campaigns/create-and-send`,
-                        {
-                          method: "POST",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({
+                      const apiUrl = sendByTag
+                        ? `/api/campaigns/create-and-send-by-tag`
+                        : `/api/campaigns/create-and-send`;
+
+                      const body = sendByTag
+                        ? {
+                            campaignName,
+                            tagId: selectedTag,
+                            sessionName: selectedSessionName,
+                            scheduledAt: scheduledAt
+                              ? (() => {
+                                  const scheduleDate =
+                                    createLocalScheduleDateTime(scheduledAt);
+                                  return scheduleDate
+                                    ? toISOString(scheduleDate)
+                                    : null;
+                                })()
+                              : null,
+                            delay: customDelay * 1000,
+                            contactDelay: customContactDelay * 1000,
+                            templateIds: selectedTemplates,
+                          }
+                        : {
                             campaignName,
                             segmentId: selectedSegment,
                             sessionName: selectedSessionName,
@@ -1840,14 +2006,22 @@ export default function ConexoesPage() {
                             delay: customDelay * 1000,
                             contactDelay: customContactDelay * 1000,
                             templateIds: selectedTemplates,
-                          }),
-                        }
-                      );
+                          };
+
+                      const res = await fetch(apiUrl, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(body),
+                      });
 
                       const data = await res.json();
                       if (data.status) {
+                        const description = sendByTag
+                          ? `${data.enqueued} mensagens foram enfileiradas para ${data.contactsCount} contatos com a tag "${data.tagName}".`
+                          : `${data.enqueued} mensagens foram enfileiradas e serão enviadas em breve.`;
+
                         toast.success("Campanha disparada com sucesso! 🚀", {
-                          description: `${data.enqueued} mensagens foram enfileiradas e serão enviadas em breve.`,
+                          description,
                           duration: 5000,
                         });
 
@@ -1855,6 +2029,7 @@ export default function ConexoesPage() {
                         setCampaignName("");
                         setSelectedTemplates([]);
                         setSelectedSegment("");
+                        setSelectedTag("");
                         setScheduledAt("");
                       } else {
                         console.error("SEND", res);

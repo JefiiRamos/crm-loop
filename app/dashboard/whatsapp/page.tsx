@@ -119,6 +119,7 @@ import {
 } from "@/components/ui/dialog";
 import { QuickReply } from "@prisma/client";
 import { useSession } from "next-auth/react";
+import { useToast } from "@/hooks/use-toast";
 
 const WhatsAppChats = () => {
   const [chats, setChats] = useState<Chat[]>([]);
@@ -138,6 +139,7 @@ const WhatsAppChats = () => {
   );
   console.log(selectedChatForTags);
   const { data: session } = useSession();
+  const { toast } = useToast();
   useEffect(() => {
     if (!session?.user?.id) return;
 
@@ -278,6 +280,14 @@ const WhatsAppChats = () => {
   const [showQuickRepliesDropdown, setShowQuickRepliesDropdown] =
     useState(false);
   const [showArchived, setShowArchived] = useState(false);
+  const [showNewChatModal, setShowNewChatModal] = useState(false);
+  const [newChatPhone, setNewChatPhone] = useState("");
+  const [newChatSession, setNewChatSession] = useState("");
+  const [newChatName, setNewChatName] = useState("");
+  const [newChatFirstMessage, setNewChatFirstMessage] = useState("");
+  const [availableSessions, setAvailableSessions] = useState<any[]>([]);
+  const [creatingChat, setCreatingChat] = useState(false);
+  const [phoneError, setPhoneError] = useState<string | null>(null);
   const [showScheduledModal, setShowScheduledModal] = useState(false);
   const [scheduledItems, setScheduledItems] = useState<any[]>([]);
   const [loadingScheduled, setLoadingScheduled] = useState(false);
@@ -345,6 +355,7 @@ const WhatsAppChats = () => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const messageInputRef = useRef<HTMLTextAreaElement>(null);
   const recordingTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const newChatPhoneRef = useRef<HTMLInputElement>(null);
   const [isMounted, setIsMounted] = useState(false);
 
   // Buscar chats do WhatsApp
@@ -362,12 +373,23 @@ const WhatsAppChats = () => {
 
       const response = await fetch(url);
       const data = await response.json();
-      setChats(data);
+      
+      // Garantir que sempre seja um array
+      if (Array.isArray(data)) {
+        setChats(data);
+      } else if (data?.error) {
+/* bee */        setChats([]);
+      } else {
+        console.warn("Resposta inesperada da API de chats:", data);
+        setChats([]);
+      }
+      
       if (isMounted) {
         setLastUpdate(new Date());
       }
     } catch (error: unknown) {
       console.error("Erro ao buscar chats:", error);
+      setChats([]); // Garantir que seja um array vazio em caso de erro
     } finally {
       setLoading(false);
       setBackgroundUpdate(false);
@@ -545,13 +567,18 @@ const WhatsAppChats = () => {
           method: "DELETE",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            contactId: selectedChatForTags.id,
+            contactId: selectedChatForTags.contact?.id,
             tagId,
           }),
         });
 
         if (!response.ok) {
           const error = await response.json();
+          // Se a tag já não está atribuída, apenas continuar (pode ter sido removida por outro processo)
+          if (response.status === 404 && error.error?.includes("não está atribuída")) {
+            console.warn(`Tag ${tagId} já não está atribuída ao contato, continuando...`);
+            continue;
+          }
           throw new Error(error.error || "Erro ao remover tag");
         }
       }
@@ -717,9 +744,12 @@ const WhatsAppChats = () => {
       console.log(result);
 
       if (result.success) {
+        const sessionKey = selectedChat.sessionId 
+          ? `${selectedChat.sessionName}|${selectedChat.sessionId}`
+          : selectedChat.sessionName;
         fetchMessages(
           selectedChat.id,
-          selectedChat.sessionName,
+          sessionKey,
           false,
           showArchived
         );
@@ -783,9 +813,12 @@ const WhatsAppChats = () => {
       console.log("📸 Resultado envio imagem:", result);
 
       if (result.success) {
+        const sessionKey = selectedChat.sessionId 
+          ? `${selectedChat.sessionName}|${selectedChat.sessionId}`
+          : selectedChat.sessionName;
         fetchMessages(
           selectedChat.id,
-          selectedChat.sessionName,
+          sessionKey,
           false,
           showArchived
         );
@@ -830,12 +863,180 @@ const WhatsAppChats = () => {
     return () => window.removeEventListener("resize", checkIsMobile);
   }, []);
 
+  // Buscar sessões disponíveis
+  const fetchSessions = async () => {
+    try {
+      const response = await fetch("/api/whatsapp/sessions");
+      const data = await response.json();
+      if (data?.status && Array.isArray(data.sessions)) {
+        setAvailableSessions(data.sessions);
+        // Se não houver sessão selecionada e houver sessões, selecionar a primeira conectada
+        if (!newChatSession && data.sessions.length > 0) {
+          const connectedSession = data.sessions.find(
+            (s: any) => s.connectionStatus === "CONNECTED"
+          );
+          if (connectedSession) {
+            setNewChatSession(connectedSession.sessionName);
+          } else if (data.sessions[0]) {
+            setNewChatSession(data.sessions[0].sessionName);
+          }
+        }
+      }
+    } catch (error) {
+      console.error("Erro ao buscar sessões:", error);
+    }
+  };
+
+  // Função para validar número de telefone
+  const validatePhone = (phone: string): { valid: boolean; error?: string } => {
+    const cleanPhone = phone.replace(/\D/g, "");
+    
+    if (cleanPhone.length < 10) {
+      return { valid: false, error: "Número muito curto. Mínimo 10 dígitos." };
+    }
+    
+    if (cleanPhone.length > 15) {
+      return { valid: false, error: "Número muito longo. Máximo 15 dígitos." };
+    }
+    
+    return { valid: true };
+  };
+
+  // Função para criar novo chat
+  const createNewChat = async () => {
+    // Validações
+    if (!newChatPhone.trim()) {
+      toast({
+        title: "Número obrigatório",
+        description: "Por favor, informe o número do WhatsApp.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!newChatSession.trim()) {
+      toast({
+        title: "Sessão obrigatória",
+        description: "Por favor, selecione uma sessão.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validar formato do telefone
+    const phoneValidation = validatePhone(newChatPhone);
+    if (!phoneValidation.valid) {
+      toast({
+        title: "Número inválido",
+        description: phoneValidation.error,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setCreatingChat(true);
+    try {
+      const response = await fetch("/api/whatsapp/create-chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          phone: newChatPhone.trim(),
+          sessionName: newChatSession.trim(),
+          name: newChatName.trim() || null,
+          firstMessage: newChatFirstMessage.trim() || null,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (data.status) {
+        // Limpar formulário
+        setNewChatPhone("");
+        setNewChatName("");
+        setNewChatFirstMessage("");
+        setPhoneError(null);
+        setShowNewChatModal(false);
+
+        // Mostrar toast de sucesso
+        const toastDescription = data.lead
+          ? data.contact?.name
+            ? `Conversa iniciada com ${data.contact.name}. Lead criado automaticamente na coluna "Novos Leads"!`
+            : "Nova conversa criada. Lead criado automaticamente na coluna 'Novos Leads'!"
+          : data.contact?.name
+          ? `Conversa iniciada com ${data.contact.name}`
+          : "Nova conversa criada e pronta para uso.";
+
+        toast({
+          title: "✅ Chat criado com sucesso!",
+          description: toastDescription,
+        });
+
+        // Atualizar lista de chats
+        await fetchChats(false, showArchived);
+
+        // Selecionar o chat recém-criado após um pequeno delay
+        if (data.contact) {
+          setTimeout(async () => {
+            // Buscar chats atualizados da API
+            const response = await fetch("/api/whatsapp/chats");
+            const updatedChatsData = await response.json();
+            const updatedChats: Chat[] = Array.isArray(updatedChatsData) ? updatedChatsData : [];
+            
+            // Encontrar o chat criado
+            const contactPhoneClean = data.contact.phone?.replace(/\D/g, "") || "";
+            const newChat = updatedChats.find((chat: Chat) => {
+              const chatPhoneClean = chat.contact?.phone?.replace(/\D/g, "") || "";
+              return (
+                chatPhoneClean === contactPhoneClean && 
+                chat.sessionName === data.contact.sessionName
+              );
+            });
+            
+            if (newChat) {
+              setSelectedChat(newChat);
+              // Atualizar lista local também
+              setChats(updatedChats);
+              // Carregar mensagens do novo chat
+              const sessionKey = newChat.sessionName && newChat.sessionId 
+                ? `${newChat.sessionName}|${newChat.sessionId}` 
+                : undefined;
+              fetchMessages(newChat.id, sessionKey, true, showArchived);
+            }
+          }, 600);
+        }
+      } else {
+        toast({
+          title: "❌ Erro ao criar chat",
+          description: data.error || data.details || "Erro desconhecido. Tente novamente.",
+          variant: "destructive",
+        });
+      }
+    } catch (error: any) {
+      console.error("Erro ao criar chat:", error);
+      toast({
+        title: "❌ Erro de conexão",
+        description: error.message || "Não foi possível conectar ao servidor. Verifique sua internet.",
+        variant: "destructive",
+      });
+    } finally {
+      setCreatingChat(false);
+    }
+  };
+
   // Carregamento inicial
   useEffect(() => {
     setIsMounted(true);
     fetchChats(true, showArchived);
     fetchTags();
+    fetchSessions();
   }, []);
+
+  // Atualizar sessões quando o dropdown de conexões for aberto
+  useEffect(() => {
+    if (showConnectionsDropdown) {
+      fetchSessions();
+    }
+  }, [showConnectionsDropdown]);
 
   // Atualizar chats quando showArchived mudar
   useEffect(() => {
@@ -843,9 +1044,12 @@ const WhatsAppChats = () => {
       fetchChats(false, showArchived);
       // Se há um chat selecionado, atualizar as mensagens também
       if (selectedChat) {
+        const sessionKey = selectedChat.sessionId 
+          ? `${selectedChat.sessionName}|${selectedChat.sessionId}`
+          : selectedChat.sessionName;
         fetchMessages(
           selectedChat.id,
-          selectedChat.sessionName,
+          sessionKey,
           false,
           showArchived
         );
@@ -887,9 +1091,12 @@ const WhatsAppChats = () => {
     if (!isMounted || !selectedChat) return;
 
     console.log("🔄 Chat selecionado, buscando mensagens...", selectedChat.id);
+    const sessionKey = selectedChat.sessionId 
+      ? `${selectedChat.sessionName}|${selectedChat.sessionId}`
+      : selectedChat.sessionName;
     fetchMessages(
       selectedChat.id,
-      selectedChat.sessionName,
+      sessionKey,
       true,
       showArchived
     );
@@ -899,9 +1106,12 @@ const WhatsAppChats = () => {
 
     // Atualização automática das mensagens em background
     const interval = setInterval(() => {
+      const sessionKey = selectedChat.sessionId 
+        ? `${selectedChat.sessionName}|${selectedChat.sessionId}`
+        : selectedChat.sessionName;
       fetchMessages(
         selectedChat.id,
-        selectedChat.sessionName,
+        sessionKey,
         false,
         showArchived
       );
@@ -990,9 +1200,11 @@ const WhatsAppChats = () => {
   };
 
   // Filtrar chats baseado na tag selecionada
-  console.log("🔍 [frontend] Total de chats:", chats.length);
+  // Garantir que chats seja sempre um array
+  const safeChats = Array.isArray(chats) ? chats : [];
+  console.log("🔍 [frontend] Total de chats:", safeChats.length);
   console.log("🔍 [frontend] showArchived:", showArchived);
-  const filteredChats = chats.filter((chat) => {
+  const filteredChats = safeChats.filter((chat) => {
     // Filtro por busca
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
@@ -1044,7 +1256,7 @@ const WhatsAppChats = () => {
     });
 
   // Filtrar por sessão (se selecionada) - sem agrupar
-  const chatsFilteredBySession = sortedChats.filter(
+  const chatsFilteredBySession = (Array.isArray(sortedChats) ? sortedChats : []).filter(
     (chat) => !selectedSession || chat.sessionName === selectedSession
   );
 
@@ -1064,7 +1276,7 @@ const WhatsAppChats = () => {
     return new Blob(byteArrays, { type: mimeType });
   }
   // Obter sessões únicas para o filtro
-  const uniqueSessions = [...new Set(chats.map((chat) => chat.sessionName))];
+  const uniqueSessions = [...new Set(safeChats.map((chat) => chat.sessionName))];
 
   if (!isMounted || loading) {
     return (
@@ -1209,6 +1421,398 @@ const WhatsAppChats = () => {
       >
         <i className="fe fe-list"></i>
       </button>
+
+      {/* Modal: Iniciar novo chat */}
+      <Dialog 
+        open={showNewChatModal} 
+        onOpenChange={(open) => {
+          setShowNewChatModal(open);
+          if (open) {
+            // Focar no campo de número quando o modal abrir
+            setTimeout(() => {
+              newChatPhoneRef.current?.focus();
+            }, 100);
+            // Buscar sessões atualizadas
+            fetchSessions();
+          } else {
+            // Limpar erros ao fechar
+            setPhoneError(null);
+          }
+        }}
+      >
+        <DialogContent
+          className={styles.whatsappModal}
+          style={{
+            maxWidth: 480,
+            borderRadius: 16,
+            padding: 0,
+            overflow: "hidden",
+          }}
+        >
+          <DialogHeader
+            style={{
+              background:
+                "linear-gradient(135deg, var(--primary-blue) 0%, var(--blue-600) 100%)",
+              color: "white",
+              padding: "24px 28px",
+              margin: 0,
+            }}
+          >
+            <DialogTitle
+              style={{
+                fontSize: 18,
+                fontWeight: 700,
+                margin: 0,
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+              }}
+            >
+              <span>💬</span>
+              <span>Iniciar novo chat</span>
+            </DialogTitle>
+          </DialogHeader>
+
+          <div style={{ padding: "28px", background: "transparent" }}>
+            {/* Número (WhatsApp) */}
+            <div style={{ marginBottom: "20px" }}>
+              <label
+                style={{
+                  display: "block",
+                  fontSize: "14px",
+                  fontWeight: "600",
+                  color: "#1f2937",
+                  marginBottom: "8px",
+                }}
+              >
+                Número (WhatsApp)
+              </label>
+              <input
+                ref={newChatPhoneRef}
+                type="text"
+                className="form-control"
+                placeholder="Ex.: 5592987654321 ou (92) 98765-4321"
+                value={newChatPhone}
+                onChange={(e) => {
+                  setNewChatPhone(e.target.value);
+                  // Validação em tempo real
+                  if (e.target.value.trim()) {
+                    const validation = validatePhone(e.target.value);
+                    setPhoneError(validation.valid ? null : validation.error || null);
+                  } else {
+                    setPhoneError(null);
+                  }
+                }}
+                onKeyDown={(e) => {
+                  // Permitir Enter para submeter se tudo estiver válido
+                  if (e.key === "Enter" && !creatingChat && newChatPhone.trim() && newChatSession.trim() && !phoneError) {
+                    e.preventDefault();
+                    createNewChat();
+                  }
+                }}
+                style={{
+                  borderRadius: "10px",
+                  border: phoneError 
+                    ? "2px solid #ef4444" 
+                    : newChatPhone.trim() && !phoneError
+                    ? "2px solid #10b981"
+                    : "2px solid #e5e7eb",
+                  padding: "12px 16px",
+                  fontSize: "14px",
+                  width: "100%",
+                  transition: "all 0.3s ease",
+                }}
+                onFocus={(e) => {
+                  if (!phoneError) {
+                    e.target.style.borderColor = "var(--primary-blue)";
+                    e.target.style.boxShadow =
+                      "0 0 0 3px rgba(37, 99, 235, 0.1)";
+                  }
+                }}
+                onBlur={(e) => {
+                  if (!phoneError) {
+                    e.target.style.borderColor = newChatPhone.trim() ? "#10b981" : "#e5e7eb";
+                    e.target.style.boxShadow = "none";
+                  }
+                }}
+              />
+              {phoneError ? (
+                <small
+                  style={{
+                    display: "block",
+                    fontSize: "12px",
+                    color: "#ef4444",
+                    marginTop: "6px",
+                    fontWeight: "500",
+                  }}
+                >
+                  ⚠️ {phoneError}
+                </small>
+              ) : (
+                <small
+                  style={{
+                    display: "block",
+                    fontSize: "12px",
+                    color: "#6b7280",
+                    marginTop: "6px",
+                  }}
+                >
+                  {newChatPhone.trim() && !phoneError ? (
+                    <span style={{ color: "#10b981" }}>✓ Número válido</span>
+                  ) : (
+                    "Use DDI (ex.: 55 para Brasil) ou apenas o número nacional."
+                  )}
+                </small>
+              )}
+            </div>
+
+            {/* Sessão */}
+            <div style={{ marginBottom: "20px" }}>
+              <label
+                style={{
+                  display: "block",
+                  fontSize: "14px",
+                  fontWeight: "600",
+                  color: "#1f2937",
+                  marginBottom: "8px",
+                }}
+              >
+                Sessão
+              </label>
+              <select
+                className="form-control"
+                value={newChatSession}
+                onChange={(e) => setNewChatSession(e.target.value)}
+                style={{
+                  borderRadius: "10px",
+                  border: newChatSession && availableSessions.find(s => s.sessionName === newChatSession)?.connectionStatus === "CONNECTED"
+                    ? "2px solid #10b981"
+                    : "2px solid #e5e7eb",
+                  padding: "12px 16px",
+                  fontSize: "14px",
+                  width: "100%",
+                  background: "white",
+                  cursor: "pointer",
+                  transition: "all 0.3s ease",
+                }}
+                onFocus={(e) => {
+                  e.target.style.borderColor = "var(--primary-blue)";
+                  e.target.style.boxShadow =
+                    "0 0 0 3px rgba(37, 99, 235, 0.1)";
+                }}
+                onBlur={(e) => {
+                  const selectedSession = availableSessions.find(s => s.sessionName === newChatSession);
+                  e.target.style.borderColor = selectedSession?.connectionStatus === "CONNECTED"
+                    ? "#10b981"
+                    : "#e5e7eb";
+                  e.target.style.boxShadow = "none";
+                }}
+              >
+                <option value="">Selecione uma sessão</option>
+                {availableSessions
+                  .sort((a, b) => {
+                    // Sessões conectadas primeiro
+                    if (a.connectionStatus === "CONNECTED" && b.connectionStatus !== "CONNECTED") return -1;
+                    if (a.connectionStatus !== "CONNECTED" && b.connectionStatus === "CONNECTED") return 1;
+                    return 0;
+                  })
+                  .map((session) => (
+                    <option key={session.id} value={session.sessionName}>
+                      {session.connectionStatus === "CONNECTED" ? "🟢 " : "🔴 "}
+                      {session.sessionName}
+                      {session.connectionStatus === "CONNECTED"
+                        ? " (Conectada)"
+                        : ` (${session.connectionStatus || "Desconectada"})`}
+                    </option>
+                  ))}
+              </select>
+              {newChatSession && (
+                <small
+                  style={{
+                    display: "block",
+                    fontSize: "12px",
+                    color: availableSessions.find(s => s.sessionName === newChatSession)?.connectionStatus === "CONNECTED"
+                      ? "#10b981"
+                      : "#f59e0b",
+                    marginTop: "6px",
+                    fontWeight: "500",
+                  }}
+                >
+                  {availableSessions.find(s => s.sessionName === newChatSession)?.connectionStatus === "CONNECTED" ? (
+                    "✓ Sessão conectada e pronta para uso"
+                  ) : (
+                    "⚠️ Esta sessão não está conectada. Conecte antes de iniciar o chat."
+                  )}
+                </small>
+              )}
+            </div>
+
+            {/* Nome (opcional) */}
+            <div style={{ marginBottom: "20px" }}>
+              <label
+                style={{
+                  display: "block",
+                  fontSize: "14px",
+                  fontWeight: "600",
+                  color: "#1f2937",
+                  marginBottom: "8px",
+                }}
+              >
+                Nome (opcional)
+              </label>
+              <input
+                type="text"
+                className="form-control"
+                placeholder="Ex.: João da Silva"
+                value={newChatName}
+                onChange={(e) => setNewChatName(e.target.value)}
+                style={{
+                  borderRadius: "10px",
+                  border: "2px solid #e5e7eb",
+                  padding: "12px 16px",
+                  fontSize: "14px",
+                  width: "100%",
+                  transition: "all 0.3s ease",
+                }}
+                onFocus={(e) => {
+                  e.target.style.borderColor = "var(--primary-blue)";
+                  e.target.style.boxShadow =
+                    "0 0 0 3px rgba(37, 99, 235, 0.1)";
+                }}
+                onBlur={(e) => {
+                  e.target.style.borderColor = "#e5e7eb";
+                  e.target.style.boxShadow = "none";
+                }}
+              />
+            </div>
+
+            {/* 1ª mensagem (opcional) */}
+            <div style={{ marginBottom: "24px" }}>
+              <label
+                style={{
+                  display: "block",
+                  fontSize: "14px",
+                  fontWeight: "600",
+                  color: "#1f2937",
+                  marginBottom: "8px",
+                }}
+              >
+                1ª mensagem (opcional)
+              </label>
+              <div style={{ position: "relative" }}>
+                <textarea
+                  className="form-control"
+                  rows={4}
+                  placeholder="Escreva a primeira mensagem..."
+                  value={newChatFirstMessage}
+                  onChange={(e) => setNewChatFirstMessage(e.target.value)}
+                  style={{
+                    borderRadius: "10px",
+                    border: "2px solid #e5e7eb",
+                    padding: "12px 16px",
+                    fontSize: "14px",
+                    width: "100%",
+                    resize: "vertical",
+                    minHeight: "100px",
+                    transition: "all 0.3s ease",
+                    paddingBottom: newChatFirstMessage.trim() ? "32px" : "12px",
+                  }}
+                  onFocus={(e) => {
+                    e.target.style.borderColor = "var(--primary-blue)";
+                    e.target.style.boxShadow =
+                      "0 0 0 3px rgba(37, 99, 235, 0.1)";
+                  }}
+                  onBlur={(e) => {
+                    e.target.style.borderColor = "#e5e7eb";
+                    e.target.style.boxShadow = "none";
+                  }}
+                />
+                {newChatFirstMessage.trim() && (
+                  <div
+                    style={{
+                      position: "absolute",
+                      bottom: "8px",
+                      right: "12px",
+                      fontSize: "11px",
+                      color: "#6b7280",
+                      background: "rgba(255, 255, 255, 0.9)",
+                      padding: "2px 6px",
+                      borderRadius: "4px",
+                      fontWeight: "500",
+                    }}
+                  >
+                    {newChatFirstMessage.length} caracteres
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Botão Iniciar */}
+            <button
+              className="btn w-100"
+              onClick={createNewChat}
+              disabled={creatingChat || !newChatPhone.trim() || !newChatSession.trim() || !!phoneError}
+              style={{
+                background:
+                  creatingChat || !newChatPhone.trim() || !newChatSession.trim()
+                    ? "linear-gradient(135deg, #9ca3af 0%, #6b7280 100%)"
+                    : "linear-gradient(135deg, #14b8a6 0%, #06b6d4 100%)",
+                border: "none",
+                borderRadius: "12px",
+                padding: "12px 24px",
+                color: "white",
+                fontSize: "15px",
+                fontWeight: "600",
+                cursor:
+                  creatingChat || !newChatPhone.trim() || !newChatSession.trim()
+                    ? "not-allowed"
+                    : "pointer",
+                transition: "all 0.3s ease",
+                boxShadow:
+                  creatingChat || !newChatPhone.trim() || !newChatSession.trim()
+                    ? "none"
+                    : "0 4px 12px rgba(20, 184, 166, 0.3)",
+              }}
+              onMouseEnter={(e) => {
+                if (
+                  !creatingChat &&
+                  newChatPhone.trim() &&
+                  newChatSession.trim()
+                ) {
+                  e.currentTarget.style.transform = "translateY(-2px)";
+                  e.currentTarget.style.boxShadow =
+                    "0 6px 16px rgba(20, 184, 166, 0.4)";
+                }
+              }}
+              onMouseLeave={(e) => {
+                if (
+                  !creatingChat &&
+                  newChatPhone.trim() &&
+                  newChatSession.trim()
+                ) {
+                  e.currentTarget.style.transform = "translateY(0)";
+                  e.currentTarget.style.boxShadow =
+                    "0 4px 12px rgba(20, 184, 166, 0.3)";
+                }
+              }}
+            >
+              {creatingChat ? (
+                <>
+                  <span
+                    className="spinner-border spinner-border-sm me-2"
+                    role="status"
+                    aria-hidden="true"
+                    style={{ width: "14px", height: "14px" }}
+                  ></span>
+                  Criando...
+                </>
+              ) : (
+                "Iniciar"
+              )}
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={showQrReconnectModal}
@@ -2687,6 +3291,53 @@ const WhatsAppChats = () => {
                   </div>
                 </div>
 
+                {/* Botão Iniciar novo chat */}
+                <div
+                  style={{
+                    padding: "16px 20px",
+                    background: "linear-gradient(to bottom, rgba(139, 92, 246, 0.05), transparent)",
+                    borderBottom: "1px solid rgba(139, 92, 246, 0.1)",
+                  }}
+                >
+                  <button
+                    onClick={() => {
+                      fetchSessions();
+                      setShowNewChatModal(true);
+                    }}
+                    style={{
+                      width: "100%",
+                      background:
+                        "linear-gradient(135deg, #14b8a6 0%, #06b6d4 100%)",
+                      border: "none",
+                      borderRadius: "12px",
+                      padding: "12px 16px",
+                      color: "white",
+                      fontSize: "14px",
+                      fontWeight: "600",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: "8px",
+                      boxShadow: "0 4px 12px rgba(20, 184, 166, 0.3)",
+                      transition: "all 0.3s ease",
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.transform = "translateY(-2px)";
+                      e.currentTarget.style.boxShadow =
+                        "0 6px 16px rgba(20, 184, 166, 0.4)";
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.transform = "translateY(0)";
+                      e.currentTarget.style.boxShadow =
+                        "0 4px 12px rgba(20, 184, 166, 0.3)";
+                    }}
+                  >
+                    <span style={{ fontSize: "18px" }}>💬</span>
+                    <span>Iniciar novo chat</span>
+                  </button>
+                </div>
+
                 {/* Dropdowns Colapsáveis */}
                 <div
                   style={{
@@ -2773,11 +3424,20 @@ const WhatsAppChats = () => {
                           }}
                         >
                           <option value="">Todas as sessões</option>
-                          {[...new Set(chats.map((chat) => chat.sessionName))]
-                            .filter(Boolean)
+                          {availableSessions
+                            .sort((a, b) => {
+                              // Sessões conectadas primeiro
+                              if (a.connectionStatus === "CONNECTED" && b.connectionStatus !== "CONNECTED") return -1;
+                              if (a.connectionStatus !== "CONNECTED" && b.connectionStatus === "CONNECTED") return 1;
+                              return 0;
+                            })
                             .map((session) => (
-                              <option key={session} value={session}>
-                                {session}
+                              <option key={session.id} value={session.sessionName}>
+                                {session.connectionStatus === "CONNECTED" ? "🟢 " : "🔴 "}
+                                {session.sessionName}
+                                {session.connectionStatus === "CONNECTED"
+                                  ? " (Conectada)"
+                                  : ` (${session.connectionStatus || "Desconectada"})`}
                               </option>
                             ))}
                         </select>
@@ -2961,7 +3621,7 @@ const WhatsAppChats = () => {
                           >
                             <option value="">Todas as tags</option>
                             {(() => {
-                              const noTagsCount = chats.filter(
+                              const noTagsCount = safeChats.filter(
                                 (chat) => !chat.tags || chat.tags.length === 0
                               ).length;
                               return (
@@ -2971,7 +3631,7 @@ const WhatsAppChats = () => {
                               );
                             })()}
                             {availableTags.map((tag) => {
-                              const tagCount = chats.filter((chat) =>
+                              const tagCount = safeChats.filter((chat) =>
                                 chat.tags?.some((t) => t.id === tag.id)
                               ).length;
                               return (
@@ -3030,7 +3690,42 @@ const WhatsAppChats = () => {
                     overflowX: "hidden",
                   }}
                 >
-                  {chatsFilteredBySession.map((chat) => (
+                  {loading && (
+                    <div
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        padding: "40px 20px",
+                        gap: "16px",
+                      }}
+                    >
+                      <div
+                        className="spinner-border"
+                        style={{
+                          width: "3rem",
+                          height: "3rem",
+                          color: "#8B5CF6",
+                          borderWidth: "4px",
+                        }}
+                        role="status"
+                      >
+                        <span className="visually-hidden">Carregando...</span>
+                      </div>
+                      <p
+                        style={{
+                          color: "#8B5CF6",
+                          fontSize: "14px",
+                          fontWeight: "600",
+                          margin: 0,
+                        }}
+                      >
+                        Carregando conversas...
+                      </p>
+                    </div>
+                  )}
+                  {!loading && chatsFilteredBySession.map((chat) => (
                     <div
                       key={chat.id}
                       className={`list-group-item list-group-item-action border-0 ${
@@ -3255,7 +3950,7 @@ const WhatsAppChats = () => {
                   ))}
                 </div>
 
-                {chats.length === 0 && (
+                {!loading && safeChats.length === 0 && (
                   <div
                     className={styles.emptyState}
                     style={{ height: "300px" }}
@@ -3267,7 +3962,7 @@ const WhatsAppChats = () => {
                   </div>
                 )}
 
-                {chats.length > 0 && chatsFilteredBySession.length === 0 && (
+                {!loading && safeChats.length > 0 && chatsFilteredBySession.length === 0 && (
                   <div
                     className={styles.emptyState}
                     style={{ height: "300px" }}
@@ -4008,10 +4703,14 @@ const WhatsAppChats = () => {
                                     );
 
                                     if (result.success) {
+                                      const sessionKey = selectedChat.sessionId 
+                                        ? `${selectedChat.sessionName}|${selectedChat.sessionId}`
+                                        : selectedChat.sessionName;
                                       fetchMessages(
                                         selectedChat.id,
-                                        selectedChat.sessionName,
-                                        false
+                                        sessionKey,
+                                        false,
+                                        showArchived
                                       );
                                       fetchChats(false, showArchived);
                                       setShowSuccessMessage(true);
@@ -4062,10 +4761,14 @@ const WhatsAppChats = () => {
                                     );
 
                                     if (result.success) {
+                                      const sessionKey = selectedChat.sessionId 
+                                        ? `${selectedChat.sessionName}|${selectedChat.sessionId}`
+                                        : selectedChat.sessionName;
                                       fetchMessages(
                                         selectedChat.id,
-                                        selectedChat.sessionName,
-                                        false
+                                        sessionKey,
+                                        false,
+                                        showArchived
                                       );
                                       fetchChats(false, showArchived);
                                       setShowSuccessMessage(true);
@@ -4204,10 +4907,14 @@ const WhatsAppChats = () => {
                                       );
 
                                       if (result.success) {
+                                        const sessionKey = selectedChat.sessionId 
+                                          ? `${selectedChat.sessionName}|${selectedChat.sessionId}`
+                                          : selectedChat.sessionName;
                                         fetchMessages(
                                           selectedChat.id,
-                                          selectedChat.sessionName,
-                                          false
+                                          sessionKey,
+                                          false,
+                                          showArchived
                                         );
                                         fetchChats(false, showArchived);
                                         setShowSuccessMessage(true);
@@ -4258,10 +4965,14 @@ const WhatsAppChats = () => {
                                       );
 
                                       if (result.success) {
+                                        const sessionKey = selectedChat.sessionId 
+                                          ? `${selectedChat.sessionName}|${selectedChat.sessionId}`
+                                          : selectedChat.sessionName;
                                         fetchMessages(
                                           selectedChat.id,
-                                          selectedChat.sessionName,
-                                          false
+                                          sessionKey,
+                                          false,
+                                          showArchived
                                         );
                                         fetchChats(false, showArchived);
                                         setShowSuccessMessage(true);
@@ -4545,99 +5256,178 @@ const WhatsAppChats = () => {
               </span>
             </div>
           )}
-          <div className="modal-body" style={{ padding: "24px 0 0 0" }}>
+          <div className="modal-body" style={{ padding: "24px" }}>
             {/* Tags Atuais */}
-            <div className="mb-4">
-              <h6
-                style={{
-                  fontWeight: 700,
-                  color: "#25D366",
-                  fontSize: 15,
-                  marginBottom: 8,
-                }}
-              >
-                Tags Atuais
-              </h6>
+            <div className="mb-5">
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+                <h6
+                  style={{
+                    fontWeight: 700,
+                    color: "#25D366",
+                    fontSize: 16,
+                    margin: 0,
+                  }}
+                >
+                  Tags Atuais
+                </h6>
+                {localChatTags && localChatTags.length > 0 && (
+                  <span
+                    style={{
+                      background: "#25D366",
+                      color: "white",
+                      borderRadius: "12px",
+                      padding: "2px 8px",
+                      fontSize: 11,
+                      fontWeight: 600,
+                    }}
+                  >
+                    {localChatTags.length}
+                  </span>
+                )}
+              </div>
               {localChatTags && localChatTags.length > 0 ? (
-                <div className="d-flex flex-wrap gap-2">
+                <div className="d-flex flex-wrap gap-2" style={{ minHeight: 40 }}>
                   {localChatTags.map((tag) => (
-                    <span
+                    <div
                       key={tag.id}
-                      className="badge d-flex align-items-center gap-1"
                       style={{
-                        background: tag.color + "22",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 6,
+                        background: tag.color + "15",
                         color: tag.color,
                         fontSize: "13px",
-                        borderRadius: "16px",
-                        padding: "6px 14px",
+                        borderRadius: "20px",
+                        padding: "8px 12px 8px 14px",
                         fontWeight: 600,
-                        border: `1.5px solid ${tag.color}`,
-                        boxShadow: "0 1px 4px #0001",
-                        cursor: "pointer",
+                        border: `2px solid ${tag.color}40`,
+                        boxShadow: "0 2px 6px rgba(0,0,0,0.08)",
                         minWidth: "60px",
-                        transition: "background 0.15s, color 0.15s",
+                        transition: "all 0.2s ease",
                         opacity: showTagSuccessMessage ? 0.6 : 1,
+                        position: "relative",
                       }}
-                      title="Clique para remover esta tag"
-                      onClick={() =>
-                        !showTagSuccessMessage && removeTagLocally(tag.id)
-                      }
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && !showTagSuccessMessage)
-                          removeTagLocally(tag.id);
-                      }}
-                      tabIndex={0}
                     >
                       <i
-                        className="fe fe-tag me-1"
-                        style={{ fontSize: 13 }}
+                        className="fe fe-tag"
+                        style={{ fontSize: 12 }}
                       ></i>
-                      {tag.name}
+                      <span style={{ lineHeight: 1.2 }}>{tag.name}</span>
                       <button
-                        className="btn-close btn-close-white ms-1"
-                        style={{
-                          fontSize: "8px",
-                          filter: "invert(1)",
-                          opacity: 0.7,
-                          marginLeft: 6,
-                        }}
                         onClick={(e) => {
                           e.stopPropagation();
-                          removeTagLocally(tag.id);
+                          if (!showTagSuccessMessage) {
+                            removeTagLocally(tag.id);
+                          }
                         }}
-                        title="Remover tag"
                         disabled={showTagSuccessMessage}
-                      ></button>
-                    </span>
+                        title="Remover tag"
+                        style={{
+                          background: tag.color,
+                          color: "white",
+                          border: "none",
+                          borderRadius: "50%",
+                          width: 18,
+                          height: 18,
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          cursor: showTagSuccessMessage ? "not-allowed" : "pointer",
+                          padding: 0,
+                          marginLeft: 4,
+                          fontSize: 10,
+                          fontWeight: 700,
+                          lineHeight: 1,
+                          transition: "all 0.2s ease",
+                          opacity: showTagSuccessMessage ? 0.5 : 1,
+                          boxShadow: "0 1px 3px rgba(0,0,0,0.2)",
+                        }}
+                        onMouseEnter={(e) => {
+                          if (!showTagSuccessMessage) {
+                            e.currentTarget.style.transform = "scale(1.15)";
+                            e.currentTarget.style.background = "#dc3545";
+                          }
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.transform = "scale(1)";
+                          e.currentTarget.style.background = tag.color;
+                        }}
+                      >
+                        ×
+                      </button>
+                    </div>
                   ))}
                 </div>
               ) : (
-                <p className="text-muted" style={{ fontSize: 13 }}>
-                  Nenhuma tag atribuída
-                </p>
+                <div
+                  style={{
+                    padding: "20px",
+                    textAlign: "center",
+                    background: "#f8f9fa",
+                    borderRadius: 12,
+                    border: "2px dashed #e9edef",
+                  }}
+                >
+                  <i
+                    className="fe fe-tag"
+                    style={{
+                      fontSize: 24,
+                      color: "#adb5bd",
+                      marginBottom: 8,
+                      display: "block",
+                    }}
+                  ></i>
+                  <p
+                    className="text-muted"
+                    style={{ fontSize: 13, margin: 0, fontWeight: 500 }}
+                  >
+                    Nenhuma tag atribuída
+                  </p>
+                </div>
               )}
             </div>
-            <hr
+            <div
               style={{
                 border: "none",
-                borderTop: "1px solid #e9edef",
-                margin: "18px 0",
+                borderTop: "2px solid #e9edef",
+                margin: "24px 0",
               }}
             />
             {/* Atribuir Tags Existentes */}
-            <div className="mb-4">
-              <h6
-                style={{
-                  fontWeight: 700,
-                  color: "#25D366",
-                  fontSize: 15,
-                  marginBottom: 8,
-                }}
-              >
-                Atribuir Tags Existentes
-              </h6>
+            <div className="mb-5">
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+                <h6
+                  style={{
+                    fontWeight: 700,
+                    color: "#25D366",
+                    fontSize: 16,
+                    margin: 0,
+                  }}
+                >
+                  Atribuir Tags Existentes
+                </h6>
+                {availableTags.filter(
+                  (tag) => !localChatTags.some((ct) => ct.id === tag.id)
+                ).length > 0 && (
+                  <span
+                    style={{
+                      background: "#f0f0f0",
+                      color: "#666",
+                      borderRadius: "12px",
+                      padding: "2px 8px",
+                      fontSize: 11,
+                      fontWeight: 600,
+                    }}
+                  >
+                    {availableTags.filter(
+                      (tag) => !localChatTags.some((ct) => ct.id === tag.id)
+                    ).length}{" "}
+                    disponíveis
+                  </span>
+                )}
+              </div>
               {availableTags.length > 0 ? (
-                <div className="d-flex flex-wrap gap-2">
+                <div className="d-flex flex-wrap gap-2" style={{ minHeight: 40 }}>
                   {availableTags
                     .filter(
                       (tag) => !localChatTags.some((ct) => ct.id === tag.id)
@@ -4648,21 +5438,20 @@ const WhatsAppChats = () => {
                         style={{
                           display: "inline-flex",
                           alignItems: "center",
-                          border: `1.5px solid ${tag.color}`,
+                          gap: 6,
+                          border: `2px solid ${tag.color}60`,
                           color: tag.color,
                           background: "white",
-                          borderRadius: 16,
-                          padding: "6px 14px",
+                          borderRadius: 20,
+                          padding: "8px 14px",
                           fontWeight: 600,
-                          fontSize: 12,
-                          boxShadow: "0 1px 4px #0001",
+                          fontSize: 13,
+                          boxShadow: "0 2px 6px rgba(0,0,0,0.08)",
                           cursor: showTagSuccessMessage
                             ? "not-allowed"
                             : "pointer",
                           opacity: showTagSuccessMessage ? 0.6 : 1,
-                          marginRight: 6,
-                          marginBottom: 6,
-                          transition: "background 0.15s, color 0.15s",
+                          transition: "all 0.2s ease",
                         }}
                         title="Clique para adicionar esta tag"
                         onClick={() =>
@@ -4672,60 +5461,114 @@ const WhatsAppChats = () => {
                           if (e.key === "Enter" && !showTagSuccessMessage)
                             assignTagLocally(tag.id);
                         }}
+                        onMouseEnter={(e) => {
+                          if (!showTagSuccessMessage) {
+                            e.currentTarget.style.background = tag.color + "15";
+                            e.currentTarget.style.borderColor = tag.color;
+                            e.currentTarget.style.transform = "translateY(-2px)";
+                            e.currentTarget.style.boxShadow = "0 4px 12px rgba(0,0,0,0.12)";
+                          }
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.background = "white";
+                          e.currentTarget.style.borderColor = tag.color + "60";
+                          e.currentTarget.style.transform = "translateY(0)";
+                          e.currentTarget.style.boxShadow = "0 2px 6px rgba(0,0,0,0.08)";
+                        }}
                         tabIndex={0}
                       >
                         <i
-                          className="fe fe-tag me-1"
-                          style={{ fontSize: 13 }}
+                          className="fe fe-tag"
+                          style={{ fontSize: 12 }}
                         ></i>
-                        {tag.name}{" "}
+                        <span>{tag.name}</span>
                         <span
                           style={{
-                            fontWeight: 400,
+                            fontWeight: 500,
                             fontSize: 11,
                             color: "#888",
-                            marginLeft: 2,
+                            marginLeft: 4,
+                            background: "#f0f0f0",
+                            padding: "2px 6px",
+                            borderRadius: 10,
                           }}
                         >
-                          ({tag._count?.contacts || 0})
+                          {tag._count?.contacts || 0}
                         </span>
                       </span>
                     ))}
                 </div>
               ) : (
-                <p className="text-muted" style={{ fontSize: 13 }}>
-                  Nenhuma tag disponível
-                </p>
+                <div
+                  style={{
+                    padding: "20px",
+                    textAlign: "center",
+                    background: "#f8f9fa",
+                    borderRadius: 12,
+                    border: "2px dashed #e9edef",
+                  }}
+                >
+                  <i
+                    className="fe fe-inbox"
+                    style={{
+                      fontSize: 24,
+                      color: "#adb5bd",
+                      marginBottom: 8,
+                      display: "block",
+                    }}
+                  ></i>
+                  <p
+                    className="text-muted"
+                    style={{ fontSize: 13, margin: 0, fontWeight: 500 }}
+                  >
+                    Nenhuma tag disponível
+                  </p>
+                </div>
               )}
             </div>
-            <hr
+            <div
               style={{
                 border: "none",
-                borderTop: "1px solid #e9edef",
-                margin: "18px 0",
+                borderTop: "2px solid #e9edef",
+                margin: "24px 0",
               }}
             />
             {/* Criar Nova Tag */}
-            <div className="pt-2" style={{ display: "flex", gap: 10 }}>
+            <div className="mb-4">
               <h6
                 style={{
                   fontWeight: 700,
                   color: "#25D366",
-                  fontSize: 15,
-                  marginBottom: 8,
+                  fontSize: 16,
+                  marginBottom: 16,
                 }}
               >
                 Criar Nova Tag
               </h6>
               <div
-                className="row g-2 align-items-end"
-                style={{ display: "flex", gap: 10 }}
+                style={{
+                  display: "flex",
+                  gap: 12,
+                  alignItems: "flex-end",
+                  flexWrap: "wrap",
+                }}
               >
-                <div className="col-md-6">
+                <div style={{ flex: "1 1 200px", minWidth: 200 }}>
+                  <label
+                    style={{
+                      fontSize: 12,
+                      fontWeight: 600,
+                      color: "#666",
+                      marginBottom: 6,
+                      display: "block",
+                    }}
+                  >
+                    Nome da tag
+                  </label>
                   <input
                     type="text"
-                    className="form-control form-control-sm"
-                    placeholder="Nome da tag"
+                    className="form-control"
+                    placeholder="Digite o nome da tag"
                     value={newTagName}
                     onChange={(e) => setNewTagName(e.target.value)}
                     onKeyPress={(e) => {
@@ -4735,53 +5578,99 @@ const WhatsAppChats = () => {
                     }}
                     disabled={showTagSuccessMessage}
                     style={{
-                      borderRadius: 10,
-                      border: "1.5px solid #25D366",
-                      boxShadow: "0 1px 4px #25d36611",
+                      borderRadius: 12,
+                      border: "2px solid #25D36640",
+                      boxShadow: "0 2px 6px rgba(37, 211, 102, 0.1)",
                       fontWeight: 500,
                       fontSize: 14,
-                      padding: "0.375rem 0.75rem",
+                      padding: "10px 14px",
+                      transition: "all 0.2s ease",
+                    }}
+                    onFocus={(e) => {
+                      e.currentTarget.style.borderColor = "#25D366";
+                      e.currentTarget.style.boxShadow = "0 4px 12px rgba(37, 211, 102, 0.2)";
+                    }}
+                    onBlur={(e) => {
+                      e.currentTarget.style.borderColor = "#25D36640";
+                      e.currentTarget.style.boxShadow = "0 2px 6px rgba(37, 211, 102, 0.1)";
                     }}
                     autoFocus
                   />
                 </div>
-                <div className="col-md-3">
-                  <input
-                    type="color"
-                    className="form-control form-control-sm"
-                    value={newTagColor}
-                    onChange={(e) => setNewTagColor(e.target.value)}
-                    disabled={showTagSuccessMessage}
-                    style={{
-                      borderRadius: 10,
-                      width: 48,
-                      height: 36,
-                    }}
-                  />
-                </div>
-                <div className="col-md-3">
+                <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
+                  <div>
+                    <label
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 600,
+                        color: "#666",
+                        marginBottom: 6,
+                        display: "block",
+                      }}
+                    >
+                      Cor
+                    </label>
+                    <input
+                      type="color"
+                      value={newTagColor}
+                      onChange={(e) => setNewTagColor(e.target.value)}
+                      disabled={showTagSuccessMessage}
+                      style={{
+                        borderRadius: 12,
+                        width: 56,
+                        height: 42,
+                        border: "2px solid #e9edef",
+                        cursor: "pointer",
+                        boxShadow: "0 2px 6px rgba(0,0,0,0.08)",
+                        transition: "all 0.2s ease",
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.borderColor = "#25D366";
+                        e.currentTarget.style.boxShadow = "0 4px 12px rgba(0,0,0,0.12)";
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.borderColor = "#e9edef";
+                        e.currentTarget.style.boxShadow = "0 2px 6px rgba(0,0,0,0.08)";
+                      }}
+                    />
+                  </div>
                   <button
-                    className="btn btn-success btn-sm w-100"
+                    className="btn btn-success"
                     onClick={createTag}
                     disabled={
                       !newTagName.trim() || tagsLoading || showTagSuccessMessage
                     }
                     style={{
-                      borderRadius: 10,
+                      borderRadius: 12,
                       fontWeight: 600,
                       fontSize: 14,
-                      boxShadow: "0 1px 4px #25d36622",
+                      boxShadow: "0 2px 8px rgba(37, 211, 102, 0.3)",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
-                      gap: 6,
-                      padding: "0.375rem 0.75rem",
+                      gap: 8,
+                      padding: "10px 20px",
+                      height: 42,
+                      border: "none",
+                      transition: "all 0.2s ease",
+                      opacity: !newTagName.trim() || tagsLoading || showTagSuccessMessage ? 0.6 : 1,
+                    }}
+                    onMouseEnter={(e) => {
+                      if (!(!newTagName.trim() || tagsLoading || showTagSuccessMessage)) {
+                        e.currentTarget.style.transform = "translateY(-2px)";
+                        e.currentTarget.style.boxShadow = "0 4px 12px rgba(37, 211, 102, 0.4)";
+                      }
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.transform = "translateY(0)";
+                      e.currentTarget.style.boxShadow = "0 2px 8px rgba(37, 211, 102, 0.3)";
                     }}
                   >
                     {tagsLoading ? (
                       <div
                         className="spinner-border spinner-border-sm"
                         role="status"
+                        style={{ width: 16, height: 16 }}
                       >
                         <span className="visually-hidden">Criando...</span>
                       </div>

@@ -98,6 +98,14 @@ const menuItems: MenuItem[] = [
     match: "segment",
   },
   {
+    title: "Agnes IA",
+    url: "/dashboard/agnes",
+    icon: Bot,
+    badge: null,
+    permissao: null,
+    match: "segment",
+  },
+  {
     title: "Campanhas Ativas", // 👈 novo item
     url: "/dashboard/active-page",
     icon: Send, // ou outro ícone que preferir

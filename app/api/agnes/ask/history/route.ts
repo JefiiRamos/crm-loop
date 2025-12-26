@@ -2,14 +2,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { prisma } from "@/lib/prisma";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 
 export const runtime = "nodejs";
 
 export async function GET(req: NextRequest) {
   const allowPublic = process.env.ALLOW_PUBLIC_AGNES === "1";
 
-  const session = await getServerSession(authOptions).catch(() => null);
+  const session = await getServerSession().catch(() => null);
 
   if (!session?.user?.email && !allowPublic) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

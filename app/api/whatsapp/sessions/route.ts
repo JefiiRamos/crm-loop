@@ -8,9 +8,19 @@ const prisma = new PrismaClient();
 export async function GET() {
   const nextSession = await getServerSession(authOptions);
   try {
+    // Buscar usuário Team pelo email (como outras APIs fazem)
+    let teamId: number | undefined;
+    if (nextSession?.user?.email) {
+      const team = await prisma.team.findUnique({
+        where: { email: nextSession.user.email },
+        select: { id: true },
+      });
+      teamId = team?.id;
+    }
+
     const sessions = await prisma.whatsAppSession.findMany({
       where: {
-        userId: nextSession?.user.id,
+        ...(teamId ? { userId: teamId } : {}),
         deletedAt: null,
       },
       orderBy: {

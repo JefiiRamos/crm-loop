@@ -186,6 +186,11 @@ export default function LeadsPage() {
     new Set()
   );
 
+  // Estados para edição de comentário/observação
+  const [editingCommentLeadId, setEditingCommentLeadId] = useState<string | null>(null);
+  const [commentValue, setCommentValue] = useState<string>("");
+  const [savingComment, setSavingComment] = useState<string | null>(null);
+
   // Log para verificar mudanças no estado dbLeads
   useEffect(() => {
     console.log("🔄 Estado dbLeads atualizado:", dbLeads.length, "leads");
@@ -866,6 +871,45 @@ export default function LeadsPage() {
     if (fullDetailsData?.lead) {
       setEditingLead({ ...fullDetailsData.lead });
       setIsEditingLead(true);
+    }
+  };
+
+  // Função para salvar comentário/observação
+  const handleSaveComment = async (leadId: string, comment: string) => {
+    setSavingComment(leadId);
+    try {
+      const response = await fetch("/api/leads/edit", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          leadId: leadId,
+          observations: comment.trim() || "Recém criado",
+        }),
+      });
+
+      if (response.ok) {
+        const updatedData = await response.json();
+        // Atualizar o lead na lista local
+        setDbLeads((prevLeads) =>
+          prevLeads.map((lead) =>
+            lead.id === leadId
+              ? { ...lead, observations: updatedData.lead.observations }
+              : lead
+          )
+        );
+        setEditingCommentLeadId(null);
+        toast.success("Comentário salvo com sucesso!");
+      } else {
+        const errorData = await response.json();
+        toast.error(errorData.error || "Erro ao salvar comentário");
+      }
+    } catch (error) {
+      console.error("Erro ao salvar comentário:", error);
+      toast.error("Erro ao salvar comentário");
+    } finally {
+      setSavingComment(null);
     }
   };
 
@@ -2521,9 +2565,45 @@ export default function LeadsPage() {
                       </div>
 
                       <div className="flex items-center justify-between pt-1 border-t border-gray-100">
-                        <span className="text-xs text-gray-500">
-                          Recém criado
+                        {editingCommentLeadId === lead.id ? (
+                          <div className="flex-1 mr-2">
+                            <Input
+                              value={commentValue}
+                              onChange={(e) => setCommentValue(e.target.value)}
+                              onBlur={() => {
+                                if (commentValue.trim() !== (lead.observations || "Recém criado")) {
+                                  handleSaveComment(lead.id, commentValue);
+                                } else {
+                                  setEditingCommentLeadId(null);
+                                }
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.currentTarget.blur();
+                                } else if (e.key === "Escape") {
+                                  setCommentValue(lead.observations || "Recém criado");
+                                  setEditingCommentLeadId(null);
+                                }
+                              }}
+                              className="text-xs h-6 px-2 py-1"
+                              placeholder="Digite um comentário..."
+                              autoFocus
+                              disabled={savingComment === lead.id}
+                            />
+                          </div>
+                        ) : (
+                          <span
+                            className="text-xs text-gray-500 cursor-pointer hover:text-gray-700 hover:bg-gray-50 px-2 py-1 rounded transition-colors flex-1 mr-2"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setEditingCommentLeadId(lead.id);
+                              setCommentValue(lead.observations || "Recém criado");
+                            }}
+                            title="Clique para editar comentário"
+                          >
+                            {lead.observations || "Recém criado"}
                         </span>
+                        )}
                         <div className="flex space-x-1">
                           <Button
                             variant="ghost"

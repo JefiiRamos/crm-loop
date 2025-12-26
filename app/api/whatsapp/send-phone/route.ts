@@ -6,6 +6,176 @@ const prisma = new PrismaClient();
 const WHATSAPP_SERVER_URL =
   process.env.BACKEND_WPP_CONNECT || "https://whatsapp.drzeuscapital.com.br";
 
+// Função para substituir variáveis no texto
+function replaceTemplateVariables(
+  text: string | null | undefined,
+  contactData: {
+    nome?: string;
+    telefone?: string;
+    email?: string;
+    empresa?: string;
+  }
+): string {
+  if (!text) return "";
+
+  let replacedText = text;
+
+  // Substitui {{nome}}
+  replacedText = replacedText.replace(
+    /\{\{nome\}\}/gi,
+    contactData.nome || "Cliente"
+  );
+
+  // Substitui {{telefone}}
+  replacedText = replacedText.replace(
+    /\{\{telefone\}\}/gi,
+    contactData.telefone || ""
+  );
+
+  // Substitui {{email}}
+  replacedText = replacedText.replace(
+    /\{\{email\}\}/gi,
+    contactData.email || ""
+  );
+
+  // Substitui {{empresa}}
+  replacedText = replacedText.replace(
+    /\{\{empresa\}\}/gi,
+    contactData.empresa || ""
+  );
+
+  return replacedText;
+}
+
+// Função para buscar dados do contato
+async function getContactData(
+  phone: string,
+  sessionId?: string
+): Promise<{
+  nome?: string;
+  telefone?: string;
+  email?: string;
+  empresa?: string;
+}> {
+  const normalizedPhone = phone.replace(/[^\d]/g, "");
+
+  // 1. Buscar no SegmentContact primeiro (tem mais dados completos)
+  // Busca todos e normaliza em memória para comparação precisa
+  const allSegmentContacts = await prisma.segmentContact.findMany({
+    select: {
+      name: true,
+      phone: true,
+      email: true,
+      empresa: true,
+    },
+  });
+
+  const segmentContact = allSegmentContacts.find((c) => {
+    const contactPhoneNormalized = c.phone.replace(/[^\d]/g, "");
+    return contactPhoneNormalized === normalizedPhone;
+  });
+
+  if (segmentContact) {
+    return {
+      nome: segmentContact.name || undefined,
+      telefone: segmentContact.phone || phone,
+      email: segmentContact.email || undefined,
+      empresa: segmentContact.empresa || undefined,
+    };
+  }
+
+  // 2. Buscar no WhatsAppContact (pode ter nome atualizado)
+  if (sessionId) {
+    // Busca todos os contatos da sessão e normaliza em memória
+    const allWhatsAppContacts = await prisma.whatsAppContact.findMany({
+      where: {
+        sessionId: sessionId,
+      },
+      select: {
+        name: true,
+        phone: true,
+      },
+    });
+
+    const whatsappContact = allWhatsAppContacts.find((c) => {
+      const contactPhoneNormalized = c.phone.replace(/[^\d]/g, "");
+      return contactPhoneNormalized === normalizedPhone;
+    });
+
+    if (whatsappContact && whatsappContact.name) {
+      return {
+        nome: whatsappContact.name,
+        telefone: whatsappContact.phone || phone,
+        email: undefined,
+        empresa: undefined,
+      };
+    }
+  }
+
+  // 3. Buscar no Lead (fallback)
+  // Tenta busca direta primeiro
+  const leadDirect = await prisma.lead.findFirst({
+    where: {
+      phone: normalizedPhone,
+      deletedAt: null,
+    },
+    select: {
+      name: true,
+      phone: true,
+      email: true,
+      ocupation: true,
+    },
+  });
+
+  if (leadDirect) {
+    return {
+      nome: leadDirect.name || undefined,
+      telefone: leadDirect.phone || phone,
+      email: leadDirect.email || undefined,
+      empresa: leadDirect.ocupation || undefined,
+    };
+  }
+
+  // Se não encontrou, busca com contains e normaliza em memória (busca limitada)
+  const leadsWithPhone = await prisma.lead.findMany({
+    where: {
+      phone: {
+        contains: normalizedPhone.slice(-8), // últimos 8 dígitos para busca mais eficiente
+      },
+      deletedAt: null,
+    },
+    take: 50, // Limita a busca
+    select: {
+      name: true,
+      phone: true,
+      email: true,
+      ocupation: true,
+    },
+  });
+
+  const lead = leadsWithPhone.find((l) => {
+    const leadPhoneNormalized = l.phone.replace(/[^\d]/g, "");
+    return leadPhoneNormalized === normalizedPhone;
+  });
+
+  if (lead) {
+    return {
+      nome: lead.name || undefined,
+      telefone: lead.phone || phone,
+      email: lead.email || undefined,
+      empresa: lead.ocupation || undefined,
+    };
+  }
+
+  // Retorna dados mínimos se não encontrar
+  return {
+    nome: undefined,
+    telefone: phone,
+    email: undefined,
+    empresa: undefined,
+  };
+}
+
 export async function POST(req: NextRequest) {
   try {
     const { phone, message, sessionName } = await req.json();
@@ -40,6 +210,21 @@ export async function POST(req: NextRequest) {
       `📨 Enviando (DISPATCHER) para ${phone} via sessão ${sessionName}`
     );
 
+    // Buscar dados do contato para substituição de variáveis
+    const session = await prisma.whatsAppSession.findFirst({
+      where: { sessionName },
+      select: { id: true },
+    });
+
+    const contactData = await getContactData(phone, session?.id);
+    
+    console.log(`📋 Dados do contato para substituição:`, {
+      nome: contactData.nome || "não encontrado",
+      telefone: contactData.telefone,
+      email: contactData.email || "não encontrado",
+      empresa: contactData.empresa || "não encontrado",
+    });
+
     // Processa a mensagem (pode ser objeto ou string)
     let messageData: any;
 
@@ -55,6 +240,18 @@ export async function POST(req: NextRequest) {
       messageData = message;
     } else {
       messageData = { type: "text", text: String(message) };
+    }
+
+    // Substitui variáveis no texto se houver
+    if (messageData.text) {
+      const originalText = messageData.text;
+      messageData.text = replaceTemplateVariables(messageData.text, contactData);
+      if (originalText !== messageData.text) {
+        console.log(`✅ Variáveis substituídas:`, {
+          original: originalText.substring(0, 100),
+          replaced: messageData.text.substring(0, 100),
+        });
+      }
     }
 
     // Remove barras finais duplicadas e sanitiza a URL
@@ -140,7 +337,10 @@ export async function POST(req: NextRequest) {
         const sendUrl = `${baseUrl}/${encodeURIComponent(
           sanitizedSessionName
         )}/sendimage`;
-        const caption = messageData.text || "";
+        const caption = replaceTemplateVariables(
+          messageData.text || "",
+          contactData
+        );
 
         const response = await axios.post(
           sendUrl,
@@ -179,7 +379,10 @@ export async function POST(req: NextRequest) {
       const sendUrl = `${baseUrl}/${encodeURIComponent(
         sanitizedSessionName
       )}/sendvideo`;
-      const caption = messageData.text || "";
+      const caption = replaceTemplateVariables(
+        messageData.text || "",
+        contactData
+      );
       const filename = messageData.filename || `video-${Date.now()}.mp4`;
 
       // Envia de forma assíncrona - não bloqueia a resposta

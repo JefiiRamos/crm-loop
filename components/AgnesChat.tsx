@@ -115,19 +115,19 @@ export default function AgnesChat() {
 
   return (
     <div className="w-full">
-      <Card className="border-none shadow-md">
-        <CardHeader className="pb-3">
+      <Card className="border border-purple-200/50 shadow-lg bg-white/80 backdrop-blur-sm">
+        <CardHeader className="pb-4 bg-gradient-to-r from-purple-50/50 to-pink-50/50 border-b border-purple-100">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="h-9 w-9 flex items-center justify-center rounded-md bg-black text-white">
+              <div className="h-10 w-10 flex items-center justify-center rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-md">
                 <Bot className="h-5 w-5" />
               </div>
               <div>
-                <CardTitle className="text-lg">
+                <CardTitle className="text-xl font-semibold text-gray-800">
                   Agnes — Assistente de Conhecimento
                 </CardTitle>
-                <p className="text-xs text-muted-foreground">
-                  Respostas com base na documentação em PDF
+                <p className="text-sm text-gray-600 mt-1">
+                  Respostas inteligentes baseadas na documentação e conhecimento da empresa
                 </p>
               </div>
             </div>
@@ -137,6 +137,7 @@ export default function AgnesChat() {
                 size="sm"
                 onClick={loadHistory}
                 disabled={loading}
+                className="border-purple-200 hover:bg-purple-50 hover:border-purple-300"
               >
                 <RotateCcw className="h-4 w-4 mr-1" /> Atualizar
               </Button>
@@ -146,18 +147,18 @@ export default function AgnesChat() {
 
         <CardContent>
           {error && (
-            <div className="mb-3 flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            <div className="mb-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 shadow-sm">
               <AlertCircle className="h-4 w-4" />
               <span>{error}</span>
             </div>
           )}
 
-          <div className="h-[55vh] md:h-[60vh] w-full rounded-md border bg-white">
+          <div className="h-[55vh] md:h-[60vh] w-full rounded-xl border border-gray-200 bg-gradient-to-b from-gray-50 to-white">
             <ScrollArea className="h-full w-full">
-              <div ref={scrollRef} className="p-4 space-y-6">
+              <div ref={scrollRef} className="p-6 space-y-6">
                 {!hasHistory && !loading && (
-                  <div className="text-sm text-muted-foreground flex items-center gap-2">
-                    <Clock className="h-4 w-4" /> Sem mensagens ainda. Faça uma
+                  <div className="text-sm text-gray-500 flex items-center gap-2 justify-center py-8">
+                    <Clock className="h-4 w-4 text-purple-500" /> Sem mensagens ainda. Faça uma
                     pergunta para começar.
                   </div>
                 )}
@@ -168,10 +169,10 @@ export default function AgnesChat() {
                   .map((m) => (
                     <div key={m.id} className="space-y-4">
                       <div className="flex items-start gap-3">
-                        <div className="h-8 w-8 flex items-center justify-center rounded-full bg-gray-200">
-                          <User className="h-4 w-4 text-gray-700" />
+                        <div className="h-9 w-9 flex items-center justify-center rounded-full bg-gradient-to-r from-purple-100 to-pink-100 border border-purple-200">
+                          <User className="h-4 w-4 text-purple-700" />
                         </div>
-                        <div className="max-w-[85%] rounded-2xl bg-gray-100 px-4 py-3 text-sm whitespace-pre-wrap">
+                        <div className="max-w-[85%] rounded-2xl bg-gradient-to-r from-purple-50 to-pink-50 border border-purple-200/50 px-4 py-3 text-sm whitespace-pre-wrap shadow-sm">
                           {m.question}
                           {m.createdAt && (
                             <div className="mt-1 text-[11px] text-gray-500">
@@ -182,10 +183,10 @@ export default function AgnesChat() {
                       </div>
 
                       <div className="flex items-start gap-3">
-                        <div className="h-8 w-8 flex items-center justify-center rounded-full bg-black text-white">
+                        <div className="h-9 w-9 flex items-center justify-center rounded-full bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-md">
                           <Bot className="h-4 w-4" />
                         </div>
-                        <div className="max-w-[85%] rounded-2xl bg-white px-4 py-3 text-sm shadow-sm border whitespace-pre-wrap">
+                        <div className="max-w-[85%] rounded-2xl bg-white px-4 py-3 text-sm shadow-md border border-gray-200 whitespace-pre-wrap">
                           <div className="leading-relaxed">{m.answer}</div>
                           {!!m.citations?.length && (
                             <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -193,18 +194,18 @@ export default function AgnesChat() {
                                 <Badge
                                   key={i}
                                   variant="secondary"
-                                  className="font-normal text-xs"
+                                  className="font-normal text-xs bg-purple-100 text-purple-700 border-purple-200"
                                 >
                                   <Quote className="h-3 w-3 mr-1" /> {c.file_id}
                                 </Badge>
                               ))}
                             </div>
                           )}
-                          <div className="mt-2 flex items-center justify-end gap-2">
+                          <div className="mt-3 flex items-center justify-end gap-2">
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="h-7 px-2 text-xs"
+                              className="h-7 px-2 text-xs hover:bg-purple-50 hover:text-purple-700"
                               onClick={() => handleCopy(m.answer)}
                             >
                               <Copy className="h-3.5 w-3.5 mr-1" /> Copiar
@@ -217,11 +218,11 @@ export default function AgnesChat() {
 
                 {loading && (
                   <div className="flex items-start gap-3">
-                    <div className="h-8 w-8 flex items-center justify-center rounded-full bg-black text-white">
+                    <div className="h-9 w-9 flex items-center justify-center rounded-full bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-md">
                       <Bot className="h-4 w-4" />
                     </div>
-                    <div className="max-w-[85%] rounded-2xl bg-white px-4 py-3 text-sm shadow-sm border">
-                      <div className="flex items-center gap-2 text-gray-600">
+                    <div className="max-w-[85%] rounded-2xl bg-white px-4 py-3 text-sm shadow-md border border-gray-200">
+                      <div className="flex items-center gap-2 text-purple-600">
                         <Loader2 className="h-4 w-4 animate-spin" />
                         Pensando…
                       </div>
@@ -232,19 +233,19 @@ export default function AgnesChat() {
             </ScrollArea>
           </div>
 
-          <div className="mt-4 grid grid-cols-1 gap-2 md:grid-cols-[1fr_auto]">
+          <div className="mt-6 grid grid-cols-1 gap-3 md:grid-cols-[1fr_auto]">
             <Textarea
               value={q}
               onChange={(e) => setQ(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="Escreva sua pergunta… (Shift+Enter para nova linha)"
-              className="min-h-[56px] max-h-40"
+              className="min-h-[56px] max-h-40 border-purple-200 focus:border-purple-400 focus:ring-purple-200 rounded-xl"
             />
             <div className="flex gap-2 items-start md:items-stretch">
               <Button
                 onClick={() => ask()}
                 disabled={!canSend}
-                className="md:h-[56px]"
+                className="md:h-[56px] bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-md hover:shadow-lg transition-all"
               >
                 {loading ? (
                   <>
@@ -258,7 +259,7 @@ export default function AgnesChat() {
                 variant="outline"
                 onClick={clearLocal}
                 disabled={loading}
-                className="md:h-[56px]"
+                className="md:h-[56px] border-purple-200 hover:bg-purple-50 hover:border-purple-300"
               >
                 Limpar
               </Button>
