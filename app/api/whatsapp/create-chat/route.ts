@@ -89,32 +89,39 @@ export async function POST(request: NextRequest) {
     // Verificar se a sessão está conectada
     try {
       const statusResp = await axios.get(
-        `${WHATSAPP_SERVER_URL}/${sessionName}/status`,
+        `${WHATSAPP_SERVER_URL}/${encodeURIComponent(sessionName)}/status`,
         { timeout: 10000 }
       );
 
-      const sessionStatus = statusResp.data?.connectionState;
+      const sessionStatus = statusResp.data?.connectionState || statusResp.data?.state;
 
       if (sessionStatus !== "CONNECTED") {
         return NextResponse.json(
           {
             status: false,
             error: "Sessão WhatsApp não está conectada",
-            details: `Status atual: ${sessionStatus}`,
+            details: `Status atual: ${sessionStatus || "DESCONHECIDO"}`,
           },
           { status: 409 }
         );
       }
     } catch (statusErr: any) {
       console.error("❌ Erro ao verificar status da sessão:", statusErr);
-      return NextResponse.json(
-        {
-          status: false,
-          error: "Não foi possível verificar o status da sessão",
-          details: statusErr.message,
-        },
-        { status: 502 }
-      );
+      
+      // Se o erro for 404 ou 500, permitir continuar (sessão pode não estar no servidor ainda)
+      if (statusErr.response?.status === 404 || statusErr.response?.status === 500) {
+        console.warn("⚠️ Sessão não encontrada no servidor WPPConnect, mas continuando...");
+        // Não bloquear a criação do chat se a sessão não estiver no servidor
+      } else {
+        return NextResponse.json(
+          {
+            status: false,
+            error: "Não foi possível verificar o status da sessão",
+            details: statusErr.message || "Erro desconhecido",
+          },
+          { status: 502 }
+        );
+      }
     }
 
     // Limpar e formatar número
@@ -168,7 +175,7 @@ export async function POST(request: NextRequest) {
     if (firstMessage?.trim()) {
       try {
         const response = await axios.post(
-          `${WHATSAPP_SERVER_URL}/${sessionName}/sendmessage`,
+          `${WHATSAPP_SERVER_URL}/${encodeURIComponent(sessionName)}/sendmessage`,
           {
             telnumber: cleanPhone,
             message: firstMessage.trim(),
@@ -252,6 +259,14 @@ export async function POST(request: NextRequest) {
         }
       } catch (msgError: any) {
         console.error("❌ Erro ao enviar primeira mensagem:", msgError);
+        
+        // Se for erro de LID, informar ao usuário
+        if (msgError.response?.data?.message?.includes('LID') || 
+            msgError.message?.includes('LID') || 
+            msgError.message?.includes('No LID')) {
+          console.warn("⚠️ Número não possui LID - mensagem não pode ser enviada automaticamente");
+          // Continuar mesmo assim, o chat foi criado
+        }
         // Não falhar a criação do chat se a mensagem falhar
       }
     }
@@ -260,37 +275,37 @@ export async function POST(request: NextRequest) {
     // Isso garante que o contato apareça na coluna "Novos Leads"
     let createdLead = null;
     
-    try {
-      // Verificar se já existe um lead com este telefone
-      const existingLead = await prisma.lead.findFirst({
-        where: {
-          phone: cleanPhone,
-          deletedAt: null,
-        },
-      });
-
-      if (!existingLead) {
-        // Gerar email único baseado no telefone para evitar conflitos
-        const timestamp = Date.now();
-        const phoneHash = cleanPhone.slice(-8); // últimos 8 dígitos
-        const leadEmail = `whatsapp_${phoneHash}_${timestamp}@temp.lead`;
-
-        // Criar lead na coluna "novos_leads"
-        createdLead = await prisma.lead.create({
-          data: {
-            name: contact.name || name?.trim() || `Contato WhatsApp ${cleanPhone.slice(-4)}`,
-            email: leadEmail,
+      try {
+        // Verificar se já existe um lead com este telefone
+        const existingLead = await prisma.lead.findFirst({
+          where: {
             phone: cleanPhone,
-            ocupation: "",
-            potentialValue: "R$ 0",
-            observations: firstMessage?.trim() 
-              ? `Contato criado via WhatsApp (Sessão: ${sessionName}). Primeira mensagem: ${firstMessage.trim()}`
-              : `Contato criado via WhatsApp (Sessão: ${sessionName})`,
-            product: "",
-            status: "novos_leads",
-            createdBy: team.id,
+            deletedAt: null,
           },
         });
+
+        if (!existingLead) {
+          // Gerar email único baseado no telefone para evitar conflitos
+          const timestamp = Date.now();
+          const phoneHash = cleanPhone.slice(-8); // últimos 8 dígitos
+          const leadEmail = `whatsapp_${phoneHash}_${timestamp}@temp.lead`;
+
+          // Criar lead na coluna "novos_leads"
+          createdLead = await prisma.lead.create({
+            data: {
+            name: contact.name || name?.trim() || `Contato WhatsApp ${cleanPhone.slice(-4)}`,
+              email: leadEmail,
+              phone: cleanPhone,
+              ocupation: "",
+              potentialValue: "R$ 0",
+              observations: firstMessage?.trim() 
+                ? `Contato criado via WhatsApp (Sessão: ${sessionName}). Primeira mensagem: ${firstMessage.trim()}`
+                : `Contato criado via WhatsApp (Sessão: ${sessionName})`,
+              product: "",
+              status: "novos_leads",
+              createdBy: team.id,
+            },
+          });
 
         console.log("✅ Lead criado automaticamente em 'novos_leads':", {
           id: createdLead.id,
@@ -325,10 +340,10 @@ export async function POST(request: NextRequest) {
           console.log("ℹ️ Lead já existe em 'novos_leads', observações atualizadas:", existingLead.id);
         }
         createdLead = existingLead;
-      }
-    } catch (leadError: any) {
+        }
+      } catch (leadError: any) {
       console.error("❌ Erro ao criar/atualizar lead automaticamente:", leadError);
-      // Não falhar a criação do chat se o lead falhar
+        // Não falhar a criação do chat se o lead falhar
     }
 
     return NextResponse.json({

@@ -78,7 +78,7 @@ async function testGoogleConnection() {
     if (totalConnected === 0) {
       console.log("⚠️  Nenhuma conta Google conectada!");
       console.log(
-        "🔗 Teste acessando: https://crm.drzeuscapital.com.br/agenda"
+        "🔗 Teste acessando: http://localhost:3000/agenda"
       );
     } else {
       console.log("✅ Sistema funcionando corretamente!");

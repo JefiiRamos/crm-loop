@@ -354,9 +354,8 @@ export default function ConexoesPage() {
     });
   };
 
-  // const WHATSAPP_EXTERNAL_API =
-  //     'https://wppconnect-production-c06e.up.railway.app/';
-  const WHATSAPP_EXTERNAL_API = "https://whatsapp.drzeuscapital.com.br";
+  // URL do servidor WPPConnect - usar variável de ambiente ou localhost para desenvolvimento
+  const WHATSAPP_EXTERNAL_API = process.env.NEXT_PUBLIC_BACKEND_WPP_CONNECT || "http://localhost:3001";
 
   // Carregar sessões do WhatsApp
   const loadWhatsAppSessions = async () => {
@@ -579,11 +578,20 @@ export default function ConexoesPage() {
         // Garantir que a URL não tenha barras duplas
         const baseUrl = WHATSAPP_EXTERNAL_API.replace(/\/$/, ""); // Remove barra final se existir
         const url = `${baseUrl}/${sessionName}/createsession`;
+        
+        // URL do webhook para receber mensagens (usar localhost:3000 para desenvolvimento)
+        const webhookUrl = process.env.NEXT_PUBLIC_NEXTAUTH_URL || "http://localhost:3000";
+        const fullWebhookUrl = `${webhookUrl}/api/whatsappwebhook`;
+        
         console.log("📡 Criando sessão no WPPConnect:", url);
+        console.log("🔗 Webhook URL:", fullWebhookUrl);
         
         const response = await fetch(url, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              webhook: fullWebhookUrl, // Configura o webhook para receber mensagens
+            }),
             signal: AbortSignal.timeout(30000), // 30 segundos timeout
           }
         );

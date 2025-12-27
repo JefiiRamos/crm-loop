@@ -87,15 +87,33 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Verificar se já existe uma sessão com esse nome
-    const existingSession = await prisma.whatsAppSession.findFirst({
+    // Verificar se já existe uma sessão com esse nome (incluindo deletadas)
+    const existingSession = await prisma.whatsAppSession.findUnique({
       where: { 
-        sessionName: sessionName.trim(),
-        deletedAt: null
+        sessionName: sessionName.trim()
       },
     });
 
     if (existingSession) {
+      // Se a sessão existe mas está deletada, restaurar
+      if (existingSession.deletedAt) {
+        const restoredSession = await prisma.whatsAppSession.update({
+          where: { id: existingSession.id },
+          data: {
+            deletedAt: null,
+            isActive: true,
+            connectionStatus: "DISCONNECTED",
+            userId: team.id,
+          },
+        });
+        return NextResponse.json({
+          status: true,
+          session: restoredSession,
+          message: "Sessão restaurada com sucesso",
+        });
+      }
+      
+      // Se a sessão já existe e não está deletada, retornar ela
       return NextResponse.json({
         status: true,
         session: existingSession,
@@ -103,9 +121,18 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Criar nova sessão
-    const session = await prisma.whatsAppSession.create({
-      data: {
+    // Criar nova sessão usando upsert para evitar race conditions
+    const session = await prisma.whatsAppSession.upsert({
+      where: {
+        sessionName: sessionName.trim(),
+      },
+      update: {
+        deletedAt: null,
+        isActive: true,
+        connectionStatus: "DISCONNECTED",
+        userId: team.id,
+      },
+      create: {
         sessionName: sessionName.trim(),
         connectionStatus: "DISCONNECTED",
         isActive: true,

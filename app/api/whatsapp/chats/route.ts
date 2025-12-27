@@ -46,10 +46,10 @@ export async function GET(request: NextRequest) {
     // Filtro: contatos de sessões que pertencem ao userId E archived conforme showArchived
     // Nota: archived tem @default(false) no schema, então nunca será null
     const contactsWhere = {
-      session: {
-        userId: userId,
-        deletedAt: null, // Apenas sessões não deletadas
-      },
+        session: {
+          userId: userId,
+          deletedAt: null, // Apenas sessões não deletadas
+        },
       archived: showArchived, // true para arquivados, false para não arquivados
     };
 

@@ -31,10 +31,32 @@ export async function GET(request: NextRequest) {
       console.warn("⚠️ [whatsapp/messages] Nenhuma sessão fornecida, buscando todas as mensagens do chatId");
     }
 
-    // Construir filtro de where
-    const baseWhere: any = {
-      chatId,
-    };
+    // Função para normalizar chatId (extrair número de telefone)
+    function normalizePhone(phone: string): string {
+      if (!phone) return "";
+      return phone.replace(/\D/g, "");
+    }
+
+    // Função para normalizar chatId para o formato do banco
+    function normalizeChatId(chatId: string, sessionId?: string): string[] {
+      const formats: string[] = [chatId]; // Incluir o formato original
+      
+      // Extrair número do telefone do chatId
+      const phoneMatch = chatId.match(/^(\d+)@/);
+      if (phoneMatch) {
+        const phone = phoneMatch[1];
+        // Adicionar formato do webhook: phone@c.us-sessionId
+        if (sessionId) {
+          formats.push(`${phone}@c.us-${sessionId}`);
+        }
+        // Adicionar formato alternativo: phone@s.whatsapp.net
+        formats.push(`${phone}@s.whatsapp.net`);
+        // Adicionar formato alternativo: phone@c.us
+        formats.push(`${phone}@c.us`);
+      }
+      
+      return [...new Set(formats)]; // Remover duplicatas
+    }
 
     // Se sessionId foi fornecido, filtrar por ele (mais preciso)
     let finalSessionId = sessionId;
@@ -52,6 +74,15 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    // Gerar todos os formatos possíveis de chatId
+    const chatIdFormats = normalizeChatId(chatId, finalSessionId || undefined);
+    console.log(`📨 [whatsapp/messages] Formatos de chatId a buscar:`, chatIdFormats);
+
+    // Construir filtro de where com OR para múltiplos formatos
+    const baseWhere: any = {
+      OR: chatIdFormats.map(format => ({ chatId: format })),
+    };
+
     if (finalSessionId) {
       baseWhere.sessionId = finalSessionId;
       console.log(`📨 [whatsapp/messages] Filtrando por sessionId: ${finalSessionId}`);
@@ -60,12 +91,9 @@ export async function GET(request: NextRequest) {
     }
 
     // Filtrar por archived
-    // Se showArchived for true, buscar apenas arquivadas
-    // Se showArchived for false, buscar apenas não arquivadas
-    // Nota: archived tem @default(false) no schema, então nunca será null
     const whereClause = {
       ...baseWhere,
-      archived: showArchived, // true para arquivadas, false para não arquivadas
+      archived: showArchived,
     };
 
     // Buscar mensagens com os filtros aplicados
@@ -85,23 +113,174 @@ export async function GET(request: NextRequest) {
 
     console.log(`📨 [whatsapp/messages] Encontradas ${messages.length} mensagens para chatId: ${chatId}`);
 
-    // Buscar uma mensagem para obter informações do contato (se não encontrou nenhuma, usar a primeira)
-    const firstMsg = messages[0] || await prisma.whatsAppMessage.findFirst({
-      where: {
-        chatId,
-        ...(sessionId ? { sessionId } : {}),
-      },
-      include: {
-        contact: {
+    // Se não encontrou mensagens, tentar buscar pelo contato diretamente
+    let firstMsg = messages[0];
+    let contact = null;
+
+    if (!firstMsg) {
+      // Extrair número do telefone do chatId
+      const phoneMatch = chatId.match(/^(\d+)@/);
+      if (phoneMatch) {
+        const phone = normalizePhone(phoneMatch[1]);
+        console.log(`🔍 [whatsapp/messages] Tentando buscar contato pelo telefone: ${phone}`);
+        
+        // Buscar contato pelo telefone (com ou sem sessionId)
+        const contactWhere: any = {
+          phone: phone,
+        };
+        
+        if (finalSessionId) {
+          contactWhere.sessionId = finalSessionId;
+        }
+        
+        contact = await prisma.whatsAppContact.findFirst({
+          where: contactWhere,
           include: {
             session: {
               select: { sessionName: true, connectionStatus: true },
             },
           },
+        });
+
+        // Se não encontrou pelo telefone exato, tentar buscar por parte do número
+        if (!contact) {
+          console.log(`🔍 [whatsapp/messages] Tentando buscar contato por parte do telefone: ${phone.slice(-8)}`);
+          contact = await prisma.whatsAppContact.findFirst({
+            where: {
+              phone: { contains: phone.slice(-8) }, // Últimos 8 dígitos
+              ...(finalSessionId ? { sessionId: finalSessionId } : {}),
+            },
+            include: {
+              session: {
+                select: { sessionName: true, connectionStatus: true },
+              },
+            },
+          });
+        }
+
+        if (contact) {
+          console.log(`✅ [whatsapp/messages] Contato encontrado diretamente: ${contact.name || contact.phone}`);
+          
+          // Tentar buscar mensagens pelo contactId
+          const messagesByContact = await prisma.whatsAppMessage.findMany({
+            where: {
+              contactId: contact.id,
+              archived: showArchived,
+            },
+            orderBy: { timestamp: "asc" },
+            include: {
+              contact: {
+                include: {
+                  session: {
+                    select: { sessionName: true, connectionStatus: true },
+                  },
+                },
+              },
+            },
+          });
+
+          if (messagesByContact.length > 0) {
+            // Adicionar mensagens encontradas ao array (evitar duplicatas)
+            const existingIds = new Set(messages.map(m => m.id));
+            const newMessages = messagesByContact.filter(m => !existingIds.has(m.id));
+            messages.push(...newMessages);
+            // Reordenar por timestamp
+            messages.sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+            firstMsg = messages[0];
+            console.log(`✅ [whatsapp/messages] Encontradas ${messagesByContact.length} mensagens pelo contactId (${newMessages.length} novas)`);
+          }
+        } else {
+          // Se ainda não encontrou, tentar buscar por nome (se o chatId contém texto)
+          const nameMatch = chatId.match(/^([^@]+)@/);
+          if (nameMatch && nameMatch[1] && !/^\d+$/.test(nameMatch[1])) {
+            const searchName = nameMatch[1].trim();
+            console.log(`🔍 [whatsapp/messages] Tentando buscar contato pelo nome: ${searchName}`);
+            
+            // Buscar todos os contatos e filtrar por nome (compatibilidade com diferentes bancos)
+            const allContacts = await prisma.whatsAppContact.findMany({
+              where: {
+                ...(finalSessionId ? { sessionId: finalSessionId } : {}),
+                name: { not: null },
+              },
+              include: {
+                session: {
+                  select: { sessionName: true, connectionStatus: true },
+                },
+              },
+            });
+            
+            // Filtrar por nome (case insensitive)
+            contact = allContacts.find(c => 
+              c.name && c.name && c.name.toLowerCase().includes(searchName.toLowerCase())
+            ) || null;
+            
+            if (contact) {
+              console.log(`✅ [whatsapp/messages] Contato encontrado pelo nome: ${contact.name}`);
+              
+              // Buscar mensagens deste contato
+              const messagesByContact = await prisma.whatsAppMessage.findMany({
+                where: {
+                  contactId: contact.id,
+                  archived: showArchived,
+                },
+                orderBy: { timestamp: "asc" },
+                include: {
+                  contact: {
+                    include: {
+                      session: {
+                        select: { sessionName: true, connectionStatus: true },
+                      },
+                    },
+                  },
+                },
+              });
+              
+              if (messagesByContact.length > 0) {
+                messages.push(...messagesByContact);
+                messages.sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+                firstMsg = messages[0];
+                console.log(`✅ [whatsapp/messages] Encontradas ${messagesByContact.length} mensagens pelo nome do contato`);
+              }
+            }
+          }
+        }
+      }
+    } else {
+      contact = firstMsg.contact;
+    }
+
+    // Se ainda não encontrou mensagens mas tem contato, buscar qualquer mensagem do contato
+    if (messages.length === 0 && contact) {
+      const fallbackMessages = await prisma.whatsAppMessage.findMany({
+        where: {
+          contactId: contact.id,
+          archived: showArchived,
         },
-      },
-      orderBy: { timestamp: "asc" },
-    });
+        include: {
+          contact: {
+            include: {
+              session: {
+                select: { sessionName: true, connectionStatus: true },
+              },
+            },
+          },
+        },
+        orderBy: { timestamp: "asc" },
+      });
+      
+      if (fallbackMessages.length > 0) {
+        messages.push(...fallbackMessages);
+        firstMsg = fallbackMessages[0];
+        console.log(`✅ [whatsapp/messages] Encontradas ${fallbackMessages.length} mensagens pelo contactId (fallback)`);
+      }
+    }
+
+    // Se não encontrou mensagens mas encontrou contato, retornar array vazio com informações do contato
+    if (!firstMsg && contact) {
+      console.log(`✅ [whatsapp/messages] Contato encontrado mas sem mensagens: ${contact.name || contact.phone}`);
+      // Retornar array vazio, mas não erro 404
+      return NextResponse.json([]);
+    }
 
     if (!firstMsg || !firstMsg.contact) {
       console.log("❌ [whatsapp/messages] Chat ou contato não encontrado");

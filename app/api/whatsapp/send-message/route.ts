@@ -61,30 +61,58 @@ export async function POST(request: NextRequest) {
             );
 
             if (statusErr.response?.status === 404) {
-                // 🚨 Sessão não existe → recriar
+                // 🚨 Sessão não existe → tentar recriar
                 console.log(
-                    `⚠️ Sessão ${sessionName} não existe, recriando...`
+                    `⚠️ Sessão ${sessionName} não existe, tentando recriar...`
                 );
 
-                // Chama a rota de criação do WPPConnect
-                await axios.post(
-                    `${WHATSAPP_SERVER_URL}/${sessionName}/createsession`
-                );
+                try {
+                    // Chama a rota de criação do WPPConnect com timeout maior
+                    const createResponse = await axios.post(
+                        `${WHATSAPP_SERVER_URL}/${encodeURIComponent(sessionName)}/createsession`,
+                        {},
+                        {
+                            timeout: 60000, // 60 segundos para criar sessão
+                            headers: {
+                                'Content-Type': 'application/json'
+                            }
+                        }
+                    );
 
-                // Recupera do banco o número que deveria estar vinculado a essa sessão
-                const expectedNumber =
-                    contact.session?.phoneNumber || contact.phone;
+                    console.log(`✅ Sessão ${sessionName} recriada:`, createResponse.data);
 
-                return NextResponse.json(
-                    {
-                        error: 'Sessão inexistente, recriação iniciada',
-                        reconnect: true,
-                        session: sessionName,
-                        expectedNumber, // 👈 aqui vai o número que deve ser conectado
-                        message: `A sessão ${sessionName} foi recriada. Escaneie o QR Code com o número ${expectedNumber}.`,
-                    },
-                    { status: 404 }
-                );
+                    // Recupera do banco o número que deveria estar vinculado a essa sessão
+                    const expectedNumber =
+                        contact.session?.phoneNumber || contact.phone;
+
+                    return NextResponse.json(
+                        {
+                            error: 'Sessão inexistente, recriação iniciada',
+                            reconnect: true,
+                            session: sessionName,
+                            expectedNumber,
+                            message: `A sessão ${sessionName} foi recriada. Escaneie o QR Code com o número ${expectedNumber}.`,
+                        },
+                        { status: 404 }
+                    );
+                } catch (createError: any) {
+                    console.error(`❌ Erro ao recriar sessão ${sessionName}:`, createError.message);
+                    
+                    // Se a sessão já está sendo criada, retornar mensagem apropriada
+                    if (createError.response?.status === 200 || createError.code === 'ECONNRESET') {
+                        return NextResponse.json(
+                            {
+                                error: 'Sessão está sendo criada',
+                                reconnect: true,
+                                session: sessionName,
+                                message: `A sessão ${sessionName} está sendo criada. Aguarde alguns segundos e tente novamente.`,
+                            },
+                            { status: 409 }
+                        );
+                    }
+                    
+                    throw createError;
+                }
             }
 
             return NextResponse.json(

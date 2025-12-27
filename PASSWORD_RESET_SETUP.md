@@ -39,7 +39,7 @@ EMAIL_PASS=Math563621@
 JWT_SECRET=your-jwt-secret-for-password-reset-tokens
 
 # NextAuth URL
-NEXTAUTH_URL=https://crm.drzeuscapital.com.br
+NEXTAUTH_URL=http://localhost:3000/
 ```
 
 ### 2. **Configuração do Hostinger**

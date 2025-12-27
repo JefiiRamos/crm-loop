@@ -5260,16 +5260,16 @@ const WhatsAppChats = () => {
             {/* Tags Atuais */}
             <div className="mb-5">
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-                <h6
-                  style={{
-                    fontWeight: 700,
-                    color: "#25D366",
+              <h6
+                style={{
+                  fontWeight: 700,
+                  color: "#25D366",
                     fontSize: 16,
                     margin: 0,
-                  }}
-                >
-                  Tags Atuais
-                </h6>
+                }}
+              >
+                Tags Atuais
+              </h6>
                 {localChatTags && localChatTags.length > 0 && (
                   <span
                     style={{
@@ -5317,7 +5317,7 @@ const WhatsAppChats = () => {
                         onClick={(e) => {
                           e.stopPropagation();
                           if (!showTagSuccessMessage) {
-                            removeTagLocally(tag.id);
+                          removeTagLocally(tag.id);
                           }
                         }}
                         disabled={showTagSuccessMessage}
@@ -5381,8 +5381,8 @@ const WhatsAppChats = () => {
                     className="text-muted"
                     style={{ fontSize: 13, margin: 0, fontWeight: 500 }}
                   >
-                    Nenhuma tag atribuída
-                  </p>
+                  Nenhuma tag atribuída
+                </p>
                 </div>
               )}
             </div>
@@ -5396,16 +5396,16 @@ const WhatsAppChats = () => {
             {/* Atribuir Tags Existentes */}
             <div className="mb-5">
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-                <h6
-                  style={{
-                    fontWeight: 700,
-                    color: "#25D366",
+              <h6
+                style={{
+                  fontWeight: 700,
+                  color: "#25D366",
                     fontSize: 16,
                     margin: 0,
-                  }}
-                >
-                  Atribuir Tags Existentes
-                </h6>
+                }}
+              >
+                Atribuir Tags Existentes
+              </h6>
                 {availableTags.filter(
                   (tag) => !localChatTags.some((ct) => ct.id === tag.id)
                 ).length > 0 && (
@@ -5521,8 +5521,8 @@ const WhatsAppChats = () => {
                     className="text-muted"
                     style={{ fontSize: 13, margin: 0, fontWeight: 500 }}
                   >
-                    Nenhuma tag disponível
-                  </p>
+                  Nenhuma tag disponível
+                </p>
                 </div>
               )}
             </div>
@@ -5610,12 +5610,12 @@ const WhatsAppChats = () => {
                     >
                       Cor
                     </label>
-                    <input
-                      type="color"
-                      value={newTagColor}
-                      onChange={(e) => setNewTagColor(e.target.value)}
-                      disabled={showTagSuccessMessage}
-                      style={{
+                  <input
+                    type="color"
+                    value={newTagColor}
+                    onChange={(e) => setNewTagColor(e.target.value)}
+                    disabled={showTagSuccessMessage}
+                    style={{
                         borderRadius: 12,
                         width: 56,
                         height: 42,
@@ -5631,9 +5631,9 @@ const WhatsAppChats = () => {
                       onMouseLeave={(e) => {
                         e.currentTarget.style.borderColor = "#e9edef";
                         e.currentTarget.style.boxShadow = "0 2px 6px rgba(0,0,0,0.08)";
-                      }}
-                    />
-                  </div>
+                    }}
+                  />
+                </div>
                   <button
                     className="btn btn-success"
                     onClick={createTag}

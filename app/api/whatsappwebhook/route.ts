@@ -132,20 +132,41 @@ async function fetchMediaBase64(
   if (!base) throw new Error("BACKEND_WPP_CONNECT não configurado");
 
   const url = `${base}/${encodeURIComponent(sessionName)}/download-media`;
-  const resp = await axios.post(url, { messageId });
+  
+  try {
+    const resp = await axios.post(url, { messageId }, { timeout: 10000 });
 
-  if (!resp.data?.status) {
-    throw new Error(
-      `download-media falhou: ${resp.data?.reason || "unknown"} - ${
-        resp.data?.message || ""
-      }`
-    );
+    if (!resp.data?.status) {
+      // Se a mensagem não foi encontrada, lança erro específico
+      if (resp.data?.reason === "message_not_found" || resp.data?.reason === "msg_not_found") {
+        const error: any = new Error("Mensagem não encontrada (ainda não sincronizada)");
+        error.code = "MSG_NOT_FOUND";
+        throw error;
+      }
+      throw new Error(
+        `download-media falhou: ${resp.data?.reason || "unknown"} - ${
+          resp.data?.message || ""
+        }`
+      );
+    }
+    const base64 = resp.data?.data as string;
+    const mimetype = resp.data?.mimetype as string;
+    if (!base64) throw new Error("download-media retornou base64 vazio");
+    
+    return { base64, mimetype };
+  } catch (error: any) {
+    // Se for erro de mensagem não encontrada, relança com código específico
+    if (
+      error?.response?.data?.reason === "message_not_found" ||
+      error?.response?.data?.reason === "msg_not_found" ||
+      error?.message?.includes("not found")
+    ) {
+      const err: any = new Error("Mensagem não encontrada (ainda não sincronizada)");
+      err.code = "MSG_NOT_FOUND";
+      throw err;
+    }
+    throw error;
   }
-  const base64 = resp.data?.data as string;
-  const mimetype = resp.data?.mimetype as string;
-  if (!base64) throw new Error("download-media retornou base64 vazio");
-
-  return { base64, mimetype };
 }
 
 /* ----------------------- PROCESSADORES ----------------------- */
@@ -465,9 +486,12 @@ async function processSentMessage(
     }
 
     // ⚠️ Se não veio URL de mídia no payload, opcionalmente tente baixar (nem sempre disponível)
+    // Apenas tenta baixar se realmente for uma mídia E não for mensagem de texto
+    // IMPORTANTE: Mesmo se falhar, a mensagem ainda será salva (sem mídia)
     if (
       !mediaUrl &&
-      ["image", "video", "audio", "ptt", "document"].includes(type)
+      ["image", "video", "audio", "ptt", "document"].includes(type) &&
+      type !== "text"
     ) {
       try {
         const { base64, mimetype } = await fetchMediaBase64(
@@ -495,10 +519,27 @@ async function processSentMessage(
         );
         mediaType = type === "ptt" ? "audio" : type;
       } catch (e: any) {
-        console.error(
-          "⚠️ Falha no fallback de download de mídia:",
-          e?.message || e
-        );
+        // Ignora TODOS os erros de download de mídia - a mensagem será salva mesmo sem mídia
+        // Isso é importante porque a mensagem já foi enviada com sucesso no WhatsApp
+        if (
+          e?.code === "MSG_NOT_FOUND" ||
+          e?.response?.data?.reason === "message_not_found" ||
+          e?.response?.data?.reason === "msg_not_found" ||
+          e?.message?.includes("not found") ||
+          (e?.message?.includes("Message") && e?.message?.includes("not found"))
+        ) {
+          console.log(
+            "⚠️ Mensagem ainda não sincronizada, salvando sem mídia:",
+            messageId
+          );
+        } else {
+          console.warn(
+            "⚠️ Falha no download de mídia, mas mensagem será salva:",
+            e?.message || e
+          );
+        }
+        // Continua o fluxo normalmente - não lança o erro
+        // mediaUrl permanece null e a mensagem será salva sem mídia
       }
     }
 
@@ -520,9 +561,52 @@ async function processSentMessage(
     });
 
     console.log(`✅ Mensagem enviada salva: ${messageId} para ${phoneNumber}`);
-  } catch (error) {
-    console.error("❌ Erro ao processar mensagem enviada:", error);
-    throw error;
+  } catch (error: any) {
+    // Loga o erro mas não lança - a mensagem já foi enviada no WhatsApp
+    // Isso garante que o webhook não falhe completamente e impeça futuros webhooks
+    console.error("❌ Erro ao processar mensagem enviada (mas mensagem foi enviada no WhatsApp):", error?.message || error);
+    
+    // Tenta salvar a mensagem mesmo com erro (sem mídia se necessário)
+    try {
+      const phoneNumber = normalizePhone(telnumber || "");
+      const formattedPhone = normalizeChatId(`${phoneNumber}@c.us`, sessionId);
+      
+      let contact = await prisma.whatsAppContact.findFirst({
+        where: { phone: phoneNumber, sessionId },
+      });
+
+      if (!contact) {
+        contact = await prisma.whatsAppContact.create({
+          data: {
+            phone: phoneNumber,
+            formattedPhone,
+            sessionId,
+            lastMessageAt: new Date(),
+          },
+        });
+      }
+
+      const messageId = result?.id?.id || result?.id || `sent_${Date.now()}_${phoneNumber}`;
+      const bodyText = typeof message === "string" ? message : message?.text || message?.body || "";
+
+      await prisma.whatsAppMessage.create({
+        data: {
+          messageId,
+          chatId: formattedPhone,
+          sessionId,
+          contactId: contact.id,
+          contactPhone: phoneNumber,
+          fromMe: true,
+          timestamp: new Date(),
+          type: "text",
+          body: bodyText,
+        },
+      });
+
+      console.log(`✅ Mensagem salva como fallback: ${messageId} para ${phoneNumber}`);
+    } catch (fallbackError: any) {
+      console.error("❌ Erro crítico ao salvar mensagem (fallback):", fallbackError?.message || fallbackError);
+    }
   }
 }
 
