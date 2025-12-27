@@ -339,6 +339,7 @@ model WhatsAppSession {
   phoneNumber      String?
   userId           String?
   deletedAt        DateTime?
+  aiModeEnabled    Boolean           @default(false)
   contacts         WhatsAppContact[]
   messages         WhatsAppMessage[]
   user             Team?             @relation(fields: [userId], references: [id])

@@ -4,6 +4,7 @@ import axios from "axios";
 import mime from "mime-types";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { generateAgnesResponse } from "@/lib/agnes-ai";
 
 const prisma = new PrismaClient();
 function normalizePhone(phone: string): string {
@@ -386,6 +387,63 @@ export async function processReceivedMessage(
     });
 
     console.log(`✅ Mensagem salva/atualizada: ${messageId} de ${phoneNumber}`);
+
+    // 🤖 Verificar se o modo IA está ativo e responder automaticamente
+    if (!fromMe && !isGroupChat && body) {
+      try {
+        const session = await prisma.whatsAppSession.findUnique({
+          where: { id: sessionId },
+          select: { aiModeEnabled: true },
+        });
+
+        if (session?.aiModeEnabled) {
+          console.log(`🤖 Modo IA ativo - Gerando resposta automática para ${phoneNumber}`);
+          
+          // Buscar userId da sessão para usar no histórico da IA
+          const sessionWithUser = await prisma.whatsAppSession.findUnique({
+            where: { id: sessionId },
+            select: { userId: true },
+          });
+          
+          const effectiveUserId = sessionWithUser?.userId || "public";
+          
+          // Chamar a IA diretamente (sem passar por HTTP)
+          const aiResult = await generateAgnesResponse(body, effectiveUserId);
+          const answer = aiResult.answer || 'Desculpe, não consegui gerar uma resposta no momento.';
+
+          // Enviar resposta via WhatsApp
+          if (answer) {
+
+            const WHATSAPP_SERVER_URL = process.env.BACKEND_WPP_CONNECT;
+            if (WHATSAPP_SERVER_URL) {
+              try {
+                const sendResponse = await axios.post(
+                  `${WHATSAPP_SERVER_URL}/${sessionName}/sendmessage`,
+                  {
+                    telnumber: phoneNumber,
+                    message: answer,
+                  },
+                  {
+                    timeout: 30000,
+                  }
+                );
+
+                if (sendResponse.data?.status) {
+                  console.log(`✅ Resposta da IA enviada automaticamente para ${phoneNumber}`);
+                } else {
+                  console.error(`❌ Erro ao enviar resposta da IA:`, sendResponse.data);
+                }
+              } catch (sendError: any) {
+                console.error(`❌ Erro ao enviar resposta da IA:`, sendError?.message || sendError);
+              }
+            }
+          }
+        }
+      } catch (aiError) {
+        console.error(`❌ Erro ao processar modo IA:`, aiError);
+        // Não lançar erro para não quebrar o processamento da mensagem
+      }
+    }
   } catch (error) {
     console.error("❌ Erro ao processar mensagem recebida:", error);
     throw error;

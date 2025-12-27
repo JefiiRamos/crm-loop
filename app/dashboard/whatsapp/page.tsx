@@ -288,6 +288,8 @@ const WhatsAppChats = () => {
   const [availableSessions, setAvailableSessions] = useState<any[]>([]);
   const [creatingChat, setCreatingChat] = useState(false);
   const [phoneError, setPhoneError] = useState<string | null>(null);
+  const [aiModeEnabled, setAiModeEnabled] = useState(false);
+  const [aiModeLoading, setAiModeLoading] = useState(false);
   const [showScheduledModal, setShowScheduledModal] = useState(false);
   const [scheduledItems, setScheduledItems] = useState<any[]>([]);
   const [loadingScheduled, setLoadingScheduled] = useState(false);
@@ -1085,6 +1087,27 @@ const WhatsAppChats = () => {
     }, 10000);
     return () => clearInterval(interval);
   }, [isMounted, showArchived]);
+
+  // Buscar status do modo IA quando um chat for selecionado
+  useEffect(() => {
+    if (!selectedChat?.sessionName) return;
+
+    const fetchAiMode = async () => {
+      try {
+        const response = await fetch(
+          `/api/whatsapp/ai-mode?sessionName=${encodeURIComponent(selectedChat.sessionName)}`
+        );
+        const data = await response.json();
+        if (data.success) {
+          setAiModeEnabled(data.aiModeEnabled || false);
+        }
+      } catch (error) {
+        console.error("Erro ao buscar modo IA:", error);
+      }
+    };
+
+    fetchAiMode();
+  }, [selectedChat?.sessionName]);
 
   // Buscar mensagens quando um chat for selecionado
   useEffect(() => {
@@ -4086,6 +4109,99 @@ const WhatsAppChats = () => {
                           marginLeft: "12px",
                         }}
                       >
+                        {/* Botão Toggle Modo IA */}
+                        <button
+                          onClick={async () => {
+                            if (!selectedChat?.sessionName || aiModeLoading) return;
+                            
+                            setAiModeLoading(true);
+                            try {
+                              const newState = !aiModeEnabled;
+                              const response = await fetch("/api/whatsapp/ai-mode", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({
+                                  sessionName: selectedChat.sessionName,
+                                  enabled: newState,
+                                }),
+                              });
+
+                              const data = await response.json();
+                              if (data.success) {
+                                setAiModeEnabled(data.aiModeEnabled);
+                                toast({
+                                  title: data.aiModeEnabled ? "🤖 Modo IA Ativado" : "👤 Modo Manual",
+                                  description: data.aiModeEnabled 
+                                    ? "A IA responderá automaticamente às mensagens recebidas"
+                                    : "Você responderá manualmente às mensagens",
+                                });
+                              } else {
+                                toast({
+                                  title: "Erro",
+                                  description: data.error || "Erro ao alterar modo IA",
+                                  variant: "destructive",
+                                });
+                              }
+                            } catch (error) {
+                              console.error("Erro ao alterar modo IA:", error);
+                              toast({
+                                title: "Erro",
+                                description: "Erro ao alterar modo IA",
+                                variant: "destructive",
+                              });
+                            } finally {
+                              setAiModeLoading(false);
+                            }
+                          }}
+                          title={aiModeEnabled ? "Desativar Modo IA" : "Ativar Modo IA"}
+                          disabled={aiModeLoading}
+                          style={{
+                            background: aiModeEnabled
+                              ? "linear-gradient(135deg, #10b981 0%, #059669 100%)"
+                              : "linear-gradient(135deg, var(--gray-400) 0%, var(--gray-500) 100%)",
+                            border: aiModeEnabled
+                              ? "2px solid #10b981"
+                              : "2px solid var(--gray-400)",
+                            borderRadius: "12px",
+                            padding: "8px 12px",
+                            fontSize: "12px",
+                            fontWeight: "600",
+                            color: "white",
+                            cursor: aiModeLoading ? "not-allowed" : "pointer",
+                            transition: "all 0.3s ease",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "8px",
+                            boxShadow: "var(--shadow-sm)",
+                            opacity: aiModeLoading ? 0.6 : 1,
+                          }}
+                          onMouseEnter={(e) => {
+                            if (!aiModeLoading) {
+                              e.currentTarget.style.transform = "translateY(-2px)";
+                              e.currentTarget.style.boxShadow = "var(--shadow-md)";
+                            }
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.transform = "translateY(0)";
+                            e.currentTarget.style.boxShadow = "var(--shadow-sm)";
+                          }}
+                        >
+                          {aiModeLoading ? (
+                            <div
+                              className="spinner-border spinner-border-sm"
+                              role="status"
+                              style={{ width: "14px", height: "14px" }}
+                            >
+                              <span className="visually-hidden">Carregando...</span>
+                            </div>
+                          ) : (
+                            <span style={{ fontSize: "16px" }}>
+                              {aiModeEnabled ? "🤖" : "👤"}
+                            </span>
+                          )}
+                          <span>{aiModeEnabled ? "IA Ativo" : "IA Inativo"}</span>
+                        </button>
+
                         <button
                           onClick={async () => {
                             setShowScheduledModal(true);
