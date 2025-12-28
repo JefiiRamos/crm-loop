@@ -904,12 +904,12 @@ export default function SimuladorPage() {
       <>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Seção Parâmetros */}
-          <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-purple-100/50">
-            <div className="absolute inset-0 bg-gradient-to-br from-purple-600/0 via-pink-600/0 to-purple-600/0 group-hover:from-purple-600/5 group-hover:via-pink-600/5 group-hover:to-purple-600/5 transition-all duration-500"></div>
-            <CardHeader className="border-b border-purple-100/50 pb-4 relative z-10 pt-6 px-6">
+          <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-blue-100/50">
+            <div className="absolute inset-0 bg-gradient-to-br from-blue-600/0 via-blue-500/0 to-blue-600/0 group-hover:from-blue-600/5 group-hover:via-blue-500/5 group-hover:to-blue-600/5 transition-all duration-500"></div>
+            <CardHeader className="border-b border-blue-100/50 pb-4 relative z-10 pt-6 px-6">
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-3">
-                  <div className="p-2 rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 group-hover:from-purple-600 group-hover:to-pink-600 transition-all duration-300 shadow-lg group-hover:shadow-purple-500/50 transform group-hover:rotate-6">
+                  <div className="p-2 rounded-xl bg-gradient-to-br from-blue-500 to-blue-400 group-hover:from-blue-600 group-hover:to-blue-500 transition-all duration-300 shadow-lg group-hover:shadow-blue-500/50 transform group-hover:rotate-6">
                     <List className="h-5 w-5 text-white" />
                   </div>
                   <CardTitle className="text-lg font-bold text-gray-900">
@@ -1360,7 +1360,7 @@ export default function SimuladorPage() {
               {/* Ajuste do botão para chamar o handler correto e garantir parâmetros válidos */}
               <div className="pt-2 flex justify-center">
                 <Button
-                  className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white px-8 py-3 rounded-xl text-base font-semibold shadow-lg hover:shadow-purple-500/50 transition-all duration-300"
+                  className="bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-700 text-white px-8 py-3 rounded-xl text-base font-semibold shadow-lg hover:shadow-blue-500/50 transition-all duration-300"
                   onClick={handleConsorcioReduzido}
                   type="button"
                   disabled={loadingConsorcio}
@@ -1379,9 +1379,9 @@ export default function SimuladorPage() {
           </Card>
 
           {/* Seção Lance */}
-          <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-purple-100/50">
-            <div className="absolute inset-0 bg-gradient-to-br from-purple-600/0 via-pink-600/0 to-purple-600/0 group-hover:from-purple-600/5 group-hover:via-pink-600/5 group-hover:to-purple-600/5 transition-all duration-500"></div>
-            <CardHeader className="border-b border-purple-100/50 pb-4 relative z-10 pt-6 px-6">
+          <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-blue-100/50">
+            <div className="absolute inset-0 bg-gradient-to-br from-blue-600/0 via-blue-500/0 to-blue-600/0 group-hover:from-blue-600/5 group-hover:via-blue-500/5 group-hover:to-blue-600/5 transition-all duration-500"></div>
+            <CardHeader className="border-b border-blue-100/50 pb-4 relative z-10 pt-6 px-6">
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-3">
                   <div className="p-2 rounded-xl bg-gradient-to-br from-green-500 to-emerald-500 group-hover:from-green-600 group-hover:to-emerald-600 transition-all duration-300 shadow-lg group-hover:shadow-green-500/50 transform group-hover:rotate-6">
@@ -1555,8 +1555,8 @@ export default function SimuladorPage() {
         <div className="mt-8">
           <div className="flex items-center justify-between mb-6">
             <div className="relative">
-              <div className="absolute -inset-2 bg-gradient-to-r from-purple-600/10 to-pink-600/10 rounded-xl blur-lg -z-10"></div>
-              <h3 className="text-2xl font-bold bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent">
+              <div className="absolute -inset-2 bg-gradient-to-r from-blue-600/10 to-blue-500/10 rounded-xl blur-lg -z-10"></div>
+              <h3 className="text-2xl font-bold bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 bg-clip-text text-transparent">
               Resultados da Simulação
             </h3>
             </div>
@@ -1581,7 +1581,7 @@ export default function SimuladorPage() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Card Sorteio - sempre visível */}
-            <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-purple-100/50">
+            <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-blue-100/50">
               <div className="absolute inset-0 bg-gradient-to-br from-blue-600/0 via-blue-600/0 to-blue-600/0 group-hover:from-blue-600/5 group-hover:via-blue-600/5 group-hover:to-blue-600/5 transition-all duration-500"></div>
               <CardHeader className="pb-3 relative z-10 pt-6 px-6">
                 <div className="flex items-center justify-between">
@@ -1678,12 +1678,12 @@ export default function SimuladorPage() {
 
             {/* Card Lance Fixo */}
             {paramsLance?.tipoLance === "lance-fixo" && (
-              <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-purple-100/50">
-                <div className="absolute inset-0 bg-gradient-to-br from-purple-600/0 via-pink-600/0 to-purple-600/0 group-hover:from-purple-600/5 group-hover:via-pink-600/5 group-hover:to-purple-600/5 transition-all duration-500"></div>
+              <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-blue-100/50">
+                <div className="absolute inset-0 bg-gradient-to-br from-blue-600/0 via-blue-500/0 to-blue-600/0 group-hover:from-blue-600/5 group-hover:via-blue-500/5 group-hover:to-blue-600/5 transition-all duration-500"></div>
                 <CardHeader className="pb-3 relative z-10 pt-6 px-6">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-3">
-                      <div className="p-2 rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 group-hover:from-purple-600 group-hover:to-pink-600 transition-all duration-300 shadow-lg group-hover:shadow-purple-500/50 transform group-hover:rotate-6">
+                      <div className="p-2 rounded-xl bg-gradient-to-br from-blue-500 to-blue-400 group-hover:from-blue-600 group-hover:to-blue-500 transition-all duration-300 shadow-lg group-hover:shadow-blue-500/50 transform group-hover:rotate-6">
                         <FileText className="h-4 w-4 text-white" />
                       </div>
                       <div>
@@ -1813,7 +1813,7 @@ export default function SimuladorPage() {
 
             {/* Card Lance Livre */}
             {paramsLance?.tipoLance === "lance-livre" && (
-              <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-purple-100/50">
+              <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-blue-100/50">
                 <div className="absolute inset-0 bg-gradient-to-br from-green-600/0 via-emerald-600/0 to-green-600/0 group-hover:from-green-600/5 group-hover:via-emerald-600/5 group-hover:to-green-600/5 transition-all duration-500"></div>
                 <CardHeader className="pb-3 relative z-10 pt-6 px-6">
                   <div className="flex items-center justify-between">
@@ -2260,8 +2260,8 @@ export default function SimuladorPage() {
       {/* Header Section */}
       <div className="flex items-center justify-between space-y-2 relative mb-8">
         <div className="relative z-10">
-          <div className="absolute -inset-4 bg-gradient-to-r from-purple-600/10 to-pink-600/10 rounded-3xl blur-2xl -z-10"></div>
-          <h2 className="text-5xl font-bold tracking-tight bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent animate-gradient">
+          <div className="absolute -inset-4 bg-gradient-to-r from-blue-600/10 to-blue-500/10 rounded-3xl blur-2xl -z-10"></div>
+          <h2 className="text-5xl font-bold tracking-tight bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 bg-clip-text text-transparent animate-gradient">
             Simuladores Financeiros
           </h2>
           <p className="text-gray-600 mt-3 text-lg font-medium">
@@ -2274,7 +2274,7 @@ export default function SimuladorPage() {
         onValueChange={(val) => setSelectedTab(val as any)}
         className="space-y-6"
       >
-        <TabsList className="bg-white/80 backdrop-blur-sm border border-purple-100/50 shadow-lg rounded-xl p-1.5 h-12 grid w-full grid-cols-2">
+        <TabsList className="bg-white/80 backdrop-blur-sm border border-blue-100/50 shadow-lg rounded-xl p-1.5 h-12 grid w-full grid-cols-2">
           <TabsTrigger 
             value="consorcio"
             className="rounded-lg font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-pink-600 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
@@ -2298,8 +2298,8 @@ export default function SimuladorPage() {
         <TabsContent value="home-equity" className="space-y-6">
           <div className="space-y-6">
             {/* Seção Cálculo */}
-            <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl border border-purple-100/50">
-              <CardHeader className="border-b border-purple-100/50 pb-4">
+            <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl border border-blue-100/50">
+              <CardHeader className="border-b border-blue-100/50 pb-4">
                 <CardTitle className="text-lg font-semibold text-gray-900">
                   Cálculo
                 </CardTitle>
@@ -2987,7 +2987,7 @@ export default function SimuladorPage() {
                 <div className="flex items-center gap-2">
                   {/* Gerar PDF (download) */}
                   <Button
-                    className="bg-purple-600 text-white"
+                    className="bg-blue-600 text-white"
                     onClick={async () => {
                       const lead = leads.find((l) => l.id === selectedLead);
                       const nomeLead =

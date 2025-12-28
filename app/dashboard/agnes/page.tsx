@@ -9,12 +9,12 @@ export default function DashboardAgnesPage() {
       {/* Header Section */}
       <div className="flex items-center justify-between space-y-2 relative">
         <div className="relative z-10">
-          <div className="absolute -inset-4 bg-gradient-to-r from-purple-600/10 to-pink-600/10 rounded-3xl blur-2xl -z-10"></div>
+          <div className="absolute -inset-4 bg-gradient-to-r from-blue-600/10 to-blue-500/10 rounded-3xl blur-2xl -z-10"></div>
           <div className="flex items-center gap-3">
-            <h2 className="text-5xl font-bold tracking-tight bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent animate-gradient">
+            <h2 className="text-5xl font-bold tracking-tight bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 bg-clip-text text-transparent animate-gradient">
               Agnes IA
             </h2>
-            <Sparkles className="h-8 w-8 text-purple-500 animate-pulse" />
+            <Sparkles className="h-8 w-8 text-blue-500 animate-pulse" />
           </div>
           <p className="text-gray-600 mt-3 text-lg font-medium">
             Sua assistente inteligente para responder perguntas sobre produtos, processos e muito mais

@@ -66,7 +66,7 @@ export function LoadingButton({
 
   const colorClasses = {
     blue: "text-blue-600",
-    purple: "text-purple-600",
+    purple: "text-blue-600",
     white: "text-white",
   };
 
@@ -101,7 +101,7 @@ export function LoadingSpinner({
 
   const colorClasses = {
     blue: "text-blue-600",
-    purple: "text-purple-600",
+    purple: "text-blue-600",
     white: "text-white",
     inline: "text-gray-600",
   };

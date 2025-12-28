@@ -73,8 +73,8 @@ export default function ActiveCampaignsPage() {
       {/* Header Section */}
       <div className="flex items-center justify-between space-y-2 relative">
         <div className="relative z-10">
-          <div className="absolute -inset-4 bg-gradient-to-r from-purple-600/10 to-pink-600/10 rounded-3xl blur-2xl -z-10"></div>
-          <h2 className="text-5xl font-bold tracking-tight bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent animate-gradient">
+          <div className="absolute -inset-4 bg-gradient-to-r from-blue-600/10 to-blue-500/10 rounded-3xl blur-2xl -z-10"></div>
+          <h2 className="text-5xl font-bold tracking-tight bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 bg-clip-text text-transparent animate-gradient">
             Campanhas Ativas
           </h2>
           <p className="text-gray-600 mt-3 text-lg font-medium">
@@ -84,7 +84,7 @@ export default function ActiveCampaignsPage() {
         <div className="flex items-center gap-4 relative z-10">
           <Button
           onClick={loadActiveCampaigns}
-            className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg hover:shadow-purple-500/50 transition-all duration-300 rounded-xl px-6 h-11 font-semibold"
+            className="bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-700 text-white shadow-lg hover:shadow-blue-500/50 transition-all duration-300 rounded-xl px-6 h-11 font-semibold"
         >
             <RefreshCw className="h-4 w-4 mr-2" /> Atualizar
           </Button>
@@ -113,10 +113,10 @@ export default function ActiveCampaignsPage() {
           ))}
         </div>
       ) : campaigns.length === 0 ? (
-        <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl overflow-hidden relative border border-purple-100/50">
+        <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl overflow-hidden relative border border-blue-100/50">
           <CardContent className="flex flex-col items-center justify-center py-20">
-            <div className="p-6 rounded-full bg-gradient-to-br from-purple-100 to-pink-100 mb-4">
-              <Send className="h-12 w-12 text-purple-600" />
+            <div className="p-6 rounded-full bg-gradient-to-br from-blue-100 to-blue-100 mb-4">
+              <Send className="h-12 w-12 text-blue-600" />
             </div>
             <h3 className="text-xl font-bold text-gray-800 mb-2">Nenhuma campanha ativa</h3>
             <p className="text-gray-600 text-center max-w-md">
@@ -129,17 +129,17 @@ export default function ActiveCampaignsPage() {
           {campaigns.map((c) => (
             <Card
               key={c.id}
-              className="relative cursor-pointer border-0 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:scale-[1.03] hover:-translate-y-1 bg-white/80 backdrop-blur-xl overflow-hidden group border border-purple-100/50"
+              className="relative cursor-pointer border-0 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:scale-[1.03] hover:-translate-y-1 bg-white/80 backdrop-blur-xl overflow-hidden group border border-blue-100/50"
               onClick={() => {
                 setSelectedCampaign(c);
                 loadCampaignMessages(c.id);
               }}
             >
               {/* Animated Background Gradient */}
-              <div className="absolute inset-0 bg-gradient-to-br from-purple-600/0 via-pink-600/0 to-purple-600/0 group-hover:from-purple-600/10 group-hover:via-pink-600/10 group-hover:to-purple-600/10 transition-all duration-500"></div>
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-600/0 via-blue-500/0 to-blue-600/0 group-hover:from-blue-600/10 group-hover:via-blue-500/10 group-hover:to-blue-600/10 transition-all duration-500"></div>
               
               {/* Glow Effect */}
-              <div className="absolute -inset-1 bg-gradient-to-r from-purple-600 to-pink-600 rounded-2xl opacity-0 group-hover:opacity-20 blur-xl transition-opacity duration-500 -z-10"></div>
+              <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 to-blue-500 rounded-2xl opacity-0 group-hover:opacity-20 blur-xl transition-opacity duration-500 -z-10"></div>
               {/* Botões de ação no canto superior direito */}
               <div className="absolute top-4 right-4 flex gap-2 z-20">
                 <Button
@@ -187,7 +187,7 @@ export default function ActiveCampaignsPage() {
               <CardHeader className="pb-4 relative z-10 pt-6 px-6">
                 <div className="flex items-start justify-between gap-3 mb-4">
                   <div className="flex items-center gap-3 flex-1 min-w-0">
-                    <div className="p-2.5 rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 group-hover:from-purple-600 group-hover:to-pink-600 transition-all duration-300 shadow-lg group-hover:shadow-purple-500/50 transform group-hover:rotate-6 flex-shrink-0">
+                    <div className="p-2.5 rounded-xl bg-gradient-to-br from-blue-500 to-blue-400 group-hover:from-blue-600 group-hover:to-blue-500 transition-all duration-300 shadow-lg group-hover:shadow-blue-500/50 transform group-hover:rotate-6 flex-shrink-0">
                       <Send className="h-5 w-5 text-white" />
                     </div>
                     <CardTitle className="text-lg font-bold text-gray-800 truncate">
@@ -199,8 +199,8 @@ export default function ActiveCampaignsPage() {
                 {/* Informações de Agendamento e Delay */}
                 <div className="space-y-2">
                 {c.scheduledAt && (
-                    <div className="flex items-center gap-2 text-xs text-gray-600 bg-purple-50/50 rounded-lg px-3 py-2">
-                      <Calendar className="h-3.5 w-3.5 text-purple-600 flex-shrink-0" />
+                    <div className="flex items-center gap-2 text-xs text-gray-600 bg-blue-50/50 rounded-lg px-3 py-2">
+                      <Calendar className="h-3.5 w-3.5 text-blue-600 flex-shrink-0" />
                       <span className="font-medium">Agendada para:{" "}
                       <span className="text-gray-800">
                     {new Date(c.scheduledAt).toLocaleString("pt-BR", {
@@ -214,8 +214,8 @@ export default function ActiveCampaignsPage() {
                       </span>
                     </div>
                 )}
-                  <div className="flex items-center gap-2 text-xs text-gray-600 bg-purple-50/50 rounded-lg px-3 py-2">
-                    <Clock className="h-3.5 w-3.5 text-purple-600 flex-shrink-0" />
+                  <div className="flex items-center gap-2 text-xs text-gray-600 bg-blue-50/50 rounded-lg px-3 py-2">
+                    <Clock className="h-3.5 w-3.5 text-blue-600 flex-shrink-0" />
                     <span className="font-medium">Delay entre mensagens: <span className="text-gray-800 font-bold">{c.delay / 1000}s</span></span>
                   </div>
                 </div>
@@ -267,11 +267,11 @@ export default function ActiveCampaignsPage() {
           setExpanded(null);
         }}
       >
-        <DialogContent className="max-w-3xl bg-white/95 backdrop-blur-xl border-purple-100/50 shadow-2xl">
+        <DialogContent className="max-w-3xl bg-white/95 backdrop-blur-xl border-blue-100/50 shadow-2xl">
           <DialogHeader className="pb-4">
-            <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent">
+            <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 bg-clip-text text-transparent">
               <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-gradient-to-br from-purple-500 to-pink-500">
+                <div className="p-2 rounded-lg bg-gradient-to-br from-blue-500 to-blue-400">
                   <Users className="h-5 w-5 text-white" />
                 </div>
               Mensagens da campanha: {selectedCampaign?.name}
@@ -281,7 +281,7 @@ export default function ActiveCampaignsPage() {
 
           <div className="flex items-center gap-2 mb-4">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-purple-400" />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-blue-400" />
             <Input
               placeholder="Pesquisar por contato ou conteúdo..."
               value={search}
@@ -292,24 +292,24 @@ export default function ActiveCampaignsPage() {
                   loadCampaignMessages(selectedCampaign.id, q);
                 }
               }}
-                className="pl-10 bg-white/80 border-purple-200/50 focus:border-purple-500 focus:ring-purple-500/20 rounded-xl"
+                className="pl-10 bg-white/80 border-blue-200/50 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl"
             />
             </div>
           </div>
 
           {contacts.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12">
-              <div className="p-4 rounded-full bg-gradient-to-br from-purple-100 to-pink-100 mb-3">
-                <Users className="h-8 w-8 text-purple-600" />
+              <div className="p-4 rounded-full bg-gradient-to-br from-blue-100 to-blue-100 mb-3">
+                <Users className="h-8 w-8 text-blue-600" />
               </div>
               <p className="text-sm text-gray-600 font-medium">
               Nenhum contato encontrado.
             </p>
             </div>
           ) : (
-            <ul className="divide-y divide-purple-100/50 max-h-96 overflow-y-auto rounded-lg">
+            <ul className="divide-y divide-blue-100/50 max-h-96 overflow-y-auto rounded-lg">
               {contacts.map((c) => (
-                <li key={c.contact} className="py-3 hover:bg-purple-50/30 transition-colors duration-200 rounded-lg px-2">
+                <li key={c.contact} className="py-3 hover:bg-blue-50/30 transition-colors duration-200 rounded-lg px-2">
                   <div
                     className="flex justify-between items-center cursor-pointer"
                     onClick={() =>
@@ -319,20 +319,20 @@ export default function ActiveCampaignsPage() {
                     <p className="font-semibold text-gray-800">{c.contact}</p>
                     <Badge 
                       variant="outline"
-                      className="bg-gradient-to-r from-purple-50 to-pink-50 text-purple-700 border-purple-200/50 font-semibold"
+                      className="bg-gradient-to-r from-blue-50 to-blue-50 text-blue-700 border-blue-200/50 font-semibold"
                     >
                       {c.messages.length} mensagens
                     </Badge>
                   </div>
 
                   {expanded === c.contact && (
-                    <ul className="ml-4 mt-3 space-y-2 border-l-2 border-purple-200 pl-4">
+                    <ul className="ml-4 mt-3 space-y-2 border-l-2 border-blue-200 pl-4">
                       {c.messages.map((msg: any) => (
-                        <li key={msg.id} className="bg-white/80 border border-purple-100/50 p-3 rounded-lg shadow-sm hover:shadow-md transition-all duration-200">
+                        <li key={msg.id} className="bg-white/80 border border-blue-100/50 p-3 rounded-lg shadow-sm hover:shadow-md transition-all duration-200">
                           <p className="text-sm text-gray-800 font-medium mb-1">{msg.text || "[mídia]"}</p>
                           <div className="flex items-center gap-2 text-xs text-gray-500">
                             <span>{new Date(msg.updatedAt).toLocaleString()}</span>
-                            <span className="text-purple-600">•</span>
+                            <span className="text-blue-600">•</span>
                             <Badge 
                               variant="outline" 
                               className={`text-[10px] px-2 py-0.5 ${

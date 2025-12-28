@@ -18,9 +18,7 @@ export default function DashboardLayout({
           <div className="flex-1 flex flex-col overflow-hidden">
             <HeaderNav />
             <main className="flex-1 overflow-auto p-4 pt-4 bg-gradient-to-br from-slate-50 via-white to-purple-50/30">
-              <div className="max-w-7xl mx-auto">
-              {children}
-              </div>
+              <div className=" mx-auto">{children}</div>
             </main>
           </div>
         </SidebarProvider>

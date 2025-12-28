@@ -21,10 +21,10 @@ export function HeaderNav() {
 
   if (status === "loading") {
     return (
-      <header className="top-0 z-40 w-full bg-white/80 backdrop-blur-xl supports-[backdrop-filter]:bg-white/80 border-b border-purple-100/50 shadow-sm">
+      <header className="top-0 z-40 w-full bg-white/80 backdrop-blur-xl supports-[backdrop-filter]:bg-white/80 border-b border-blue-100/50 shadow-sm">
         <div className="container flex flex-col items-center py-2">
           <div className="h-12 w-auto mb-2 relative">
-            <div className="absolute inset-0 bg-gradient-to-r from-purple-600/20 to-pink-600/20 rounded-2xl blur-xl -z-10"></div>
+            <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 to-blue-500/20 rounded-2xl blur-xl -z-10"></div>
               <img
               src="/images/loop-logo-gradient (1).png"
               alt="Loop"
@@ -33,11 +33,11 @@ export function HeaderNav() {
             </div>
           <div className="w-full flex items-center justify-between px-4">
             <div className="relative flex-1 max-w-md group">
-              <div className="absolute inset-0 bg-gradient-to-r from-purple-100 to-pink-100 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 blur-sm"></div>
-              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-purple-400 z-10" />
+              <div className="absolute inset-0 bg-gradient-to-r from-blue-100 to-blue-100 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 blur-sm"></div>
+              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-blue-400 z-10" />
               <Input
                 placeholder="Buscar leads, propostas..."
-                className="pl-12 pr-4 h-12 w-full bg-white/80 border-purple-200/50 focus:border-purple-500 focus:ring-purple-500/20 rounded-xl shadow-sm backdrop-blur-sm transition-all duration-300 relative z-10"
+                className="pl-12 pr-4 h-12 w-full bg-white/80 border-blue-200/50 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl shadow-sm backdrop-blur-sm transition-all duration-300 relative z-10"
               />
             </div>
             <div className="flex items-center space-x-4 ml-4">
@@ -50,10 +50,10 @@ export function HeaderNav() {
   }
 
   return (
-    <header className="top-0 z-40 w-full bg-white/80 backdrop-blur-xl supports-[backdrop-filter]:bg-white/80 border-b border-purple-100/50 shadow-sm">
+    <header className="top-0 z-40 w-full bg-white/80 backdrop-blur-xl supports-[backdrop-filter]:bg-white/80 border-b border-blue-100/50 shadow-sm">
       <div className="container flex flex-col items-center py-2">
           <div className="h-12 w-auto mb-2 relative">
-            <div className="absolute inset-0 bg-gradient-to-r from-purple-600/20 to-pink-600/20 rounded-2xl blur-xl -z-10"></div>
+            <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 to-blue-500/20 rounded-2xl blur-xl -z-10"></div>
             <img
               src="/images/loop-logo-gradient (1).png"
               alt="Loop"
@@ -62,11 +62,11 @@ export function HeaderNav() {
           </div>
           <div className="w-full flex items-center justify-between px-4">
             <div className="relative flex-1 max-w-md group">
-              <div className="absolute inset-0 bg-gradient-to-r from-purple-100 to-pink-100 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 blur-sm"></div>
-              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-purple-400 z-10" />
+              <div className="absolute inset-0 bg-gradient-to-r from-blue-100 to-blue-100 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 blur-sm"></div>
+              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-blue-400 z-10" />
             <Input
               placeholder="Buscar leads, propostas..."
-                className="pl-12 pr-4 h-12 w-full bg-white/80 border-purple-200/50 focus:border-purple-500 focus:ring-purple-500/20 rounded-xl shadow-sm backdrop-blur-sm transition-all duration-300 relative z-10"
+                className="pl-12 pr-4 h-12 w-full bg-white/80 border-blue-200/50 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl shadow-sm backdrop-blur-sm transition-all duration-300 relative z-10"
             />
           </div>
           <div className="flex items-center space-x-4 ml-4">

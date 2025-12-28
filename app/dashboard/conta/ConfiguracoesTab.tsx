@@ -156,16 +156,16 @@ export function ConfiguracoesTab({ user }: { user: any }) {
     <TabsContent value="settings" className="space-y-6">
       <div className="space-y-8">
         {/* Dados Pessoais */}
-        <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-purple-100/50">
+        <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-blue-100/50">
           {/* Animated Background Gradient */}
-          <div className="absolute inset-0 bg-gradient-to-br from-purple-600/0 via-pink-600/0 to-purple-600/0 group-hover:from-purple-600/5 group-hover:via-pink-600/5 group-hover:to-purple-600/5 transition-all duration-500"></div>
+          <div className="absolute inset-0 bg-gradient-to-br from-blue-600/0 via-blue-500/0 to-blue-600/0 group-hover:from-blue-600/5 group-hover:via-blue-500/5 group-hover:to-blue-600/5 transition-all duration-500"></div>
           
           {/* Glow Effect */}
-          <div className="absolute -inset-1 bg-gradient-to-r from-purple-600 to-pink-600 rounded-2xl opacity-0 group-hover:opacity-20 blur-xl transition-opacity duration-500 -z-10"></div>
+          <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 to-blue-500 rounded-2xl opacity-0 group-hover:opacity-20 blur-xl transition-opacity duration-500 -z-10"></div>
           
-          <CardHeader className="relative z-10 pt-6 px-6 pb-4 border-b border-purple-100/50">
+          <CardHeader className="relative z-10 pt-6 px-6 pb-4 border-b border-blue-100/50">
             <div className="flex items-center space-x-3">
-              <div className="p-2 rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 group-hover:from-purple-600 group-hover:to-pink-600 transition-all duration-300 shadow-lg group-hover:shadow-purple-500/50 transform group-hover:rotate-6">
+              <div className="p-2 rounded-xl bg-gradient-to-br from-blue-500 to-blue-400 group-hover:from-blue-600 group-hover:to-blue-500 transition-all duration-300 shadow-lg group-hover:shadow-blue-500/50 transform group-hover:rotate-6">
                 <User className="w-5 h-5 text-white" />
               </div>
               <div>
@@ -189,7 +189,7 @@ export function ConfiguracoesTab({ user }: { user: any }) {
                     setPersonalData({ ...personalData, name: e.target.value })
                   }
                   placeholder="Seu nome completo"
-                  className="h-11 border-purple-200/50 focus:border-purple-500 focus:ring-purple-500/20 bg-white/80 backdrop-blur-sm transition-all duration-300"
+                  className="h-11 border-blue-200/50 focus:border-blue-500 focus:ring-blue-500/20 bg-white/80 backdrop-blur-sm transition-all duration-300"
                 />
               </div>
               <div className="space-y-2">
@@ -202,7 +202,7 @@ export function ConfiguracoesTab({ user }: { user: any }) {
                     setPersonalData({ ...personalData, email: e.target.value })
                   }
                   placeholder="seu@email.com"
-                  className="h-11 border-purple-200/50 focus:border-purple-500 focus:ring-purple-500/20 bg-white/80 backdrop-blur-sm transition-all duration-300"
+                  className="h-11 border-blue-200/50 focus:border-blue-500 focus:ring-blue-500/20 bg-white/80 backdrop-blur-sm transition-all duration-300"
                 />
               </div>
               <div className="space-y-2">
@@ -217,7 +217,7 @@ export function ConfiguracoesTab({ user }: { user: any }) {
                     })
                   }
                   placeholder="Seu cargo na empresa"
-                  className="h-11 border-purple-200/50 focus:border-purple-500 focus:ring-purple-500/20 bg-white/80 backdrop-blur-sm transition-all duration-300"
+                  className="h-11 border-blue-200/50 focus:border-blue-500 focus:ring-blue-500/20 bg-white/80 backdrop-blur-sm transition-all duration-300"
                 />
               </div>
               <div className="space-y-2">
@@ -229,7 +229,7 @@ export function ConfiguracoesTab({ user }: { user: any }) {
                     setPersonalData({ ...personalData, phone: e.target.value })
                   }
                   placeholder="(11) 99999-9999"
-                  className="h-11 border-purple-200/50 focus:border-purple-500 focus:ring-purple-500/20 bg-white/80 backdrop-blur-sm transition-all duration-300"
+                  className="h-11 border-blue-200/50 focus:border-blue-500 focus:ring-blue-500/20 bg-white/80 backdrop-blur-sm transition-all duration-300"
                 />
               </div>
               <div className="space-y-2">
@@ -241,7 +241,7 @@ export function ConfiguracoesTab({ user }: { user: any }) {
                     setPersonalData({ ...personalData, cpf: e.target.value })
                   }
                   placeholder="000.000.000-00"
-                  className="h-11 border-purple-200/50 focus:border-purple-500 focus:ring-purple-500/20 bg-white/80 backdrop-blur-sm transition-all duration-300"
+                  className="h-11 border-blue-200/50 focus:border-blue-500 focus:ring-blue-500/20 bg-white/80 backdrop-blur-sm transition-all duration-300"
                 />
               </div>
               <div className="space-y-2">
@@ -256,7 +256,7 @@ export function ConfiguracoesTab({ user }: { user: any }) {
                       birthDate: e.target.value,
                     })
                   }
-                  className="h-11 border-purple-200/50 focus:border-purple-500 focus:ring-purple-500/20 bg-white/80 backdrop-blur-sm transition-all duration-300"
+                  className="h-11 border-blue-200/50 focus:border-blue-500 focus:ring-blue-500/20 bg-white/80 backdrop-blur-sm transition-all duration-300"
                 />
               </div>
               <div className="md:col-span-2 space-y-2">
@@ -271,12 +271,12 @@ export function ConfiguracoesTab({ user }: { user: any }) {
                     })
                   }
                   placeholder="Seu endereço completo"
-                  className="h-11 border-purple-200/50 focus:border-purple-500 focus:ring-purple-500/20 bg-white/80 backdrop-blur-sm transition-all duration-300"
+                  className="h-11 border-blue-200/50 focus:border-blue-500 focus:ring-blue-500/20 bg-white/80 backdrop-blur-sm transition-all duration-300"
                 />
               </div>
               <div className="md:col-span-2 space-y-2">
                 <Label className="text-sm font-semibold text-gray-700">Foto de Perfil</Label>
-                <div className="bg-purple-50/50 rounded-xl p-4 border border-purple-100/50">
+                <div className="bg-blue-50/50 rounded-xl p-4 border border-blue-100/50">
                   <AvatarUploader
                     initialUrl={userData?.avatarUrl || user?.avatarUrl || user?.image}
                     name={personalData.name || userData?.name || user?.name}
@@ -288,7 +288,7 @@ export function ConfiguracoesTab({ user }: { user: any }) {
         </Card>
 
         {/* Dados da Empresa */}
-        <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-purple-100/50">
+        <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-blue-100/50">
           {/* Animated Background Gradient */}
           <div className="absolute inset-0 bg-gradient-to-br from-blue-600/0 via-indigo-600/0 to-blue-600/0 group-hover:from-blue-600/5 group-hover:via-indigo-600/5 group-hover:to-blue-600/5 transition-all duration-500"></div>
           
@@ -523,12 +523,12 @@ export function ConfiguracoesTab({ user }: { user: any }) {
         </Card>
 
         {/* Botão de Salvar */}
-        <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl overflow-hidden relative border border-purple-100/50">
+        <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl overflow-hidden relative border border-blue-100/50">
           <CardContent className="pt-6 px-6 pb-6">
             <Button
               onClick={saveUserData}
               disabled={loading}
-              className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg hover:shadow-purple-500/50 transition-all duration-300 rounded-xl h-12 text-base font-semibold"
+              className="w-full bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-700 text-white shadow-lg hover:shadow-blue-500/50 transition-all duration-300 rounded-xl h-12 text-base font-semibold"
               size="lg"
             >
               {loading ? (

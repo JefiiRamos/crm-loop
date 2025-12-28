@@ -47,11 +47,11 @@ const pipelineColumns = [
   },
   { id: "aprovacao", title: "Vistoria", color: "bg-orange-500", count: 4 },
   { id: "negociacao", title: "Jurídico", color: "bg-yellow-500", count: 6 },
-  { id: "documentacao", title: "Aprovação", color: "bg-purple-500", count: 3 },
+  { id: "documentacao", title: "Aprovação", color: "bg-blue-500", count: 3 },
   {
     id: "assinatura",
     title: "Contrato Assinado",
-    color: "bg-pink-500",
+    color: "bg-blue-500",
     count: 2,
   },
   { id: "fechado", title: "Cancelado", color: "bg-green-500", count: 5 },
@@ -166,7 +166,7 @@ export default function PropostasPage() {
       Quente: "bg-red-100 text-red-800",
       Morno: "bg-yellow-100 text-yellow-800",
       Frio: "bg-blue-100 text-blue-800",
-      Premium: "bg-purple-100 text-purple-800",
+      Premium: "bg-blue-100 text-blue-800",
       Auto: "bg-green-100 text-green-800",
       Moto: "bg-orange-100 text-orange-800",
       Imóvel: "bg-indigo-100 text-indigo-800",
@@ -747,8 +747,8 @@ export default function PropostasPage() {
       {/* Header Section */}
       <div className="flex items-center justify-between space-y-2 relative">
         <div className="relative z-10">
-          <div className="absolute -inset-4 bg-gradient-to-r from-purple-600/10 to-pink-600/10 rounded-3xl blur-2xl -z-10"></div>
-          <h2 className="text-5xl font-bold tracking-tight bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent animate-gradient">
+          <div className="absolute -inset-4 bg-gradient-to-r from-blue-600/10 to-blue-500/10 rounded-3xl blur-2xl -z-10"></div>
+          <h2 className="text-5xl font-bold tracking-tight bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 bg-clip-text text-transparent animate-gradient">
             Pipeline de Propostas
           </h2>
           <p className="text-gray-600 mt-3 text-lg font-medium">
@@ -757,14 +757,14 @@ export default function PropostasPage() {
         </div>
         <div className="flex items-center gap-3 relative z-10">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-purple-400" />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-blue-400" />
             <Input 
               placeholder="Buscar propostas..." 
-              className="pl-10 w-64 bg-white/80 backdrop-blur-sm border-purple-200/50 focus:border-purple-500 focus:ring-purple-500/20 rounded-xl shadow-sm" 
+              className="pl-10 w-64 bg-white/80 backdrop-blur-sm border-blue-200/50 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl shadow-sm" 
             />
           </div>
         <Link href="/dashboard/propostas/nova">
-            <Button className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg hover:shadow-purple-500/50 transition-all duration-300 rounded-xl px-6 h-11 font-semibold">
+            <Button className="bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-700 text-white shadow-lg hover:shadow-blue-500/50 transition-all duration-300 rounded-xl px-6 h-11 font-semibold">
             + Nova Proposta
           </Button>
         </Link>
@@ -774,7 +774,7 @@ export default function PropostasPage() {
       {/* 📊 Resumo Financeiro */}
       {summary && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-          <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:scale-[1.03] hover:-translate-y-1 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-purple-100/50">
+          <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:scale-[1.03] hover:-translate-y-1 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-blue-100/50">
             <div className="absolute inset-0 bg-gradient-to-br from-blue-600/0 via-blue-600/0 to-blue-600/0 group-hover:from-blue-600/10 group-hover:via-blue-600/10 group-hover:to-blue-600/10 transition-all duration-500"></div>
             <CardContent className="p-6 relative z-10">
               <p className="text-sm text-gray-600 font-medium mb-2">💼 Em Negociação</p>
@@ -783,7 +783,7 @@ export default function PropostasPage() {
               </p>
             </CardContent>
           </Card>
-          <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:scale-[1.03] hover:-translate-y-1 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-purple-100/50">
+          <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:scale-[1.03] hover:-translate-y-1 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-blue-100/50">
             <div className="absolute inset-0 bg-gradient-to-br from-red-600/0 via-red-600/0 to-red-600/0 group-hover:from-red-600/10 group-hover:via-red-600/10 group-hover:to-red-600/10 transition-all duration-500"></div>
             <CardContent className="p-6 relative z-10">
               <p className="text-sm text-gray-600 font-medium mb-2">❌ Canceladas</p>
@@ -792,7 +792,7 @@ export default function PropostasPage() {
               </p>
             </CardContent>
           </Card>
-          <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:scale-[1.03] hover:-translate-y-1 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-purple-100/50">
+          <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:scale-[1.03] hover:-translate-y-1 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-blue-100/50">
             <div className="absolute inset-0 bg-gradient-to-br from-orange-600/0 via-orange-600/0 to-orange-600/0 group-hover:from-orange-600/10 group-hover:via-orange-600/10 group-hover:to-orange-600/10 transition-all duration-500"></div>
             <CardContent className="p-6 relative z-10">
               <p className="text-sm text-gray-600 font-medium mb-2">📑 Em Processo</p>
@@ -801,7 +801,7 @@ export default function PropostasPage() {
               </p>
             </CardContent>
           </Card>
-          <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:scale-[1.03] hover:-translate-y-1 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-purple-100/50">
+          <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:scale-[1.03] hover:-translate-y-1 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-blue-100/50">
             <div className="absolute inset-0 bg-gradient-to-br from-green-600/0 via-green-600/0 to-green-600/0 group-hover:from-green-600/10 group-hover:via-green-600/10 group-hover:to-green-600/10 transition-all duration-500"></div>
             <CardContent className="p-6 relative z-10">
               <p className="text-sm text-gray-600 font-medium mb-2">✅ Contrato Assinado</p>
@@ -825,8 +825,8 @@ export default function PropostasPage() {
             onDragOver={handleDragOver}
             onDrop={(e) => handleDrop(e, column.id)}
           >
-            <Card className="h-full shadow-xl border-0 bg-white/80 backdrop-blur-xl border border-purple-100/50">
-              <CardHeader className="pb-4 bg-gradient-to-r from-purple-50/50 to-pink-50/50 rounded-t-lg">
+            <Card className="h-full shadow-xl border-0 bg-white/80 backdrop-blur-xl border border-blue-100/50">
+              <CardHeader className="pb-4 bg-gradient-to-r from-blue-50/50 to-blue-50/50 rounded-t-lg">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-3">
                     <div
@@ -873,7 +873,7 @@ export default function PropostasPage() {
                         <div className="flex items-center space-x-2">
                           <Avatar className="h-7 w-7">
                             <AvatarImage src="/placeholder.svg" />
-                            <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-white text-xs">
+                            <AvatarFallback className="bg-gradient-to-br from-blue-500 to-blue-600 text-white text-xs">
                               {proposal.client
                                 .split(" ")
                                 .map((n: string) => n[0])
@@ -2267,8 +2267,8 @@ export default function PropostasPage() {
                     {/* Arquivos da Proposta */}
                     {fullDetailsData.proposal?.arquivos &&
                       fullDetailsData.proposal.arquivos.length > 0 && (
-                        <div className="border border-purple-200 rounded-lg p-4 bg-purple-50">
-                          <h4 className="font-medium text-purple-800 mb-2 flex items-center justify-between">
+                        <div className="border border-blue-200 rounded-lg p-4 bg-blue-50">
+                          <h4 className="font-medium text-blue-800 mb-2 flex items-center justify-between">
                             <span>📎 Arquivos da Proposta</span>
 
                             {/* Botão para baixar tudo em ZIP */}

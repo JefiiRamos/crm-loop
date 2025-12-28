@@ -114,7 +114,7 @@ export function PermissoesTab({ user }: { user: any }) {
       label: "Propostas",
       description: "Criação e gerenciamento de propostas",
       icon: FileText,
-      color: "bg-purple-100 text-purple-600"
+      color: "bg-blue-100 text-blue-600"
     },
     {
       key: "simuladores",
@@ -135,7 +135,7 @@ export function PermissoesTab({ user }: { user: any }) {
       label: "Campanhas",
       description: "Gerenciamento de campanhas de marketing",
       icon: Target,
-      color: "bg-pink-100 text-pink-600"
+      color: "bg-blue-100 text-pink-600"
     },
     {
       key: "equipe",

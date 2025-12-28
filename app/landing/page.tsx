@@ -63,7 +63,7 @@ const plans = [
       "Todos os recursos do Essencial",
     ],
     icon: Zap,
-    color: "from-purple-500 to-pink-500",
+    color: "from-blue-500 to-blue-400",
   },
   {
     id: "gestor",
@@ -100,7 +100,7 @@ const plans = [
       "Suporte priorizado",
     ],
     icon: Building2,
-    color: "from-indigo-500 to-purple-500",
+    color: "from-blue-500 to-blue-600",
   },
 ];
 
@@ -121,7 +121,7 @@ const features = [
     icon: Calculator,
     title: "Simuladores",
     description: "Crie e envie simulações personalizadas para seus clientes de forma rápida e profissional.",
-    color: "from-purple-500 to-pink-500",
+    color: "from-blue-500 to-blue-400",
   },
   {
     icon: Calendar,
@@ -133,13 +133,13 @@ const features = [
     icon: Send,
     title: "Campanhas",
     description: "Crie e gerencie campanhas de marketing com segmentação avançada e automações.",
-    color: "from-indigo-500 to-purple-500",
+    color: "from-blue-500 to-blue-600",
   },
   {
     icon: BarChart3,
     title: "Relatórios",
     description: "Acompanhe métricas, performance da equipe e resultados com relatórios detalhados.",
-    color: "from-pink-500 to-rose-500",
+    color: "from-blue-400 to-blue-500",
   },
 ];
 
@@ -176,11 +176,11 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-white">
       {/* Navigation Bar */}
-      <nav className="fixed top-0 w-full z-50 bg-white/90 backdrop-blur-xl border-b border-purple-100/50 shadow-sm">
+      <nav className="fixed top-0 w-full z-50 bg-white/90 backdrop-blur-xl border-b border-blue-100/50 shadow-sm">
         <div className="container mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="h-10 w-auto relative">
-              <div className="absolute inset-0 bg-gradient-to-r from-purple-600/20 to-pink-600/20 rounded-2xl blur-xl -z-10"></div>
+              <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 to-blue-500/20 rounded-2xl blur-xl -z-10"></div>
               <img
                 src="/images/loop-logo-gradient (1).png"
                 alt="Loop"
@@ -191,20 +191,20 @@ export default function LandingPage() {
               <Button
                 variant="ghost"
                 onClick={scrollToPlans}
-                className="text-gray-700 hover:text-purple-600 font-medium"
+                className="text-gray-700 hover:text-blue-600 font-medium"
               >
                 Planos
               </Button>
               <Link href="/login">
                 <Button
                   variant="outline"
-                  className="border-purple-200 text-purple-700 hover:bg-purple-50 font-medium"
+                  className="border-blue-200 text-blue-700 hover:bg-blue-50 font-medium"
                 >
                   Entrar
                 </Button>
               </Link>
               <Link href="/login">
-                <Button className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg hover:shadow-purple-500/50 transition-all duration-300 font-semibold">
+                <Button className="bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-700 text-white shadow-lg hover:shadow-blue-500/50 transition-all duration-300 font-semibold">
                   Começar agora
                 </Button>
               </Link>
@@ -215,16 +215,16 @@ export default function LandingPage() {
 
       {/* Hero Section */}
       <section className="pt-32 pb-20 px-6 relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-purple-50/50 via-white to-pink-50/50"></div>
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-50/50 via-white to-blue-50/50"></div>
         <div className="container mx-auto max-w-6xl relative z-10">
           <div className="text-center space-y-8">
             <div className="inline-block">
-              <Badge className="bg-gradient-to-r from-purple-100 to-pink-100 text-purple-700 border-purple-200 px-4 py-2 text-sm font-semibold mb-6">
+              <Badge className="bg-gradient-to-r from-blue-100 to-blue-100 text-blue-700 border-blue-200 px-4 py-2 text-sm font-semibold mb-6">
                 🚀 A solução completa para seu negócio
               </Badge>
             </div>
             <h1 className="text-6xl md:text-7xl font-bold tracking-tight">
-              <span className="bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent animate-gradient">
+              <span className="bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 bg-clip-text text-transparent animate-gradient">
                 Gerencie seu negócio
               </span>
               <br />
@@ -238,7 +238,7 @@ export default function LandingPage() {
               <Link href="/login">
                 <Button
                   size="lg"
-                  className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg hover:shadow-purple-500/50 transition-all duration-300 text-lg px-8 py-6 font-semibold rounded-xl"
+                  className="bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-700 text-white shadow-lg hover:shadow-blue-500/50 transition-all duration-300 text-lg px-8 py-6 font-semibold rounded-xl"
                 >
                   Começar gratuitamente
                   <ArrowRight className="ml-2 h-5 w-5" />
@@ -248,7 +248,7 @@ export default function LandingPage() {
                 size="lg"
                 variant="outline"
                 onClick={scrollToPlans}
-                className="border-2 border-purple-200 text-purple-700 hover:bg-purple-50 text-lg px-8 py-6 font-semibold rounded-xl"
+                className="border-2 border-blue-200 text-blue-700 hover:bg-blue-50 text-lg px-8 py-6 font-semibold rounded-xl"
               >
                 Ver planos
               </Button>
@@ -268,9 +268,9 @@ export default function LandingPage() {
           </div>
 
           {/* Hero Image/Demo */}
-          <div className="mt-16 rounded-2xl overflow-hidden shadow-2xl border border-purple-100/50 hover:shadow-purple-500/20 transition-shadow duration-500">
-            <div className="bg-gradient-to-br from-purple-50 via-white to-pink-50 p-8">
-              <div className="bg-white rounded-xl p-6 shadow-lg border border-purple-100/50">
+          <div className="mt-16 rounded-2xl overflow-hidden shadow-2xl border border-blue-100/50 hover:shadow-blue-500/20 transition-shadow duration-500">
+            <div className="bg-gradient-to-br from-blue-50 via-white to-blue-50 p-8">
+              <div className="bg-white rounded-xl p-6 shadow-lg border border-blue-100/50">
                 <div className="space-y-4">
                   {/* Browser Window */}
                   <div className="flex gap-2 mb-4">
@@ -284,7 +284,7 @@ export default function LandingPage() {
                   {/* Dashboard Preview */}
                   <div className="space-y-3">
                     <div className="grid grid-cols-3 gap-3">
-                      <div className="h-24 bg-gradient-to-br from-purple-500 to-pink-500 rounded-lg shadow-md flex items-center justify-center">
+                      <div className="h-24 bg-gradient-to-br from-blue-500 to-blue-400 rounded-lg shadow-md flex items-center justify-center">
                         <MessageCircle className="h-8 w-8 text-white" />
                       </div>
                       <div className="h-24 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-lg shadow-md flex items-center justify-center">
@@ -295,11 +295,11 @@ export default function LandingPage() {
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-3">
-                      <div className="h-20 bg-gradient-to-r from-indigo-100 to-purple-100 rounded-lg border border-purple-200/50 flex items-center justify-center">
-                        <Calculator className="h-6 w-6 text-purple-600" />
+                      <div className="h-20 bg-gradient-to-r from-blue-100 to-blue-200 rounded-lg border border-blue-200/50 flex items-center justify-center">
+                        <Calculator className="h-6 w-6 text-blue-600" />
                       </div>
-                      <div className="h-20 bg-gradient-to-r from-pink-100 to-rose-100 rounded-lg border border-pink-200/50 flex items-center justify-center">
-                        <Calendar className="h-6 w-6 text-pink-600" />
+                      <div className="h-20 bg-gradient-to-r from-blue-100 to-blue-200 rounded-lg border border-blue-200/50 flex items-center justify-center">
+                        <Calendar className="h-6 w-6 text-blue-600" />
                       </div>
                     </div>
                   </div>
@@ -311,11 +311,11 @@ export default function LandingPage() {
       </section>
 
       {/* Features Section */}
-      <section className="py-20 px-6 bg-gradient-to-b from-white to-purple-50/30">
+      <section className="py-20 px-6 bg-gradient-to-b from-white to-blue-50/30">
         <div className="container mx-auto max-w-6xl">
           <div className="text-center mb-16">
             <h2 className="text-4xl md:text-5xl font-bold mb-4">
-              <span className="bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 bg-clip-text text-transparent">
                 Tudo que você precisa
               </span>
               <br />
@@ -332,7 +332,7 @@ export default function LandingPage() {
               return (
                 <Card
                   key={index}
-                  className="border-0 shadow-lg bg-white/80 backdrop-blur-xl border-purple-100/50 hover:shadow-2xl transition-all duration-500 transform hover:scale-[1.02] hover:-translate-y-1 group"
+                  className="border-0 shadow-lg bg-white/80 backdrop-blur-xl border-blue-100/50 hover:shadow-2xl transition-all duration-500 transform hover:scale-[1.02] hover:-translate-y-1 group"
                 >
                   <CardHeader>
                     <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${feature.color} p-3 mb-4 shadow-lg group-hover:scale-110 transition-transform duration-300`}>
@@ -357,7 +357,7 @@ export default function LandingPage() {
         <div className="container mx-auto max-w-7xl">
           <div className="text-center mb-16">
             <h2 className="text-4xl md:text-5xl font-bold mb-4">
-              <span className="bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 bg-clip-text text-transparent">
                 Escolha o plano ideal
               </span>
               <br />
@@ -376,15 +376,15 @@ export default function LandingPage() {
               return (
                 <Card
                   key={plan.id}
-                  className={`relative overflow-hidden border-0 shadow-xl bg-white/80 backdrop-blur-xl border-purple-100/50 hover:shadow-2xl transition-all duration-500 transform hover:scale-[1.02] ${
+                  className={`relative overflow-hidden border-0 shadow-xl bg-white/80 backdrop-blur-xl border-blue-100/50 hover:shadow-2xl transition-all duration-500 transform hover:scale-[1.02] ${
                     isPopular
-                      ? "ring-2 ring-purple-500 ring-offset-2 ring-offset-white"
+                      ? "ring-2 ring-blue-500 ring-offset-2 ring-offset-white"
                       : ""
                   }`}
                 >
                   {isPopular && (
                     <div className="absolute top-0 right-0 z-10">
-                      <Badge className="bg-gradient-to-r from-purple-600 to-pink-600 text-white border-0 shadow-lg rounded-bl-lg rounded-tr-none rounded-tl-none px-4 py-1 font-semibold">
+                      <Badge className="bg-gradient-to-r from-blue-600 to-blue-500 text-white border-0 shadow-lg rounded-bl-lg rounded-tr-none rounded-tl-none px-4 py-1 font-semibold">
                         Mais Popular
                       </Badge>
                     </div>
@@ -392,7 +392,7 @@ export default function LandingPage() {
 
                   <div className={`absolute -inset-1 bg-gradient-to-r ${plan.color} rounded-2xl opacity-0 hover:opacity-10 blur-xl transition-opacity duration-500 -z-10`}></div>
 
-                  <CardHeader className="relative z-10 pb-4 border-b border-purple-100/50">
+                  <CardHeader className="relative z-10 pb-4 border-b border-blue-100/50">
                     <div className="flex items-center gap-3 mb-2">
                       <div className={`p-3 rounded-xl bg-gradient-to-br ${plan.color} shadow-lg`}>
                         <Icon className="h-6 w-6 text-white" />
@@ -408,13 +408,13 @@ export default function LandingPage() {
                     <div className="mb-6">
                       {plan.price ? (
                         <div className="flex items-baseline gap-1">
-                          <span className="text-4xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+                          <span className="text-4xl font-bold bg-gradient-to-r from-blue-600 to-blue-500 bg-clip-text text-transparent">
                             R${plan.price}
                           </span>
                           <span className="text-gray-600 font-medium">/{plan.priceUnit}</span>
                         </div>
                       ) : (
-                        <div className="text-3xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+                        <div className="text-3xl font-bold bg-gradient-to-r from-indigo-600 to-blue-600 bg-clip-text text-transparent">
                           {plan.priceText}
                         </div>
                       )}
@@ -436,8 +436,8 @@ export default function LandingPage() {
                         <Button
                           className={`w-full font-semibold rounded-xl transition-all duration-300 ${
                             isPopular
-                              ? "bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg hover:shadow-purple-500/50"
-                              : "bg-white border-2 border-purple-200 text-purple-700 hover:bg-purple-50 hover:border-purple-400"
+                              ? "bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-700 text-white shadow-lg hover:shadow-blue-500/50"
+                              : "bg-white border-2 border-blue-200 text-blue-700 hover:bg-blue-50 hover:border-blue-400"
                           }`}
                         >
                           Entrar em contato
@@ -448,8 +448,8 @@ export default function LandingPage() {
                         <Button
                           className={`w-full font-semibold rounded-xl transition-all duration-300 ${
                             isPopular
-                              ? "bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg hover:shadow-purple-500/50"
-                              : "bg-white border-2 border-purple-200 text-purple-700 hover:bg-purple-50 hover:border-purple-400"
+                              ? "bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-700 text-white shadow-lg hover:shadow-blue-500/50"
+                              : "bg-white border-2 border-blue-200 text-blue-700 hover:bg-blue-50 hover:border-blue-400"
                           }`}
                         >
                           Começar agora
@@ -460,8 +460,8 @@ export default function LandingPage() {
                         <Button
                           className={`w-full font-semibold rounded-xl transition-all duration-300 ${
                             isPopular
-                              ? "bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg hover:shadow-purple-500/50"
-                              : "bg-white border-2 border-purple-200 text-purple-700 hover:bg-purple-50 hover:border-purple-400"
+                              ? "bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-700 text-white shadow-lg hover:shadow-blue-500/50"
+                              : "bg-white border-2 border-blue-200 text-blue-700 hover:bg-blue-50 hover:border-blue-400"
                           }`}
                         >
                           Começar agora
@@ -477,13 +477,13 @@ export default function LandingPage() {
       </section>
 
       {/* Testimonials Section */}
-      <section className="py-20 px-6 bg-gradient-to-br from-purple-50/50 via-white to-pink-50/50">
+      <section className="py-20 px-6 bg-gradient-to-br from-blue-50/50 via-white to-blue-50/50">
         <div className="container mx-auto max-w-6xl">
           <div className="text-center mb-16">
             <h2 className="text-4xl md:text-5xl font-bold mb-4">
               <span className="text-gray-900">O que nossos clientes</span>
               <br />
-              <span className="bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 bg-clip-text text-transparent">
                 estão falando
               </span>
             </h2>
@@ -493,7 +493,7 @@ export default function LandingPage() {
             {testimonials.map((testimonial, index) => (
               <Card
                 key={index}
-                className="border-0 shadow-lg bg-white/80 backdrop-blur-xl border-purple-100/50 hover:shadow-xl transition-all duration-300"
+                className="border-0 shadow-lg bg-white/80 backdrop-blur-xl border-blue-100/50 hover:shadow-xl transition-all duration-300"
               >
                 <CardContent className="p-6">
                   <div className="flex items-center gap-1 mb-4">
@@ -505,7 +505,7 @@ export default function LandingPage() {
                     "{testimonial.text}"
                   </p>
                   <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white font-bold">
+                    <div className="h-10 w-10 rounded-full bg-gradient-to-br from-blue-500 to-blue-400 flex items-center justify-center text-white font-bold">
                       {testimonial.avatar}
                     </div>
                     <div>
@@ -523,7 +523,7 @@ export default function LandingPage() {
       </section>
 
       {/* CTA Section */}
-      <section className="py-20 px-6 bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 relative overflow-hidden">
+      <section className="py-20 px-6 bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 relative overflow-hidden">
         <div className="absolute inset-0 opacity-20">
           <div className="absolute inset-0" style={{
             backgroundImage: `radial-gradient(circle at 2px 2px, white 1px, transparent 0)`,
@@ -541,7 +541,7 @@ export default function LandingPage() {
             <Link href="/login">
               <Button
                 size="lg"
-                className="bg-white text-purple-600 hover:bg-gray-50 shadow-xl hover:shadow-2xl transition-all duration-300 text-lg px-8 py-6 font-semibold rounded-xl"
+                className="bg-white text-blue-600 hover:bg-gray-50 shadow-xl hover:shadow-2xl transition-all duration-300 text-lg px-8 py-6 font-semibold rounded-xl"
               >
                 Começar gratuitamente
                 <ArrowRight className="ml-2 h-5 w-5" />

@@ -254,12 +254,12 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 relative overflow-hidden">
+    <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900 relative overflow-hidden">
       {/* Background Effects */}
       <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute -top-40 -right-40 w-80 h-80 bg-purple-500 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob"></div>
+        <div className="absolute -top-40 -right-40 w-80 h-80 bg-blue-500 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob"></div>
         <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-blue-500 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob animation-delay-2000"></div>
-        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-pink-500 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob animation-delay-4000"></div>
+        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-blue-500 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob animation-delay-4000"></div>
       </div>
       
       <div className="w-full max-w-md mx-auto p-8 relative z-10">
@@ -267,7 +267,7 @@ export default function LoginPage() {
         <div className="text-center mb-10 animate-fade-in">
           <div className="flex justify-center mb-6">
             <div className="relative">
-              <div className="absolute inset-0 bg-gradient-to-r from-purple-600 to-pink-600 rounded-2xl blur-2xl opacity-50 animate-pulse"></div>
+              <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-blue-500 rounded-2xl blur-2xl opacity-50 animate-pulse"></div>
             <img
                 src="/images/loop-logo-gradient (1).png"
                 alt="Loop"
@@ -281,7 +281,7 @@ export default function LoginPage() {
         <Card className="shadow-2xl border-0 bg-white/10 backdrop-blur-xl backdrop-saturate-150 rounded-3xl overflow-hidden border border-white/20">
           <div className="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent"></div>
           <CardHeader className="text-center pb-6 relative z-10">
-            <CardTitle className="text-2xl font-bold bg-gradient-to-r from-white to-purple-200 bg-clip-text text-transparent">
+            <CardTitle className="text-2xl font-bold bg-gradient-to-r from-white to-blue-200 bg-clip-text text-transparent">
               Bem-vindo de volta
             </CardTitle>
             <CardDescription className="text-gray-300 mt-2">
@@ -299,15 +299,15 @@ export default function LoginPage() {
                   Email
                 </Label>
                 <div className="relative group">
-                  <div className="absolute inset-0 bg-gradient-to-r from-purple-600 to-pink-600 rounded-lg opacity-0 group-hover:opacity-20 transition-opacity duration-300 blur-sm"></div>
-                  <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-purple-300 z-10" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-blue-500 rounded-lg opacity-0 group-hover:opacity-20 transition-opacity duration-300 blur-sm"></div>
+                  <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-blue-300 z-10" />
                   <Input
                     id="email"
                     type="email"
                     placeholder="seu@email.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="pl-12 h-14 bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-purple-500 focus:ring-purple-500/50 backdrop-blur-sm transition-all duration-300 relative z-10"
+                    className="pl-12 h-14 bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-blue-500 focus:ring-blue-500/50 backdrop-blur-sm transition-all duration-300 relative z-10"
                     required
                   />
                 </div>
@@ -321,21 +321,21 @@ export default function LoginPage() {
                   Senha
                 </Label>
                 <div className="relative group">
-                  <div className="absolute inset-0 bg-gradient-to-r from-purple-600 to-pink-600 rounded-lg opacity-0 group-hover:opacity-20 transition-opacity duration-300 blur-sm"></div>
-                  <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-purple-300 z-10" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-blue-500 rounded-lg opacity-0 group-hover:opacity-20 transition-opacity duration-300 blur-sm"></div>
+                  <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-blue-300 z-10" />
                   <Input
                     id="password"
                     type={showPassword ? "text" : "password"}
                     placeholder="Digite sua senha"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="pl-12 pr-12 h-14 bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-purple-500 focus:ring-purple-500/50 backdrop-blur-sm transition-all duration-300 relative z-10"
+                    className="pl-12 pr-12 h-14 bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-blue-500 focus:ring-blue-500/50 backdrop-blur-sm transition-all duration-300 relative z-10"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-purple-300 hover:text-white transition-colors z-10"
+                    className="absolute right-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-blue-300 hover:text-white transition-colors z-10"
                   >
                     {showPassword ? <EyeOff /> : <Eye />}
                   </button>
@@ -346,7 +346,7 @@ export default function LoginPage() {
                 <label className="flex items-center space-x-2 cursor-pointer group">
                   <input
                     type="checkbox"
-                    className="rounded border-white/30 bg-white/10 text-purple-600 focus:ring-purple-500/50 cursor-pointer"
+                    className="rounded border-white/30 bg-white/10 text-blue-600 focus:ring-blue-500/50 cursor-pointer"
                   />
                   <span className="text-sm text-gray-300 group-hover:text-white transition-colors">Lembrar de mim</span>
                 </label>
@@ -354,7 +354,7 @@ export default function LoginPage() {
 
               <Button
                 type="submit"
-                className="w-full h-14 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-semibold text-base shadow-2xl hover:shadow-purple-500/50 transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98] rounded-xl"
+                className="w-full h-14 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-700 text-white font-semibold text-base shadow-2xl hover:shadow-blue-500/50 transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98] rounded-xl"
                 disabled={isLoading}
               >
                 {isLoading ? (
@@ -373,7 +373,7 @@ export default function LoginPage() {
                 Não tem uma conta?{" "}
                 <button
                   onClick={openAccessModal}
-                  className="text-purple-300 hover:text-white font-semibold transition-colors underline-offset-4 hover:underline"
+                  className="text-blue-300 hover:text-white font-semibold transition-colors underline-offset-4 hover:underline"
                 >
                   Solicite acesso
                 </button>
@@ -383,7 +383,7 @@ export default function LoginPage() {
                 Esqueceu sua senha?{" "}
                 <a
                   href="/esqueci-senha"
-                  className="text-purple-300 hover:text-white font-semibold transition-colors underline-offset-4 hover:underline"
+                  className="text-blue-300 hover:text-white font-semibold transition-colors underline-offset-4 hover:underline"
                 >
                   Redefinir senha
                 </a>
@@ -407,8 +407,8 @@ export default function LoginPage() {
             className="absolute inset-0 bg-black/70 backdrop-blur-sm"
             onClick={closeAccessModal}
           />
-          <div className="relative bg-gradient-to-br from-slate-900 to-purple-900 rounded-3xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl p-8 border border-white/20 backdrop-blur-xl">
-            <h3 className="text-2xl font-bold bg-gradient-to-r from-white to-purple-200 bg-clip-text text-transparent mb-2">Solicitar acesso</h3>
+          <div className="relative bg-gradient-to-br from-slate-900 to-blue-900 rounded-3xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl p-8 border border-white/20 backdrop-blur-xl">
+            <h3 className="text-2xl font-bold bg-gradient-to-r from-white to-blue-200 bg-clip-text text-transparent mb-2">Solicitar acesso</h3>
             <p className="text-sm text-gray-300 mt-1 mb-6">
               Preencha seus dados para que possamos analisar seu cadastro.
             </p>
@@ -420,7 +420,7 @@ export default function LoginPage() {
                   value={nameReq}
                   onChange={(e) => setNameReq(e.target.value)}
                   placeholder="Seu nome"
-                  className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-purple-500"
+                  className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-blue-500"
                   required
                 />
               </div>
@@ -428,12 +428,12 @@ export default function LoginPage() {
               <div>
                 <Label className="text-white mb-2 block">Email</Label>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-3 h-4 w-4 text-purple-300" />
+                  <Mail className="absolute left-3 top-3 h-4 w-4 text-blue-300" />
                   <Input
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="pl-10 bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-purple-500"
+                    className="pl-10 bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-blue-500"
                     placeholder="seu@email.com"
                     required
                   />
@@ -443,11 +443,11 @@ export default function LoginPage() {
               <div>
                 <Label className="text-white mb-2 block">CPF</Label>
                 <div className="relative">
-                  <IdCard className="absolute left-3 top-3 h-4 w-4 text-purple-300" />
+                  <IdCard className="absolute left-3 top-3 h-4 w-4 text-blue-300" />
                   <Input
                     value={cpfReq}
                     onChange={(e) => setCpfReq(maskCPF(e.target.value))}
-                    className="pl-10 bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-purple-500"
+                    className="pl-10 bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-blue-500"
                     inputMode="numeric"
                     maxLength={14}
                     placeholder="000.000.000-00"
@@ -459,11 +459,11 @@ export default function LoginPage() {
               <div>
                 <Label className="text-white mb-2 block">Telefone</Label>
                 <div className="relative">
-                  <Phone className="absolute left-3 top-3 h-4 w-4 text-purple-300" />
+                  <Phone className="absolute left-3 top-3 h-4 w-4 text-blue-300" />
                   <Input
                     value={phoneReq}
                     onChange={(e) => setPhoneReq(maskPhone(e.target.value))}
-                    className="pl-10 bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-purple-500"
+                    className="pl-10 bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-blue-500"
                     inputMode="numeric"
                     maxLength={16}
                     placeholder="(11) 9 9999-9999"
@@ -478,18 +478,18 @@ export default function LoginPage() {
                   type="date"
                   value={birthDateReq}
                   onChange={(e) => setBirthDateReq(e.target.value)}
-                  className="bg-white/10 border-white/20 text-white focus:border-purple-500"
+                  className="bg-white/10 border-white/20 text-white focus:border-blue-500"
                 />
               </div>
 
               <div>
                 <Label className="text-white mb-2 block">CNPJ (opcional)</Label>
                 <div className="relative">
-                  <Building2 className="absolute left-3 top-3 h-4 w-4 text-purple-300" />
+                  <Building2 className="absolute left-3 top-3 h-4 w-4 text-blue-300" />
                   <Input
                     value={cnpjReq}
                     onChange={(e) => setCnpjReq(maskCNPJ(e.target.value))}
-                    className="pl-10 bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-purple-500"
+                    className="pl-10 bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-blue-500"
                     inputMode="numeric"
                     maxLength={18}
                     placeholder="00.000.000/0000-00"
@@ -500,11 +500,11 @@ export default function LoginPage() {
               <div>
                 <Label className="text-white mb-2 block">Endereço (opcional)</Label>
                 <div className="relative">
-                  <Home className="absolute left-3 top-3 h-4 w-4 text-purple-300" />
+                  <Home className="absolute left-3 top-3 h-4 w-4 text-blue-300" />
                   <Input
                     value={addressReq}
                     onChange={(e) => setAddressReq(e.target.value)}
-                    className="pl-10 bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-purple-500"
+                    className="pl-10 bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-blue-500"
                     placeholder="Rua, número, bairro, cidade/UF"
                   />
                 </div>
@@ -517,7 +517,7 @@ export default function LoginPage() {
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-purple-500"
+                    className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-blue-500"
                     placeholder="Crie uma senha"
                     required
                   />
@@ -528,7 +528,7 @@ export default function LoginPage() {
                     type="password"
                     value={confirmReq}
                     onChange={(e) => setConfirmReq(e.target.value)}
-                    className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-purple-500"
+                    className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-blue-500"
                     placeholder="Repita a senha"
                     required
                   />
@@ -547,7 +547,7 @@ export default function LoginPage() {
                 <Button 
                   type="submit" 
                   disabled={isRequesting}
-                  className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white"
+                  className="bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-700 text-white"
                 >
                   {isRequesting ? "Enviando..." : "Enviar solicitação"}
                 </Button>

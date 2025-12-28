@@ -612,7 +612,7 @@ export default function AgendaPage() {
       case "call":
         return <Phone className="h-4 w-4 text-green-600" />;
       case "presential":
-        return <MapPin className="h-4 w-4 text-purple-600" />;
+        return <MapPin className="h-4 w-4 text-blue-600" />;
       default:
         return <CalendarIcon className="h-4 w-4" />;
     }
@@ -640,8 +640,8 @@ export default function AgendaPage() {
       {/* Header Section */}
       <div className="flex items-center justify-between space-y-2 relative">
         <div className="relative z-10">
-          <div className="absolute -inset-4 bg-gradient-to-r from-purple-600/10 to-pink-600/10 rounded-3xl blur-2xl -z-10"></div>
-          <h2 className="text-5xl font-bold tracking-tight bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent animate-gradient">
+          <div className="absolute -inset-4 bg-gradient-to-r from-blue-600/10 to-blue-500/10 rounded-3xl blur-2xl -z-10"></div>
+          <h2 className="text-5xl font-bold tracking-tight bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 bg-clip-text text-transparent animate-gradient">
             Agenda Google Meet
           </h2>
           <p className="text-gray-600 mt-3 text-lg font-medium">
@@ -679,7 +679,7 @@ export default function AgendaPage() {
                 <Button 
                   variant="outline" 
                   size="sm"
-                  className="bg-white/80 backdrop-blur-sm border-purple-200/50 hover:border-purple-400 shadow-sm rounded-xl font-semibold"
+                  className="bg-white/80 backdrop-blur-sm border-blue-200/50 hover:border-blue-400 shadow-sm rounded-xl font-semibold"
                 >
                   <Link2Off className="mr-2 h-4 w-4" />
                   Conectar Google
@@ -689,12 +689,12 @@ export default function AgendaPage() {
           </div>
 
           <div className="flex items-center space-x-2">
-            <div className="flex items-center space-x-1 bg-white/80 backdrop-blur-sm rounded-xl border border-purple-100/50 shadow-lg p-1.5">
+            <div className="flex items-center space-x-1 bg-white/80 backdrop-blur-sm rounded-xl border border-blue-100/50 shadow-lg p-1.5">
               <Button
                 variant={viewMode === "month" ? "default" : "ghost"}
                 size="sm"
                 onClick={() => setViewMode("month")}
-                className={viewMode === "month" ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg hover:shadow-purple-500/50" : "hover:bg-purple-50"}
+                className={viewMode === "month" ? "bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-lg hover:shadow-blue-500/50" : "hover:bg-blue-50"}
               >
                 Mês
               </Button>
@@ -702,7 +702,7 @@ export default function AgendaPage() {
                 variant={viewMode === "week" ? "default" : "ghost"}
                 size="sm"
                 onClick={() => setViewMode("week")}
-                className={viewMode === "week" ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg hover:shadow-purple-500/50" : "hover:bg-purple-50"}
+                className={viewMode === "week" ? "bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-lg hover:shadow-blue-500/50" : "hover:bg-blue-50"}
               >
                 Semana
               </Button>
@@ -710,7 +710,7 @@ export default function AgendaPage() {
                 variant={viewMode === "day" ? "default" : "ghost"}
                 size="sm"
                 onClick={() => setViewMode("day")}
-                className={viewMode === "day" ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg hover:shadow-purple-500/50" : "hover:bg-purple-50"}
+                className={viewMode === "day" ? "bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-lg hover:shadow-blue-500/50" : "hover:bg-blue-50"}
               >
                 Dia
               </Button>
@@ -718,7 +718,7 @@ export default function AgendaPage() {
             <Button
               onClick={() => setShowNewMeeting(true)}
               disabled={!googleStatus.isConnected}
-              className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg hover:shadow-purple-500/50 transition-all duration-300 rounded-xl font-semibold"
+              className="bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-700 text-white shadow-lg hover:shadow-blue-500/50 transition-all duration-300 rounded-xl font-semibold"
             >
               <Plus className="mr-2 h-4 w-4" />
               Nova Reunião
@@ -728,7 +728,7 @@ export default function AgendaPage() {
       </div>
 
       {/* Navegação da Semana/Mês */}
-      <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl border-purple-100/50">
+      <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl border-blue-100/50">
         <CardHeader className="pb-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
@@ -736,11 +736,11 @@ export default function AgendaPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => navigate("prev")}
-                className="bg-white/80 backdrop-blur-sm border-purple-200/50 hover:border-purple-400 shadow-sm rounded-xl"
+                className="bg-white/80 backdrop-blur-sm border-blue-200/50 hover:border-blue-400 shadow-sm rounded-xl"
               >
                 <ChevronLeft className="h-4 w-4" />
               </Button>
-              <h3 className="text-xl font-bold bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent">
+              <h3 className="text-xl font-bold bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 bg-clip-text text-transparent">
                 {viewMode === "month"
                   ? currentDate.toLocaleDateString("pt-BR", {
                       month: "long",
@@ -755,12 +755,12 @@ export default function AgendaPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => navigate("next")}
-                className="bg-white/80 backdrop-blur-sm border-purple-200/50 hover:border-purple-400 shadow-sm rounded-xl"
+                className="bg-white/80 backdrop-blur-sm border-blue-200/50 hover:border-blue-400 shadow-sm rounded-xl"
               >
                 <ChevronRight className="h-4 w-4" />
               </Button>
               {isLoadingEvents && (
-                <div className="flex items-center space-x-2 text-sm text-purple-600 font-medium">
+                <div className="flex items-center space-x-2 text-sm text-blue-600 font-medium">
                   <Loader2 className="h-4 w-4 animate-spin" />
                   <span>Carregando eventos...</span>
                 </div>
@@ -770,7 +770,7 @@ export default function AgendaPage() {
               variant="outline"
               size="sm"
               onClick={() => setCurrentDate(new Date())}
-              className="bg-white/80 backdrop-blur-sm border-purple-200/50 hover:border-purple-400 shadow-sm rounded-xl font-semibold"
+              className="bg-white/80 backdrop-blur-sm border-blue-200/50 hover:border-blue-400 shadow-sm rounded-xl font-semibold"
             >
               Hoje
             </Button>
@@ -780,7 +780,7 @@ export default function AgendaPage() {
 
       {/* Visualização Mensal */}
       {viewMode === "month" && (
-        <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl border-purple-100/50 overflow-hidden">
+        <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl border-blue-100/50 overflow-hidden">
           <CardContent className="p-0">
             <div className="grid grid-cols-7 border-b">
               {weekDays.map((day) => (
@@ -853,7 +853,7 @@ export default function AgendaPage() {
 
       {/* Calendário Semanal */}
       {viewMode === "week" && (
-        <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl border-purple-100/50 overflow-hidden">
+        <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl border-blue-100/50 overflow-hidden">
           <CardContent className="p-0">
             <div className="grid grid-cols-8 border-b">
               <div className="p-4 border-r bg-gray-50">
@@ -888,7 +888,7 @@ export default function AgendaPage() {
                   key={time}
                   className="grid grid-cols-8 border-b hover:bg-gray-50"
                 >
-                  <div className="p-3 border-r bg-gradient-to-br from-purple-50/50 to-pink-50/50 text-sm font-semibold text-gray-700 border-purple-100/50">
+                  <div className="p-3 border-r bg-gradient-to-br from-blue-50/50 to-blue-50/50 text-sm font-semibold text-gray-700 border-blue-100/50">
                     {time}
                   </div>
                   {weekDaysArray.map((day) => {
@@ -899,13 +899,13 @@ export default function AgendaPage() {
                     return (
                       <div
                         key={`${day.toISOString()}-${time}`}
-                        className="p-1 border-r min-h-[60px] cursor-pointer hover:bg-purple-50/50 transition-colors"
+                        className="p-1 border-r min-h-[60px] cursor-pointer hover:bg-blue-50/50 transition-colors"
                         onClick={() => createQuickMeeting(day, time)}
                       >
                         {dayAppointments.map((appointment) => (
                           <div
                             key={appointment.id}
-                            className="bg-gradient-to-r from-purple-600 to-pink-600 text-white text-xs p-2 rounded-lg mb-1 cursor-pointer hover:from-purple-700 hover:to-pink-700 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-[1.02]"
+                            className="bg-gradient-to-r from-blue-600 to-blue-500 text-white text-xs p-2 rounded-lg mb-1 cursor-pointer hover:from-blue-700 hover:to-blue-700 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-[1.02]"
                             onClick={(e) => {
                               e.stopPropagation();
                               setSelectedAppointment(appointment);
@@ -934,7 +934,7 @@ export default function AgendaPage() {
 
       {/* Visualização Diária */}
       {viewMode === "day" && (
-        <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl border-purple-100/50 overflow-hidden">
+        <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl border-blue-100/50 overflow-hidden">
           <CardContent className="p-0">
             <div className="p-4 text-center border-b bg-blue-50">
               <div className="text-lg font-semibold">
@@ -964,7 +964,7 @@ export default function AgendaPage() {
                       {timeAppointments.map((appointment) => (
                         <div
                           key={appointment.id}
-                          className="bg-gradient-to-r from-purple-600 to-pink-600 text-white text-sm p-3 rounded-xl mb-2 cursor-pointer hover:from-purple-700 hover:to-pink-700 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-[1.02]"
+                          className="bg-gradient-to-r from-blue-600 to-blue-500 text-white text-sm p-3 rounded-xl mb-2 cursor-pointer hover:from-blue-700 hover:to-blue-700 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-[1.02]"
                           onClick={(e) => {
                             e.stopPropagation();
                             setSelectedAppointment(appointment);
@@ -992,10 +992,10 @@ export default function AgendaPage() {
       {showNewMeeting && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto border-0 shadow-2xl bg-white/95 backdrop-blur-xl">
-            <CardHeader className="pb-4 border-b border-purple-100/50">
+            <CardHeader className="pb-4 border-b border-blue-100/50">
               <div className="flex items-center justify-between">
                 <div>
-                  <CardTitle className="text-2xl font-bold bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent">
+                  <CardTitle className="text-2xl font-bold bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 bg-clip-text text-transparent">
                     Nova Reunião Google Meet
                   </CardTitle>
                   <p className="text-sm text-gray-600 mt-1">Preencha os dados da reunião</p>
@@ -1098,7 +1098,7 @@ export default function AgendaPage() {
                       </SelectItem>
                       <SelectItem value="presential">
                         <div className="flex items-center gap-2">
-                          <MapPin className="h-4 w-4 text-purple-600" />
+                          <MapPin className="h-4 w-4 text-blue-600" />
                           Presencial
                         </div>
                       </SelectItem>
@@ -1138,9 +1138,9 @@ export default function AgendaPage() {
                 />
               </div>
 
-              <div className="bg-gradient-to-r from-purple-50 to-pink-50 p-4 rounded-xl border border-purple-100/50">
+              <div className="bg-gradient-to-r from-blue-50 to-blue-50 p-4 rounded-xl border border-blue-100/50">
                 <div className="flex items-center space-x-2 mb-2">
-                  <div className="p-1.5 rounded-lg bg-gradient-to-br from-purple-500 to-pink-500">
+                  <div className="p-1.5 rounded-lg bg-gradient-to-br from-blue-500 to-blue-400">
                     <Video className="h-4 w-4 text-white" />
                   </div>
                   <span className="font-semibold text-gray-800">Link do Google Meet</span>
@@ -1149,13 +1149,13 @@ export default function AgendaPage() {
                   <Input
                     value={generateMeetLink()}
                     readOnly
-                    className="bg-white border-purple-200/50"
+                    className="bg-white border-blue-200/50"
                   />
                   <Button 
                     variant="outline" 
                     size="sm"
                     onClick={() => copyMeetLink(generateMeetLink())}
-                    className="border-purple-200/50 hover:bg-purple-50"
+                    className="border-blue-200/50 hover:bg-blue-50"
                   >
                     <Copy className="h-4 w-4" />
                   </Button>
@@ -1211,7 +1211,7 @@ export default function AgendaPage() {
                   Cancelar
                 </Button>
                 <Button
-                  className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg hover:shadow-purple-500/50 transition-all duration-300 rounded-xl font-semibold"
+                  className="flex-1 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-700 text-white shadow-lg hover:shadow-blue-500/50 transition-all duration-300 rounded-xl font-semibold"
                   onClick={createGoogleEvent}
                   disabled={isLoading || !googleStatus.isConnected}
                 >
@@ -1237,9 +1237,9 @@ export default function AgendaPage() {
       {selectedAppointment && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto border-0 shadow-2xl bg-white/95 backdrop-blur-xl">
-            <CardHeader className="pb-4 border-b border-purple-100/50">
+            <CardHeader className="pb-4 border-b border-blue-100/50">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-2xl font-bold bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent">
+                <CardTitle className="text-2xl font-bold bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 bg-clip-text text-transparent">
                   {selectedAppointment.title || selectedAppointment.client}
                 </CardTitle>
                 <div className="flex items-center space-x-2">
@@ -1293,9 +1293,9 @@ export default function AgendaPage() {
               </div>
 
               {selectedAppointment.meetLink && (
-                <div className="bg-gradient-to-r from-purple-50 to-pink-50 p-4 rounded-xl border border-purple-100/50">
+                <div className="bg-gradient-to-r from-blue-50 to-blue-50 p-4 rounded-xl border border-blue-100/50">
                   <div className="flex items-center space-x-2 mb-2">
-                    <div className="p-1.5 rounded-lg bg-gradient-to-br from-purple-500 to-pink-500">
+                    <div className="p-1.5 rounded-lg bg-gradient-to-br from-blue-500 to-blue-400">
                       <Video className="h-4 w-4 text-white" />
                     </div>
                     <span className="font-semibold text-gray-800">Link do Google Meet</span>
@@ -1304,13 +1304,13 @@ export default function AgendaPage() {
                     <Input
                       value={selectedAppointment.meetLink}
                       readOnly
-                      className="bg-white border-purple-200/50"
+                      className="bg-white border-blue-200/50"
                     />
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => copyMeetLink(selectedAppointment.meetLink)}
-                      className="border-purple-200/50 hover:bg-purple-50"
+                      className="border-blue-200/50 hover:bg-blue-50"
                     >
                       <Copy className="h-4 w-4" />
                     </Button>
@@ -1331,7 +1331,7 @@ export default function AgendaPage() {
 
               <div className="flex space-x-2">
                 <Button
-                  className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg hover:shadow-purple-500/50 transition-all duration-300 rounded-xl font-semibold"
+                  className="flex-1 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-700 text-white shadow-lg hover:shadow-blue-500/50 transition-all duration-300 rounded-xl font-semibold"
                   onClick={() => openMeetLink(selectedAppointment.meetLink)}
                   disabled={!selectedAppointment.meetLink}
                 >
@@ -1340,7 +1340,7 @@ export default function AgendaPage() {
                 </Button>
                 <Button
                   variant="outline"
-                  className="flex-1 border-purple-200/50 hover:bg-purple-50 rounded-xl font-semibold"
+                  className="flex-1 border-blue-200/50 hover:bg-blue-50 rounded-xl font-semibold"
                   onClick={() => copyMeetLink(selectedAppointment.meetLink)}
                   disabled={!selectedAppointment.meetLink}
                 >

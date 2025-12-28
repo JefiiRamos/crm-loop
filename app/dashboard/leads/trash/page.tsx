@@ -184,7 +184,7 @@ export default function LeadsTrashPage() {
       novos_leads: "bg-blue-500",
       qualificados: "bg-yellow-500",
       propostas_enviadas: "bg-orange-500",
-      negociacao: "bg-purple-500",
+      negociacao: "bg-blue-500",
       fechados: "bg-green-500",
       perdidos: "bg-red-500",
     };

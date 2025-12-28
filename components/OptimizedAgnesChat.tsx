@@ -205,7 +205,7 @@ export default function OptimizedAgnesChat() {
                 )}
                 {m.personality && (
                   <div className="flex items-center gap-1">
-                    <div className="w-2 h-2 rounded-full bg-purple-500"></div>
+                    <div className="w-2 h-2 rounded-full bg-blue-500"></div>
                     <span>Tom: {m.personality}</span>
                   </div>
                 )}
@@ -252,7 +252,7 @@ export default function OptimizedAgnesChat() {
               <div>
                 <CardTitle className="text-lg flex items-center gap-2">
                   Agnes — Assistente IA
-                  <Sparkles className="h-4 w-4 text-purple-500" />
+                  <Sparkles className="h-4 w-4 text-blue-500" />
                 </CardTitle>
                 <p className="text-xs text-muted-foreground">
                   Respostas inteligentes baseadas no conhecimento da Loop

@@ -1408,8 +1408,8 @@ export default function NovaPropostaPage() {
                     <div className="mb-4 p-4 border rounded-lg hover:shadow-sm transition-shadow">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
-                            <Building className="w-5 h-5 text-purple-600" />
+                          <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                            <Building className="w-5 h-5 text-blue-600" />
                           </div>
                           <div>
                             <h5 className="font-medium">Habite-se</h5>
@@ -1603,7 +1603,7 @@ export default function NovaPropostaPage() {
                     <div className="mb-4 p-4 border rounded-lg hover:shadow-sm transition-shadow">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 bg-pink-100 rounded-lg flex items-center justify-center">
+                          <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
                             <Camera className="w-5 h-5 text-pink-600" />
                           </div>
                           <div>
@@ -1842,8 +1842,8 @@ export default function NovaPropostaPage() {
             <TabsContent value="defesa">
               <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm">
                 <div className="flex items-center gap-3 mb-6">
-                  <div className="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center">
-                    <FileText className="w-5 h-5 text-purple-600" />
+                  <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                    <FileText className="w-5 h-5 text-blue-600" />
                   </div>
                   <div>
                     <h3 className="font-semibold text-lg text-gray-900">
@@ -1911,7 +1911,7 @@ export default function NovaPropostaPage() {
                 </Button>
                 <Button
                   onClick={handleNextDefesa}
-                  className="bg-purple-600 hover:bg-purple-700 text-white px-6"
+                  className="bg-blue-600 hover:bg-blue-700 text-white px-6"
                 >
                   Próximo
                   <ArrowRight className="w-4 h-4 ml-2" />
@@ -1976,8 +1976,8 @@ export default function NovaPropostaPage() {
                       idx={idx}
                       titulo="Certidão de Estado Civil"
                       descricao="Certidão de nascimento ou casamento atualizada"
-                      icone={<FileCheck className="w-5 h-5 text-purple-600" />}
-                      bg="bg-purple-100"
+                      icone={<FileCheck className="w-5 h-5 text-blue-600" />}
+                      bg="bg-blue-100"
                       field="certidaoEstadoCivil"
                       files={p.certidaoEstadoCivil}
                       handleChange={handleProponenteChange}
@@ -2049,7 +2049,7 @@ export default function NovaPropostaPage() {
                       titulo="Escritura de Pacto Antenupcial"
                       descricao="Documento que declara o regime de comunhão de bens"
                       icone={<Heart className="w-5 h-5 text-pink-600" />}
-                      bg="bg-pink-100"
+                      bg="bg-blue-100"
                       field="escrituraPacto"
                       files={p.escrituraPacto}
                       handleChange={handleProponenteChange}

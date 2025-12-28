@@ -94,7 +94,7 @@ function getAllowedRolesFor(user: any): string[] {
 function RoleBadge({ role }: { role?: string }) {
   const map: Record<string, string> = {
     Administrador:
-      "bg-purple-50 text-purple-700 ring-1 ring-purple-200 dark:bg-purple-100/30",
+      "bg-blue-50 text-blue-700 ring-1 ring-purple-200 dark:bg-blue-100/30",
     Diretor:
       "bg-amber-50 text-amber-700 ring-1 ring-amber-200 dark:bg-amber-100/30",
     Gerente:

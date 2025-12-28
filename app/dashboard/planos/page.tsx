@@ -48,7 +48,7 @@ const plans = [
       { text: "Todos os recursos do Essencial" },
     ],
     icon: Zap,
-    color: "from-purple-500 to-pink-500",
+    color: "from-blue-500 to-blue-400",
   },
   {
     id: "gestor",
@@ -86,7 +86,7 @@ const plans = [
       { text: "Todos os recursos do Gestor" },
     ],
     icon: Building2,
-    color: "from-indigo-500 to-purple-500",
+    color: "from-blue-500 to-blue-600",
   },
 ];
 
@@ -184,8 +184,8 @@ export default function PlanosPage() {
       {/* Header Section */}
       <div className="flex items-center justify-between space-y-2 relative">
         <div className="relative z-10">
-          <div className="absolute -inset-4 bg-gradient-to-r from-purple-600/10 to-pink-600/10 rounded-3xl blur-2xl -z-10"></div>
-          <h2 className="text-5xl font-bold tracking-tight bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent animate-gradient">
+          <div className="absolute -inset-4 bg-gradient-to-r from-blue-600/10 to-blue-500/10 rounded-3xl blur-2xl -z-10"></div>
+          <h2 className="text-5xl font-bold tracking-tight bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 bg-clip-text text-transparent animate-gradient">
             Escolha o plano ideal para sua operação
           </h2>
           <p className="text-gray-600 mt-3 text-lg font-medium">
@@ -204,28 +204,28 @@ export default function PlanosPage() {
           return (
             <Card
               key={plan.id}
-              className={`relative overflow-hidden border-0 shadow-xl bg-white/80 backdrop-blur-xl border-purple-100/50 hover:shadow-2xl transition-all duration-500 transform hover:scale-[1.02] ${
+              className={`relative overflow-hidden border-0 shadow-xl bg-white/80 backdrop-blur-xl border-blue-100/50 hover:shadow-2xl transition-all duration-500 transform hover:scale-[1.02] ${
                 isPopular
-                  ? "ring-2 ring-purple-500 ring-offset-2 ring-offset-white"
+                  ? "ring-2 ring-blue-500 ring-offset-2 ring-offset-white"
                   : ""
               }`}
             >
               {/* Popular Badge */}
               {isPopular && (
                 <div className="absolute top-0 right-0 z-10">
-                  <Badge className="bg-gradient-to-r from-purple-600 to-pink-600 text-white border-0 shadow-lg rounded-bl-lg rounded-tr-none rounded-tl-none px-4 py-1 font-semibold">
+                  <Badge className="bg-gradient-to-r from-blue-600 to-blue-500 text-white border-0 shadow-lg rounded-bl-lg rounded-tr-none rounded-tl-none px-4 py-1 font-semibold">
                     Mais Popular
                   </Badge>
                 </div>
               )}
 
               {/* Animated Background Gradient */}
-              <div className="absolute inset-0 bg-gradient-to-br from-purple-600/0 via-pink-600/0 to-purple-600/0 group-hover:from-purple-600/5 group-hover:via-pink-600/5 group-hover:to-purple-600/5 transition-all duration-500"></div>
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-600/0 via-blue-500/0 to-blue-600/0 group-hover:from-blue-600/5 group-hover:via-blue-500/5 group-hover:to-blue-600/5 transition-all duration-500"></div>
 
               {/* Glow Effect */}
               <div className={`absolute -inset-1 bg-gradient-to-r ${plan.color} rounded-2xl opacity-0 hover:opacity-10 blur-xl transition-opacity duration-500 -z-10`}></div>
 
-              <CardHeader className="relative z-10 pb-4 border-b border-purple-100/50">
+              <CardHeader className="relative z-10 pb-4 border-b border-blue-100/50">
                 <div className="flex items-center gap-3 mb-2">
                   <div className={`p-3 rounded-xl bg-gradient-to-br ${plan.color} shadow-lg`}>
                     <Icon className="h-6 w-6 text-white" />
@@ -242,13 +242,13 @@ export default function PlanosPage() {
                 <div className="mb-6">
                   {plan.price ? (
                     <div className="flex items-baseline gap-1">
-                      <span className="text-4xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+                      <span className="text-4xl font-bold bg-gradient-to-r from-blue-600 to-blue-500 bg-clip-text text-transparent">
                         R${plan.price}
                       </span>
                       <span className="text-gray-600 font-medium">/{plan.priceUnit}</span>
                     </div>
                   ) : (
-                    <div className="text-3xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+                    <div className="text-3xl font-bold bg-gradient-to-r from-indigo-600 to-blue-600 bg-clip-text text-transparent">
                       {plan.priceText}
                     </div>
                   )}
@@ -261,13 +261,13 @@ export default function PlanosPage() {
                       key={index}
                       className={`flex items-start gap-2 ${
                         feature.highlight
-                          ? "font-semibold text-purple-900"
+                          ? "font-semibold text-blue-900"
                           : "text-gray-700"
                       }`}
                     >
                       <div className={`p-0.5 rounded-full mt-1 ${
                         feature.highlight
-                          ? "bg-gradient-to-r from-purple-500 to-pink-500"
+                          ? "bg-gradient-to-r from-blue-500 to-blue-400"
                           : "bg-green-500"
                       }`}>
                         <Check className="h-3 w-3 text-white" />
@@ -283,8 +283,8 @@ export default function PlanosPage() {
                   disabled={isLoading}
                   className={`w-full font-semibold rounded-xl transition-all duration-300 ${
                     isPopular
-                      ? "bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg hover:shadow-purple-500/50"
-                      : "bg-white border-2 border-purple-200 text-purple-700 hover:bg-purple-50 hover:border-purple-400"
+                      ? "bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-700 text-white shadow-lg hover:shadow-blue-500/50"
+                      : "bg-white border-2 border-blue-200 text-blue-700 hover:bg-blue-50 hover:border-blue-400"
                   }`}
                 >
                   {isLoading ? (
@@ -305,7 +305,7 @@ export default function PlanosPage() {
       </div>
 
       {/* Additional Info */}
-      <div className="mt-8 p-6 bg-gradient-to-r from-purple-50 to-pink-50 rounded-xl border border-purple-100/50">
+      <div className="mt-8 p-6 bg-gradient-to-r from-blue-50 to-blue-50 rounded-xl border border-blue-100/50">
         <h3 className="text-lg font-semibold text-gray-900 mb-2">
           💳 Pagamento seguro via Kiwifi
         </h3>

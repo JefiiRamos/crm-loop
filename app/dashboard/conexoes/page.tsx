@@ -1231,8 +1231,8 @@ export default function ConexoesPage() {
       {/* Header Section */}
       <div className="flex items-center justify-between space-y-2 relative">
         <div className="relative z-10">
-          <div className="absolute -inset-4 bg-gradient-to-r from-purple-600/10 to-pink-600/10 rounded-3xl blur-2xl -z-10"></div>
-          <h2 className="text-5xl font-bold tracking-tight bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent animate-gradient">
+          <div className="absolute -inset-4 bg-gradient-to-r from-blue-600/10 to-blue-500/10 rounded-3xl blur-2xl -z-10"></div>
+          <h2 className="text-5xl font-bold tracking-tight bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 bg-clip-text text-transparent animate-gradient">
             Conexões de Envio
           </h2>
           <p className="text-gray-600 mt-3 text-lg font-medium">
@@ -1242,7 +1242,7 @@ export default function ConexoesPage() {
       </div>
 
       <Tabs defaultValue="connections" className="space-y-6">
-        <TabsList className="bg-white/80 backdrop-blur-sm border border-purple-100/50 shadow-lg rounded-xl p-1.5 h-12">
+        <TabsList className="bg-white/80 backdrop-blur-sm border border-blue-100/50 shadow-lg rounded-xl p-1.5 h-12">
           <TabsTrigger
             value="connections"
             className="rounded-lg px-6 font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-pink-600 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
@@ -1272,15 +1272,15 @@ export default function ConexoesPage() {
         <TabsContent value="connections" className="space-y-6">
           <div className="flex justify-between items-center mb-6">
             <div className="relative">
-              <div className="absolute -inset-2 bg-gradient-to-r from-purple-600/10 to-pink-600/10 rounded-xl blur-lg -z-10"></div>
-              <h3 className="text-2xl font-bold bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent">
+              <div className="absolute -inset-2 bg-gradient-to-r from-blue-600/10 to-blue-500/10 rounded-xl blur-lg -z-10"></div>
+              <h3 className="text-2xl font-bold bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 bg-clip-text text-transparent">
                 Sessões WhatsApp
               </h3>
             </div>
             <Button
               size="sm"
               onClick={() => setIsNewConnectionModalOpen(true)}
-              className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg hover:shadow-purple-500/50 transition-all duration-300 rounded-xl px-4 h-9 font-semibold"
+              className="bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-700 text-white shadow-lg hover:shadow-blue-500/50 transition-all duration-300 rounded-xl px-4 h-9 font-semibold"
             >
               <Plus className="mr-2 h-4 w-4" />
               Nova Sessão
@@ -1291,13 +1291,13 @@ export default function ConexoesPage() {
             {whatsappSessions.map((session) => (
               <Card
                 key={session.id}
-                className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:scale-[1.02] hover:-translate-y-1 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-purple-100/50"
+                className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:scale-[1.02] hover:-translate-y-1 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-blue-100/50"
               >
                 {/* Animated Background Gradient */}
-                <div className="absolute inset-0 bg-gradient-to-br from-purple-600/0 via-pink-600/0 to-purple-600/0 group-hover:from-purple-600/10 group-hover:via-pink-600/10 group-hover:to-purple-600/10 transition-all duration-500"></div>
+                <div className="absolute inset-0 bg-gradient-to-br from-blue-600/0 via-blue-500/0 to-blue-600/0 group-hover:from-blue-600/10 group-hover:via-blue-500/10 group-hover:to-blue-600/10 transition-all duration-500"></div>
 
                 {/* Glow Effect */}
-                <div className="absolute -inset-1 bg-gradient-to-r from-purple-600 to-pink-600 rounded-2xl opacity-0 group-hover:opacity-20 blur-xl transition-opacity duration-500 -z-10"></div>
+                <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 to-blue-500 rounded-2xl opacity-0 group-hover:opacity-20 blur-xl transition-opacity duration-500 -z-10"></div>
 
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 relative z-10 pt-6 px-6">
                   <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -1336,8 +1336,8 @@ export default function ConexoesPage() {
                 </CardHeader>
                 <CardContent className="relative z-10 px-6 pb-6">
                   <div className="space-y-3">
-                    <div className="flex items-center gap-2 text-sm text-gray-600 bg-purple-50/50 rounded-lg px-3 py-2">
-                      <Smartphone className="h-3.5 w-3.5 text-purple-600 flex-shrink-0" />
+                    <div className="flex items-center gap-2 text-sm text-gray-600 bg-blue-50/50 rounded-lg px-3 py-2">
+                      <Smartphone className="h-3.5 w-3.5 text-blue-600 flex-shrink-0" />
                       <span className="font-medium">
                         Sessão:{" "}
                         <span className="text-gray-800 font-semibold">
@@ -1345,8 +1345,8 @@ export default function ConexoesPage() {
                         </span>
                       </span>
                     </div>
-                    <div className="flex items-center gap-2 text-xs text-gray-600 bg-purple-50/50 rounded-lg px-3 py-2">
-                      <Clock className="h-3.5 w-3.5 text-purple-600 flex-shrink-0" />
+                    <div className="flex items-center gap-2 text-xs text-gray-600 bg-blue-50/50 rounded-lg px-3 py-2">
+                      <Clock className="h-3.5 w-3.5 text-blue-600 flex-shrink-0" />
                       <span className="font-medium">
                         {session.lastConnected
                           ? `Conectado em: ${new Date(
@@ -1359,7 +1359,7 @@ export default function ConexoesPage() {
                       <Button
                         variant="outline"
                         size="sm"
-                        className="flex-1 bg-white/80 backdrop-blur-sm border-purple-200/50 hover:border-purple-400 shadow-sm rounded-lg font-medium"
+                        className="flex-1 bg-white/80 backdrop-blur-sm border-blue-200/50 hover:border-blue-400 shadow-sm rounded-lg font-medium"
                       >
                         <Settings className="mr-2 h-3.5 w-3.5" />
                         Configurar
@@ -1371,7 +1371,7 @@ export default function ConexoesPage() {
                           setSessionId(session.sessionName);
                           await checkSessionStatus();
                         }}
-                        className="flex-1 bg-white/80 backdrop-blur-sm border-purple-200/50 hover:border-purple-400 shadow-sm rounded-lg font-medium"
+                        className="flex-1 bg-white/80 backdrop-blur-sm border-blue-200/50 hover:border-blue-400 shadow-sm rounded-lg font-medium"
                       >
                         <RefreshCw className="mr-2 h-3.5 w-3.5" />
                         Atualizar
@@ -1397,7 +1397,7 @@ export default function ConexoesPage() {
                             setSessionId(session.sessionName);
                             handleOpenQrModal(session.sessionName);
                           }}
-                          className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-md hover:shadow-purple-500/50 transition-all duration-300 rounded-lg font-semibold mt-2"
+                          className="w-full bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-700 text-white shadow-md hover:shadow-blue-500/50 transition-all duration-300 rounded-lg font-semibold mt-2"
                         >
                           <QrCode className="mr-2 h-3.5 w-3.5" />
                           Conectar
@@ -2215,11 +2215,11 @@ export default function ConexoesPage() {
         open={isNewConnectionModalOpen}
         onOpenChange={setIsNewConnectionModalOpen}
       >
-        <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border-purple-100/50 shadow-2xl">
+        <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border-blue-100/50 shadow-2xl">
           <DialogHeader className="pb-4">
-            <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent">
+            <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 bg-clip-text text-transparent">
               <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-gradient-to-br from-purple-500 to-pink-500">
+                <div className="p-2 rounded-lg bg-gradient-to-br from-blue-500 to-blue-400">
                   <Plus className="h-5 w-5 text-white" />
                 </div>
                 Nova Conexão WhatsApp
@@ -2248,7 +2248,7 @@ export default function ConexoesPage() {
                     handleCreateNewConnection(newSessionName);
                   }
                 }}
-                className="bg-white/80 border-purple-200/50 focus:border-purple-500 focus:ring-purple-500/20 rounded-xl h-11 text-base"
+                className="bg-white/80 border-blue-200/50 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl h-11 text-base"
               />
               <p className="text-xs text-gray-500 font-medium">
                 Este nome será usado para identificar a sessão do WhatsApp
@@ -2262,13 +2262,13 @@ export default function ConexoesPage() {
                   setIsNewConnectionModalOpen(false);
                   setNewSessionName("");
                 }}
-                className="flex-1 bg-white/80 backdrop-blur-sm border-purple-200/50 hover:border-purple-400 shadow-sm rounded-xl h-11 font-semibold"
+                className="flex-1 bg-white/80 backdrop-blur-sm border-blue-200/50 hover:border-blue-400 shadow-sm rounded-xl h-11 font-semibold"
               >
                 Cancelar
               </Button>
               <Button
                 onClick={() => handleCreateNewConnection(newSessionName)}
-                className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg hover:shadow-purple-500/50 transition-all duration-300 rounded-xl h-11 font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex-1 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-700 text-white shadow-lg hover:shadow-blue-500/50 transition-all duration-300 rounded-xl h-11 font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
                 disabled={!newSessionName.trim()}
               >
                 <Plus className="mr-2 h-4 w-4" />

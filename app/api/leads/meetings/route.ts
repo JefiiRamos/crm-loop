@@ -1,30 +1,36 @@
-import { NextRequest, NextResponse } from 'next/server';
-import prisma from '@/lib/prisma';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { NextRequest, NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { getServerSession } from "next-auth";
+import { authOptions } from "../../auth/[...nextauth]/route";
 
 export async function GET(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
-    
+
     if (!session?.user?.email) {
-      return NextResponse.json({ error: 'Usuário não autenticado' }, { status: 401 });
+      return NextResponse.json(
+        { error: "Usuário não autenticado" },
+        { status: 401 }
+      );
     }
 
     const { searchParams } = new URL(req.url);
-    const leadId = searchParams.get('leadId');
+    const leadId = searchParams.get("leadId");
 
     if (!leadId) {
-      return NextResponse.json({ error: 'leadId é obrigatório' }, { status: 400 });
+      return NextResponse.json(
+        { error: "leadId é obrigatório" },
+        { status: 400 }
+      );
     }
 
     // Buscar reuniões do lead
     const meetings = await prisma.meeting.findMany({
-      where: { 
+      where: {
         leadId: leadId,
-        organizerEmail: session.user.email 
+        organizerEmail: session.user.email,
       },
-      orderBy: { startDateTime: 'desc' },
+      orderBy: { startDateTime: "desc" },
       select: {
         id: true,
         title: true,
@@ -37,17 +43,19 @@ export async function GET(req: NextRequest) {
         meetLink: true,
         attendees: true,
         googleEventId: true,
-        createdAt: true
-      }
+        createdAt: true,
+      },
     });
 
     return NextResponse.json({ meetings });
-
   } catch (error) {
-    console.error('Erro ao buscar reuniões:', error);
-    return NextResponse.json({ 
-      error: 'Erro ao buscar reuniões',
-      details: error instanceof Error ? error.message : 'Erro desconhecido'
-    }, { status: 500 });
+    console.error("Erro ao buscar reuniões:", error);
+    return NextResponse.json(
+      {
+        error: "Erro ao buscar reuniões",
+        details: error instanceof Error ? error.message : "Erro desconhecido",
+      },
+      { status: 500 }
+    );
   }
 }

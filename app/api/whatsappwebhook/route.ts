@@ -133,14 +133,19 @@ async function fetchMediaBase64(
   if (!base) throw new Error("BACKEND_WPP_CONNECT não configurado");
 
   const url = `${base}/${encodeURIComponent(sessionName)}/download-media`;
-  
+
   try {
     const resp = await axios.post(url, { messageId }, { timeout: 10000 });
 
     if (!resp.data?.status) {
       // Se a mensagem não foi encontrada, lança erro específico
-      if (resp.data?.reason === "message_not_found" || resp.data?.reason === "msg_not_found") {
-        const error: any = new Error("Mensagem não encontrada (ainda não sincronizada)");
+      if (
+        resp.data?.reason === "message_not_found" ||
+        resp.data?.reason === "msg_not_found"
+      ) {
+        const error: any = new Error(
+          "Mensagem não encontrada (ainda não sincronizada)"
+        );
         error.code = "MSG_NOT_FOUND";
         throw error;
       }
@@ -153,7 +158,7 @@ async function fetchMediaBase64(
     const base64 = resp.data?.data as string;
     const mimetype = resp.data?.mimetype as string;
     if (!base64) throw new Error("download-media retornou base64 vazio");
-    
+
     return { base64, mimetype };
   } catch (error: any) {
     // Se for erro de mensagem não encontrada, relança com código específico
@@ -162,7 +167,9 @@ async function fetchMediaBase64(
       error?.response?.data?.reason === "msg_not_found" ||
       error?.message?.includes("not found")
     ) {
-      const err: any = new Error("Mensagem não encontrada (ainda não sincronizada)");
+      const err: any = new Error(
+        "Mensagem não encontrada (ainda não sincronizada)"
+      );
       err.code = "MSG_NOT_FOUND";
       throw err;
     }
@@ -234,6 +241,8 @@ export async function processReceivedMessage(
       (timestamp || Math.floor(Date.now() / 1000)) * 1000
     );
 
+    const isNewContact = !contact;
+
     if (!contact) {
       contact = await prisma.whatsAppContact.create({
         data: {
@@ -259,28 +268,53 @@ export async function processReceivedMessage(
       });
     }
 
+    // Criar lead automaticamente quando receber mensagem de contato (não grupo)
     if (!isGroupChat) {
+      // Verificar se já existe um lead com este telefone (para evitar duplicatas)
       const existingLead = await prisma.lead.findFirst({
-        where: { 
+        where: {
           phone: phoneNumber,
           deletedAt: null, // Não considerar leads deletados
         },
       });
 
       if (!existingLead) {
-        await prisma.lead.create({
-          data: {
-            name: contactName || phoneNumber,
-            phone: phoneNumber,
-            email: null,
-            ocupation: "whatsapp",
-            potentialValue: "0",
-            observations: "Lead criado automaticamente via mensagem recebida",
-            status: "novos_leads",
-            createdBy: userIdFromSession?.userId ?? undefined,
-          },
-        });
-        console.log(`📝 Lead criado para ${phoneNumber}`);
+        try {
+          const newLead = await prisma.lead.create({
+            data: {
+              name: contactName || phoneNumber,
+              phone: phoneNumber,
+              email: null,
+              ocupation: "",
+              potentialValue: "0",
+              observations: isNewContact
+                ? `Lead criado automaticamente via WhatsApp - Contato novo: ${
+                    contactName || phoneNumber
+                  }`
+                : `Lead criado automaticamente via WhatsApp - ${
+                    contactName || phoneNumber
+                  }`,
+              status: "novos_leads",
+              createdBy: userIdFromSession?.userId ?? undefined,
+            },
+          });
+          console.log(
+            `📝 Lead criado automaticamente para ${phoneNumber} (contato ${
+              isNewContact ? "novo" : "existente"
+            }):`,
+            newLead.id
+          );
+        } catch (error: any) {
+          console.error(
+            `❌ Erro ao criar lead para ${phoneNumber}:`,
+            error.message
+          );
+          // Não lança erro para não quebrar o processamento da mensagem
+        }
+      } else {
+        console.log(
+          `ℹ️ Lead já existe para ${phoneNumber}, não criando duplicata`
+        );
       }
     }
 
@@ -389,59 +423,135 @@ export async function processReceivedMessage(
     console.log(`✅ Mensagem salva/atualizada: ${messageId} de ${phoneNumber}`);
 
     // 🤖 Verificar se o modo IA está ativo e responder automaticamente
-    if (!fromMe && !isGroupChat && body) {
+    // Aceita mensagens de texto OU mensagens de mídia com caption
+    const messageText = body || caption || null;
+    if (!fromMe && !isGroupChat && messageText) {
       try {
-        const session = await prisma.whatsAppSession.findUnique({
-          where: { id: sessionId },
-          select: { aiModeEnabled: true },
+        console.log(
+          `🔍 Verificando modo IA para sessão ${sessionName} (ID: ${sessionId})...`
+        );
+
+        // Buscar sessão pelo sessionName (mais confiável) ou pelo ID
+        let session = await prisma.whatsAppSession.findUnique({
+          where: { sessionName },
+          select: { aiModeEnabled: true, userId: true, id: true },
         });
 
-        if (session?.aiModeEnabled) {
-          console.log(`🤖 Modo IA ativo - Gerando resposta automática para ${phoneNumber}`);
-          
-          // Buscar userId da sessão para usar no histórico da IA
-          const sessionWithUser = await prisma.whatsAppSession.findUnique({
+        // Fallback: buscar pelo ID se não encontrar pelo nome
+        if (!session && sessionId) {
+          console.log(
+            `⚠️ Sessão não encontrada pelo nome, tentando pelo ID...`
+          );
+          session = await prisma.whatsAppSession.findUnique({
             where: { id: sessionId },
-            select: { userId: true },
+            select: { aiModeEnabled: true, userId: true, id: true },
           });
-          
-          const effectiveUserId = sessionWithUser?.userId || "public";
-          
+        }
+
+        if (!session) {
+          console.log(
+            `⚠️ Sessão ${sessionName} (ID: ${sessionId}) não encontrada para verificar modo IA`
+          );
+          return;
+        }
+
+        console.log(
+          `📊 Modo IA da sessão ${sessionName} (ID: ${session.id}): ${
+            session.aiModeEnabled ? "ATIVO" : "INATIVO"
+          }`
+        );
+
+        if (session.aiModeEnabled) {
+          console.log(
+            `🤖 Modo IA ativo - Gerando resposta automática para ${phoneNumber}`
+          );
+          console.log(`📝 Texto da mensagem: "${messageText}"`);
+
+          const effectiveUserId = session.userId || "public";
+          console.log(`👤 UserId para histórico: ${effectiveUserId}`);
+
           // Chamar a IA diretamente (sem passar por HTTP)
-          const aiResult = await generateAgnesResponse(body, effectiveUserId);
-          const answer = aiResult.answer || 'Desculpe, não consegui gerar uma resposta no momento.';
+          console.log(`🔄 Chamando generateAgnesResponse...`);
+          const aiResult = await generateAgnesResponse(
+            messageText,
+            effectiveUserId
+          );
+          const answer =
+            aiResult?.answer ||
+            "Desculpe, não consegui gerar uma resposta no momento.";
+
+          console.log(
+            `💬 Resposta da IA gerada: "${answer.substring(0, 100)}${
+              answer.length > 100 ? "..." : ""
+            }"`
+          );
 
           // Enviar resposta via WhatsApp
-          if (answer) {
-
+          if (answer && answer.trim()) {
             const WHATSAPP_SERVER_URL = process.env.BACKEND_WPP_CONNECT;
-            if (WHATSAPP_SERVER_URL) {
-              try {
-                const sendResponse = await axios.post(
-                  `${WHATSAPP_SERVER_URL}/${sessionName}/sendmessage`,
-                  {
-                    telnumber: phoneNumber,
-                    message: answer,
-                  },
-                  {
-                    timeout: 30000,
-                  }
-                );
-
-                if (sendResponse.data?.status) {
-                  console.log(`✅ Resposta da IA enviada automaticamente para ${phoneNumber}`);
-                } else {
-                  console.error(`❌ Erro ao enviar resposta da IA:`, sendResponse.data);
-                }
-              } catch (sendError: any) {
-                console.error(`❌ Erro ao enviar resposta da IA:`, sendError?.message || sendError);
-              }
+            if (!WHATSAPP_SERVER_URL) {
+              console.error(
+                `❌ BACKEND_WPP_CONNECT não configurado no ambiente`
+              );
+              return;
             }
+
+            console.log(
+              `📤 Enviando resposta via WhatsApp para ${phoneNumber}...`
+            );
+            try {
+              const sendResponse = await axios.post(
+                `${WHATSAPP_SERVER_URL}/${sessionName}/sendmessage`,
+                {
+                  telnumber: phoneNumber,
+                  message: answer,
+                },
+                {
+                  timeout: 30000,
+                }
+              );
+
+              if (sendResponse.data?.status) {
+                console.log(
+                  `✅ Resposta da IA enviada automaticamente para ${phoneNumber}`
+                );
+              } else {
+                console.error(
+                  `❌ Erro ao enviar resposta da IA:`,
+                  sendResponse.data
+                );
+              }
+            } catch (sendError: any) {
+              console.error(`❌ Erro ao enviar resposta da IA:`, {
+                message: sendError?.message,
+                response: sendError?.response?.data,
+                status: sendError?.response?.status,
+                url: `${WHATSAPP_SERVER_URL}/${sessionName}/sendmessage`,
+              });
+            }
+          } else {
+            console.warn(`⚠️ Resposta da IA está vazia, não enviando`);
           }
+        } else {
+          console.log(`ℹ️ Modo IA está inativo para esta sessão`);
         }
-      } catch (aiError) {
-        console.error(`❌ Erro ao processar modo IA:`, aiError);
+      } catch (aiError: any) {
+        console.error(`❌ Erro ao processar modo IA:`, {
+          message: aiError?.message,
+          stack: aiError?.stack,
+          error: aiError,
+        });
         // Não lançar erro para não quebrar o processamento da mensagem
+      }
+    } else {
+      if (fromMe) {
+        console.log(`ℹ️ Mensagem enviada por mim, ignorando modo IA`);
+      } else if (isGroupChat) {
+        console.log(`ℹ️ Mensagem de grupo, ignorando modo IA`);
+      } else if (!messageText) {
+        console.log(
+          `ℹ️ Mensagem sem texto/caption, ignorando modo IA (tipo: ${type})`
+        );
       }
     }
   } catch (error) {
@@ -622,13 +732,16 @@ async function processSentMessage(
   } catch (error: any) {
     // Loga o erro mas não lança - a mensagem já foi enviada no WhatsApp
     // Isso garante que o webhook não falhe completamente e impeça futuros webhooks
-    console.error("❌ Erro ao processar mensagem enviada (mas mensagem foi enviada no WhatsApp):", error?.message || error);
-    
+    console.error(
+      "❌ Erro ao processar mensagem enviada (mas mensagem foi enviada no WhatsApp):",
+      error?.message || error
+    );
+
     // Tenta salvar a mensagem mesmo com erro (sem mídia se necessário)
     try {
       const phoneNumber = normalizePhone(telnumber || "");
       const formattedPhone = normalizeChatId(`${phoneNumber}@c.us`, sessionId);
-      
+
       let contact = await prisma.whatsAppContact.findFirst({
         where: { phone: phoneNumber, sessionId },
       });
@@ -644,8 +757,12 @@ async function processSentMessage(
         });
       }
 
-      const messageId = result?.id?.id || result?.id || `sent_${Date.now()}_${phoneNumber}`;
-      const bodyText = typeof message === "string" ? message : message?.text || message?.body || "";
+      const messageId =
+        result?.id?.id || result?.id || `sent_${Date.now()}_${phoneNumber}`;
+      const bodyText =
+        typeof message === "string"
+          ? message
+          : message?.text || message?.body || "";
 
       await prisma.whatsAppMessage.create({
         data: {
@@ -661,9 +778,14 @@ async function processSentMessage(
         },
       });
 
-      console.log(`✅ Mensagem salva como fallback: ${messageId} para ${phoneNumber}`);
+      console.log(
+        `✅ Mensagem salva como fallback: ${messageId} para ${phoneNumber}`
+      );
     } catch (fallbackError: any) {
-      console.error("❌ Erro crítico ao salvar mensagem (fallback):", fallbackError?.message || fallbackError);
+      console.error(
+        "❌ Erro crítico ao salvar mensagem (fallback):",
+        fallbackError?.message || fallbackError
+      );
     }
   }
 }

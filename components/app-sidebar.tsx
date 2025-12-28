@@ -228,8 +228,8 @@ export function AppSidebar() {
   const { data: session } = useSession();
 
   return (
-    <Sidebar className="border-r bg-gradient-to-b from-slate-50 to-white shadow-xl min-w-[16rem] backdrop-blur-sm">
-      <SidebarHeader className="p-6 bg-gradient-to-r from-purple-600/10 to-pink-600/10 border-b border-purple-200/30">
+    <Sidebar className="border-r bg-gradient-to-b from-blue-50 to-white shadow-xl min-w-[16rem] backdrop-blur-sm">
+      <SidebarHeader className="p-6 bg-gradient-to-r from-blue-600/10 to-blue-500/10 border-b border-blue-200/30">
         <Link
           href="/dashboard"
           onClick={(e) => e.stopPropagation()}
@@ -286,10 +286,10 @@ export function AppSidebar() {
                         isActive={active}
                         className={`
                                             group relative rounded-xl px-4 py-3 transition-all duration-300
-                                            hover:bg-gradient-to-r hover:from-purple-50 hover:to-pink-50
+                                            hover:bg-gradient-to-r hover:from-blue-50 hover:to-blue-100
                                             hover:shadow-md hover:scale-[1.02]
-                                            data-[active=true]:bg-gradient-to-r data-[active=true]:from-purple-600 data-[active=true]:to-pink-600
-                                            data-[active=true]:text-white data-[active=true]:shadow-lg data-[active=true]:shadow-purple-500/50
+                                            data-[active=true]:bg-gradient-to-r data-[active=true]:from-blue-600 data-[active=true]:to-blue-500
+                                            data-[active=true]:text-white data-[active=true]:shadow-lg data-[active=true]:shadow-blue-500/50
                                             before:content-[''] before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-1 before:h-8 before:rounded-r-full
                                             data-[active=true]:before:bg-white data-[active=true]:before:shadow-lg
                                           `}
@@ -298,7 +298,7 @@ export function AppSidebar() {
                           href={item.url}
                           className="flex items-center gap-2"
                         >
-                          <Icon className="h-5 w-5 shrink-0 text-gray-600 group-hover:text-purple-600 group-data-[active=true]:text-white transition-colors" />
+                          <Icon className="h-5 w-5 shrink-0 text-gray-600 group-hover:text-blue-600 group-data-[active=true]:text-white transition-colors" />
                           <span className="truncate font-medium group-data-[active=true]:font-semibold">
                             {item.title}
                           </span>
@@ -336,7 +336,7 @@ export function AppSidebar() {
                 >
                   <Link
                     href={item.url}
-                    className="flex items-center gap-2 text-gray-600 hover:text-purple-600 hover:bg-purple-50/50 rounded-lg px-3 py-2 transition-all duration-200"
+                    className="flex items-center gap-2 text-gray-600 hover:text-blue-600 hover:bg-blue-50/50 rounded-lg px-3 py-2 transition-all duration-200"
                   >
                     <Icon className="h-4 w-4 shrink-0" />
                     <span className="truncate text-sm font-medium">
@@ -353,7 +353,7 @@ export function AppSidebar() {
             <SidebarMenuButton asChild>
               <button
                 onClick={() => signOut({ callbackUrl: "/login" })}
-                className="flex items-center gap-2 text-red-600 hover:text-white hover:bg-gradient-to-r hover:from-red-500 hover:to-pink-500 rounded-lg px-3 py-2 transition-all duration-200 font-medium w-full"
+                className="flex items-center gap-2 text-red-600 hover:text-white hover:bg-gradient-to-r hover:from-red-500 hover:to-red-600 rounded-lg px-3 py-2 transition-all duration-200 font-medium w-full"
               >
                 <LogOut className="h-4 w-4" />
                 <span>Sair</span>

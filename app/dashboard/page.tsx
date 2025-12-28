@@ -146,15 +146,15 @@ export default function DashboardPage() {
     ];
   }, [data]);
   const STATUS_COLORS = [
-    "#8B5CF6", // Purple (primary)
-    "#EC4899", // Pink
-    "#A855F7", // Purple variant
-    "#F472B6", // Pink variant
-    "#C084FC", // Light purple
-    "#F9A8D4", // Light pink
-    "#9333EA", // Deep purple
-    "#DB2777", // Deep pink
-    "#7C3AED", // Indigo purple
+    "#3b82f6", // Blue (primary)
+    "#60a5fa", // Light blue
+    "#2563eb", // Blue variant
+    "#93c5fd", // Light blue variant
+    "#bfdbfe", // Lighter blue
+    "#dbeafe", // Very light blue
+    "#1d4ed8", // Deep blue
+    "#1e40af", // Deeper blue
+    "#1e3a8a", // Dark blue
   ];
 
   const leadsStats = useMemo(() => {
@@ -323,8 +323,8 @@ export default function DashboardPage() {
         {/* Header Section */}
         <div className="flex items-center justify-between space-y-2 relative">
           <div className="relative z-10">
-            <div className="absolute -inset-4 bg-gradient-to-r from-purple-600/10 to-pink-600/10 rounded-3xl blur-2xl -z-10"></div>
-            <h2 className="text-5xl font-bold tracking-tight bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent animate-gradient">
+            <div className="absolute -inset-4 bg-gradient-to-r from-blue-600/10 to-blue-500/10 rounded-3xl blur-2xl -z-10"></div>
+            <h2 className="text-5xl font-bold tracking-tight bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 bg-clip-text text-transparent animate-gradient">
               Central de Relatórios
             </h2>
             <p className="text-gray-600 mt-3 text-lg font-medium">
@@ -335,16 +335,16 @@ export default function DashboardPage() {
             {role && (
               <Badge 
                 variant="outline" 
-                className="bg-gradient-to-r from-purple-50 to-pink-50 text-purple-700 border-purple-300/50 shadow-sm px-4 py-1.5 font-semibold"
+                className="bg-gradient-to-r from-blue-50 to-blue-50 text-blue-700 border-blue-300/50 shadow-sm px-4 py-1.5 font-semibold"
               >
                 Perfil: {role}
               </Badge>
             )}
             <Select value={period} onValueChange={setPeriod}>
-              <SelectTrigger className="w-44 bg-white/80 backdrop-blur-sm border-purple-200/50 hover:border-purple-400 shadow-sm rounded-xl h-11 font-medium">
+              <SelectTrigger className="w-44 bg-white/80 backdrop-blur-sm border-blue-200/50 hover:border-blue-400 shadow-sm rounded-xl h-11 font-medium">
                 <SelectValue placeholder="Período" />
               </SelectTrigger>
-              <SelectContent className="rounded-xl border-purple-100">
+              <SelectContent className="rounded-xl border-blue-100">
                 <SelectItem value="hoje">Hoje</SelectItem>
                 <SelectItem value="semana">Esta Semana</SelectItem>
                 <SelectItem value="mes">Este Mês</SelectItem>
@@ -360,22 +360,22 @@ export default function DashboardPage() {
           {kpis.map((k, index) => (
             <Card 
               key={k.title} 
-              className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:scale-[1.03] hover:-translate-y-1 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-purple-100/50"
+              className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:scale-[1.03] hover:-translate-y-1 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-blue-100/50"
             >
               {/* Animated Background Gradient */}
-              <div className="absolute inset-0 bg-gradient-to-br from-purple-600/0 via-pink-600/0 to-purple-600/0 group-hover:from-purple-600/10 group-hover:via-pink-600/10 group-hover:to-purple-600/10 transition-all duration-500"></div>
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-600/0 via-blue-500/0 to-blue-600/0 group-hover:from-blue-600/10 group-hover:via-blue-500/10 group-hover:to-blue-600/10 transition-all duration-500"></div>
               
               {/* Glow Effect */}
-              <div className="absolute -inset-1 bg-gradient-to-r from-purple-600 to-pink-600 rounded-2xl opacity-0 group-hover:opacity-20 blur-xl transition-opacity duration-500 -z-10"></div>
+              <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 to-blue-500 rounded-2xl opacity-0 group-hover:opacity-20 blur-xl transition-opacity duration-500 -z-10"></div>
               
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 relative z-10 pt-6 px-6">
                 <CardTitle className="text-sm font-bold text-gray-800 uppercase tracking-wide">{k.title}</CardTitle>
-                <div className="p-3 rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 group-hover:from-purple-600 group-hover:to-pink-600 transition-all duration-300 shadow-lg group-hover:shadow-purple-500/50 transform group-hover:rotate-6">
+                <div className="p-3 rounded-xl bg-gradient-to-br from-blue-500 to-blue-400 group-hover:from-blue-600 group-hover:to-blue-500 transition-all duration-300 shadow-lg group-hover:shadow-blue-500/50 transform group-hover:rotate-6">
                   <BarChart3 className="h-5 w-5 text-white" />
                 </div>
               </CardHeader>
               <CardContent className="relative z-10 px-6 pb-6">
-                <div className="text-4xl font-extrabold bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent mb-2">
+                <div className="text-4xl font-extrabold bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 bg-clip-text text-transparent mb-2">
                   {k.value}
                 </div>
                 <p className="text-sm text-gray-600 font-medium">{k.hint}</p>
@@ -385,28 +385,28 @@ export default function DashboardPage() {
         </div>
 
         <Tabs defaultValue="overview" className="space-y-6">
-          <TabsList className="bg-white/80 backdrop-blur-sm border border-purple-100/50 shadow-lg rounded-xl p-1.5 h-12">
+          <TabsList className="bg-white/80 backdrop-blur-sm border border-blue-100/50 shadow-lg rounded-xl p-1.5 h-12">
             <TabsTrigger 
               value="overview"
-              className="rounded-lg px-6 font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-pink-600 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
+              className="rounded-lg px-6 font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-blue-500 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
             >
               Visão Geral
             </TabsTrigger>
             <TabsTrigger 
               value="team"
-              className="rounded-lg px-6 font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-pink-600 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
+              className="rounded-lg px-6 font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-blue-500 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
             >
               Equipe
             </TabsTrigger>
             <TabsTrigger 
               value="leads"
-              className="rounded-lg px-6 font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-pink-600 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
+              className="rounded-lg px-6 font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-blue-500 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
             >
               Leads
             </TabsTrigger>
             <TabsTrigger 
               value="proposals"
-              className="rounded-lg px-6 font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-pink-600 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
+              className="rounded-lg px-6 font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-blue-500 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
             >
               Propostas
             </TabsTrigger>
@@ -416,10 +416,10 @@ export default function DashboardPage() {
           <TabsContent value="overview" className="space-y-6">
             <div className="grid gap-6 md:grid-cols-2">
               {/* Série Temporal */}
-              <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-purple-100/50">
-                <div className="absolute inset-0 bg-gradient-to-br from-purple-600/5 to-pink-600/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-                <CardHeader className="relative z-10 pb-4 bg-gradient-to-r from-purple-50/50 to-pink-50/50 border-b border-purple-100/50">
-                  <CardTitle className="text-xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+              <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-blue-100/50">
+                <div className="absolute inset-0 bg-gradient-to-br from-blue-600/5 to-blue-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                <CardHeader className="relative z-10 pb-4 bg-gradient-to-r from-blue-50/50 to-blue-50/50 border-b border-blue-100/50">
+                  <CardTitle className="text-xl font-bold bg-gradient-to-r from-blue-600 to-blue-500 bg-clip-text text-transparent">
                     Evolução (Leads, Propostas, Assinaturas)
                   </CardTitle>
                   <CardDescription className="text-gray-600 font-medium mt-1">
@@ -472,10 +472,10 @@ export default function DashboardPage() {
               </Card>
 
               {/* Top Vendedores */}
-              <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-purple-100/50">
-                <div className="absolute inset-0 bg-gradient-to-br from-purple-600/5 to-pink-600/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-                <CardHeader className="relative z-10 pb-4 bg-gradient-to-r from-purple-50/50 to-pink-50/50 border-b border-purple-100/50">
-                  <CardTitle className="text-xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+              <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-blue-100/50">
+                <div className="absolute inset-0 bg-gradient-to-br from-blue-600/5 to-blue-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                <CardHeader className="relative z-10 pb-4 bg-gradient-to-r from-blue-50/50 to-blue-50/50 border-b border-blue-100/50">
+                  <CardTitle className="text-xl font-bold bg-gradient-to-r from-blue-600 to-blue-500 bg-clip-text text-transparent">
                     Top Vendedores
                   </CardTitle>
                   <CardDescription className="text-gray-600 font-medium mt-1">
@@ -487,7 +487,7 @@ export default function DashboardPage() {
                     {(data?.topSellers || []).map((s: any, i: number) => (
                       <div
                         key={s.userId}
-                        className="flex items-center justify-between p-4 border border-purple-100/50 rounded-xl bg-gradient-to-r from-white to-purple-50/30 hover:from-purple-50/50 hover:to-pink-50/50 transition-all duration-300 hover:shadow-md hover:scale-[1.02] group/item"
+                        className="flex items-center justify-between p-4 border border-blue-100/50 rounded-xl bg-gradient-to-r from-white to-blue-50/30 hover:from-blue-50/50 hover:to-blue-50/50 transition-all duration-300 hover:shadow-md hover:scale-[1.02] group/item"
                       >
                         <div className="flex items-center gap-4">
                           <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-white shadow-lg ${
@@ -507,7 +507,7 @@ export default function DashboardPage() {
                           </div>
                         </div>
                         <div className="text-right">
-                          <div className="font-extrabold text-lg bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+                          <div className="font-extrabold text-lg bg-gradient-to-r from-blue-600 to-blue-500 bg-clip-text text-transparent">
                             {formatarMoedaBR(s.totalValue)}
                           </div>
                           <div className="text-xs text-gray-500 font-medium">
@@ -518,7 +518,7 @@ export default function DashboardPage() {
                     ))}
                     {(!data?.topSellers || data.topSellers.length === 0) && (
                       <div className="text-center py-12">
-                        <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-gradient-to-br from-purple-100 to-pink-100 flex items-center justify-center">
+                        <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-gradient-to-br from-blue-100 to-blue-100 flex items-center justify-center">
                           <span className="text-4xl">📊</span>
                         </div>
                         <p className="text-gray-500 font-medium">Sem vendas no período</p>
@@ -533,10 +533,10 @@ export default function DashboardPage() {
           {/* Equipe (hierarquia) */}
           <TabsContent value="team" className="space-y-6">
             {(isAdmin || isDirector) && (
-              <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-purple-100/50">
-                <div className="absolute inset-0 bg-gradient-to-br from-purple-600/5 to-pink-600/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-                <CardHeader className="relative z-10 pb-4 bg-gradient-to-r from-purple-50/50 to-pink-50/50 border-b border-purple-100/50">
-                  <CardTitle className="text-xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+              <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-blue-100/50">
+                <div className="absolute inset-0 bg-gradient-to-br from-blue-600/5 to-blue-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                <CardHeader className="relative z-10 pb-4 bg-gradient-to-r from-blue-50/50 to-blue-50/50 border-b border-blue-100/50">
+                  <CardTitle className="text-xl font-bold bg-gradient-to-r from-blue-600 to-blue-500 bg-clip-text text-transparent">
                     Leads por Gestor
                   </CardTitle>
                   <CardDescription className="text-gray-600 font-medium mt-1">
@@ -566,7 +566,7 @@ export default function DashboardPage() {
                   {/* Tabela detalhada por gestor */}
                   <div className="mt-8 space-y-6">
                     {(data?.managersBreakdown || []).map((m: any) => (
-                      <div key={m.manager.id} className="border border-purple-100/50 rounded-2xl p-6 bg-gradient-to-br from-white to-purple-50/20 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.01]">
+                      <div key={m.manager.id} className="border border-blue-100/50 rounded-2xl p-6 bg-gradient-to-br from-white to-blue-50/20 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.01]">
                         <div className="flex items-center justify-between mb-3">
                           <div>
                             <div className="font-semibold">
@@ -600,7 +600,7 @@ export default function DashboardPage() {
                           <div className="grid md:grid-cols-2 gap-3">
                             {m.consultants.map((c: any) => (
                               <div
-                                className="flex items-center justify-between border border-purple-100/50 rounded-xl p-4 bg-white/60 hover:bg-purple-50/30 transition-all duration-300 hover:shadow-md"
+                                className="flex items-center justify-between border border-blue-100/50 rounded-xl p-4 bg-white/60 hover:bg-blue-50/30 transition-all duration-300 hover:shadow-md"
                                 key={c.id}
                               >
                                 <div>
@@ -644,13 +644,13 @@ export default function DashboardPage() {
             )}
 
             {/* Resumo por Consultor (escopo atual) */}
-            <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-purple-100/50">
-              <div className="absolute inset-0 bg-gradient-to-br from-purple-600/5 to-pink-600/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+            <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-blue-100/50">
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-600/5 to-blue-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
               
-              <CardHeader className="relative z-10 pb-4 bg-gradient-to-r from-purple-50/50 to-pink-50/50 border-b border-purple-100/50">
+              <CardHeader className="relative z-10 pb-4 bg-gradient-to-r from-blue-50/50 to-blue-50/50 border-b border-blue-100/50">
                 <div className="flex items-center justify-between mb-4">
                   <div>
-                    <CardTitle className="text-xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+                    <CardTitle className="text-xl font-bold bg-gradient-to-r from-blue-600 to-blue-500 bg-clip-text text-transparent">
                       Resumo por Consultor
                     </CardTitle>
                     <CardDescription className="text-gray-600 font-medium mt-1">
@@ -667,12 +667,12 @@ export default function DashboardPage() {
                       placeholder="Buscar por nome..."
                       value={searchName}
                       onChange={(e) => setSearchName(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2.5 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all duration-200 bg-white/80 backdrop-blur-sm"
+                      className="w-full pl-10 pr-4 py-2.5 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all duration-200 bg-white/80 backdrop-blur-sm"
                     />
                   </div>
 
                   <Select value={filterRole} onValueChange={setFilterRole}>
-                    <SelectTrigger className="w-48 border-gray-200 focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 bg-white/80 backdrop-blur-sm">
+                    <SelectTrigger className="w-48 border-gray-200 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white/80 backdrop-blur-sm">
                       <SelectValue placeholder="Filtrar por cargo" />
                     </SelectTrigger>
                     <SelectContent>
@@ -691,25 +691,25 @@ export default function DashboardPage() {
                   {(filteredConsultants || []).map((u: any, index: number) => (
                     <div
                       key={u.id}
-                      className="group/item relative overflow-hidden border border-gray-200/50 rounded-xl p-4 cursor-pointer bg-white/60 backdrop-blur-sm hover:bg-gradient-to-r hover:from-purple-50/50 hover:to-pink-50/50 hover:border-purple-300/50 hover:shadow-lg transition-all duration-300 transform hover:-translate-y-0.5"
+                      className="group/item relative overflow-hidden border border-gray-200/50 rounded-xl p-4 cursor-pointer bg-white/60 backdrop-blur-sm hover:bg-gradient-to-r hover:from-blue-50/50 hover:to-blue-50/50 hover:border-blue-300/50 hover:shadow-lg transition-all duration-300 transform hover:-translate-y-0.5"
                       onClick={() => setSelectedMember(u)}
                       style={{ animationDelay: `${index * 50}ms` }}
                     >
-                      <div className="absolute inset-0 bg-gradient-to-r from-purple-600/0 to-pink-600/0 group-hover/item:from-purple-600/5 group-hover/item:to-pink-600/5 transition-all duration-300"></div>
+                      <div className="absolute inset-0 bg-gradient-to-r from-blue-600/0 to-blue-500/0 group-hover/item:from-blue-600/5 group-hover/item:to-blue-500/5 transition-all duration-300"></div>
                       
                       <div className="relative flex items-center justify-between">
                         <div className="flex items-center gap-4 flex-1">
-                          <div className="h-12 w-12 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white font-bold text-lg shadow-lg group-hover/item:scale-110 transition-transform duration-300">
+                          <div className="h-12 w-12 rounded-full bg-gradient-to-br from-blue-500 to-blue-400 flex items-center justify-center text-white font-bold text-lg shadow-lg group-hover/item:scale-110 transition-transform duration-300">
                             <User className="h-6 w-6" />
                           </div>
                           <div className="flex-1">
-                            <div className="font-semibold text-gray-900 group-hover/item:text-purple-700 transition-colors duration-200">
+                            <div className="font-semibold text-gray-900 group-hover/item:text-blue-700 transition-colors duration-200">
                               {u.name}
                             </div>
                             <div className="text-xs text-gray-500 mt-0.5 flex items-center gap-1.5">
                               <span>{u.email}</span>
                               <span className="text-gray-300">•</span>
-                              <span className="px-2 py-0.5 rounded-full bg-purple-100/50 text-purple-700 font-medium">
+                              <span className="px-2 py-0.5 rounded-full bg-blue-100/50 text-blue-700 font-medium">
                                 {u.position}
                               </span>
                             </div>
@@ -769,12 +769,12 @@ export default function DashboardPage() {
 
           {/* Leads */}
           <TabsContent value="leads" className="space-y-6">
-            <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-purple-100/50">
-              <div className="absolute inset-0 bg-gradient-to-br from-purple-600/5 to-pink-600/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-              <CardHeader className="relative z-10 pb-4 bg-gradient-to-r from-purple-50/50 to-pink-50/50 border-b border-purple-100/50">
+            <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-blue-100/50">
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-600/5 to-blue-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+              <CardHeader className="relative z-10 pb-4 bg-gradient-to-r from-blue-50/50 to-blue-50/50 border-b border-blue-100/50">
                 <div className="flex items-center justify-between">
                   <div>
-                    <CardTitle className="text-xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+                    <CardTitle className="text-xl font-bold bg-gradient-to-r from-blue-600 to-blue-500 bg-clip-text text-transparent">
                       Leads por Status
                     </CardTitle>
                     <CardDescription className="text-gray-600 font-medium mt-1">
@@ -814,7 +814,7 @@ export default function DashboardPage() {
               {/* Empty state */}
               {leadsStats.total === 0 ? (
                 <CardContent className="relative z-10 py-12 text-center">
-                  <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-gradient-to-br from-purple-100 to-pink-100 flex items-center justify-center">
+                  <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-gradient-to-br from-blue-100 to-blue-100 flex items-center justify-center">
                     <span className="text-4xl">📊</span>
                   </div>
                   <p className="text-gray-500 font-medium">Nenhum lead no período selecionado.</p>
@@ -925,12 +925,12 @@ export default function DashboardPage() {
 
           {/* Propostas */}
           <TabsContent value="proposals" className="space-y-6">
-            <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-purple-100/50">
-              <div className="absolute inset-0 bg-gradient-to-br from-purple-600/5 to-pink-600/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-              <CardHeader className="relative z-10 pb-4 bg-gradient-to-r from-purple-50/50 to-pink-50/50 border-b border-purple-100/50">
+            <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-blue-100/50">
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-600/5 to-blue-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+              <CardHeader className="relative z-10 pb-4 bg-gradient-to-r from-blue-50/50 to-blue-50/50 border-b border-blue-100/50">
                 <div className="flex items-center justify-between">
                   <div>
-                    <CardTitle className="text-xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+                    <CardTitle className="text-xl font-bold bg-gradient-to-r from-blue-600 to-blue-500 bg-clip-text text-transparent">
                       Propostas por Estágio
                     </CardTitle>
                     <CardDescription className="text-gray-600 font-medium mt-1">
@@ -969,7 +969,7 @@ export default function DashboardPage() {
               {/* Empty state */}
               {proposalsStats.total === 0 ? (
                 <CardContent className="relative z-10 py-12 text-center">
-                  <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-gradient-to-br from-purple-100 to-pink-100 flex items-center justify-center">
+                  <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-gradient-to-br from-blue-100 to-blue-100 flex items-center justify-center">
                     <span className="text-4xl">📊</span>
                   </div>
                   <p className="text-gray-500 font-medium">Nenhuma proposta no período selecionado.</p>

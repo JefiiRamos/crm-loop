@@ -281,11 +281,11 @@ export default function DiretoresPage() {
                         <div className="text-sm text-green-700">Consultores</div>
                       </div>
                       
-                                             <div className="bg-purple-50 p-3 rounded-lg">
-                         <div className="text-2xl font-bold text-purple-600">
+                                             <div className="bg-blue-50 p-3 rounded-lg">
+                         <div className="text-2xl font-bold text-blue-600">
                            {director.totalMembers}
                          </div>
-                         <div className="text-sm text-purple-700">Total de Membros</div>
+                         <div className="text-sm text-blue-700">Total de Membros</div>
                        </div>
                        
                        <div className="bg-orange-50 p-3 rounded-lg">
@@ -302,7 +302,7 @@ export default function DiretoresPage() {
                 {director.managedManagers.length > 0 && (
                   <div className="mt-6">
                     <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-                      <Users className="h-5 w-5 mr-2 text-purple-600" />
+                      <Users className="h-5 w-5 mr-2 text-blue-600" />
                       Gerentes Gerenciados
                     </h3>
                     
