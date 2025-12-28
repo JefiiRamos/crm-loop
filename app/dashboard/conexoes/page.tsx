@@ -355,7 +355,8 @@ export default function ConexoesPage() {
   };
 
   // URL do servidor WPPConnect - usar variável de ambiente ou localhost para desenvolvimento
-  const WHATSAPP_EXTERNAL_API = process.env.NEXT_PUBLIC_BACKEND_WPP_CONNECT || "http://localhost:3001";
+  const WHATSAPP_EXTERNAL_API =
+    process.env.NEXT_PUBLIC_BACKEND_WPP_CONNECT || "http://localhost:3001";
 
   // Carregar sessões do WhatsApp
   const loadWhatsAppSessions = async () => {
@@ -578,23 +579,23 @@ export default function ConexoesPage() {
         // Garantir que a URL não tenha barras duplas
         const baseUrl = WHATSAPP_EXTERNAL_API.replace(/\/$/, ""); // Remove barra final se existir
         const url = `${baseUrl}/${sessionName}/createsession`;
-        
+
         // URL do webhook para receber mensagens (usar localhost:3000 para desenvolvimento)
-        const webhookUrl = process.env.NEXT_PUBLIC_NEXTAUTH_URL || "http://localhost:3000";
+        const webhookUrl =
+          process.env.APP_URL || "https://crm-1-main.vercel.app";
         const fullWebhookUrl = `${webhookUrl}/api/whatsappwebhook`;
-        
+
         console.log("📡 Criando sessão no WPPConnect:", url);
         console.log("🔗 Webhook URL:", fullWebhookUrl);
-        
+
         const response = await fetch(url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              webhook: fullWebhookUrl, // Configura o webhook para receber mensagens
-            }),
-            signal: AbortSignal.timeout(30000), // 30 segundos timeout
-          }
-        );
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            webhook: fullWebhookUrl, // Configura o webhook para receber mensagens
+          }),
+          signal: AbortSignal.timeout(30000), // 30 segundos timeout
+        });
 
         if (!response.ok) {
           const errorText = await response.text();
@@ -667,11 +668,12 @@ export default function ConexoesPage() {
   const checkSessionStatus = async () => {
     // Usar sessionId se disponível, senão usar currentSession
     const sessionNameToCheck = sessionId || currentSession?.sessionName;
-    
+
     if (!sessionNameToCheck) {
       console.error("❌ Nenhuma sessão selecionada para verificar status");
       toast.error("Erro", {
-        description: "Nenhuma sessão selecionada. Selecione uma sessão primeiro.",
+        description:
+          "Nenhuma sessão selecionada. Selecione uma sessão primeiro.",
         duration: 3000,
       });
       return;
@@ -689,7 +691,10 @@ export default function ConexoesPage() {
       console.log("📥 Resposta bruta:", text);
 
       // Verificar se a resposta é HTML (erro)
-      if (text.trim().startsWith("<!DOCTYPE") || text.trim().startsWith("<html")) {
+      if (
+        text.trim().startsWith("<!DOCTYPE") ||
+        text.trim().startsWith("<html")
+      ) {
         throw new Error(`Resposta não é JSON: ${text.slice(0, 200)}`);
       }
 
@@ -699,12 +704,12 @@ export default function ConexoesPage() {
       } catch (err) {
         throw new Error(`Resposta não é JSON: ${text.slice(0, 200)}`);
       }
-      
+
       if (data.message === "Sessão não encontrada") {
         setConnectionStatus("DISCONNECTED");
         await updateSessionStatus(sessionNameToCheck, "DISCONNECTED");
       }
-      
+
       if (data.status) {
         setConnectionStatus(data.connectionState);
 
@@ -729,7 +734,10 @@ export default function ConexoesPage() {
           );
         } else if (data.connectionState === "CREATING") {
           console.log("CREATING", sessionNameToCheck);
-          setTimeout(() => checkSessionStatusOnCreate(sessionNameToCheck), 2000);
+          setTimeout(
+            () => checkSessionStatusOnCreate(sessionNameToCheck),
+            2000
+          );
         }
       }
     } catch (error) {
@@ -739,7 +747,8 @@ export default function ConexoesPage() {
         await updateSessionStatus(sessionNameToCheck, "DISCONNECTED");
       }
       toast.error("Erro ao verificar status", {
-        description: error instanceof Error ? error.message : "Erro desconhecido",
+        description:
+          error instanceof Error ? error.message : "Erro desconhecido",
         duration: 4000,
       });
     }
@@ -761,7 +770,10 @@ export default function ConexoesPage() {
       const text = await response.text();
 
       // Verificar se a resposta é HTML (erro)
-      if (text.trim().startsWith("<!DOCTYPE") || text.trim().startsWith("<html")) {
+      if (
+        text.trim().startsWith("<!DOCTYPE") ||
+        text.trim().startsWith("<html")
+      ) {
         throw new Error(`Resposta não é JSON: ${text.slice(0, 200)}`);
       }
 
@@ -839,7 +851,7 @@ export default function ConexoesPage() {
   const checkConnectionStatus = async () => {
     // Usar sessionId se disponível, senão usar currentSession
     const sessionNameToCheck = sessionId || currentSession?.sessionName;
-    
+
     if (!sessionNameToCheck) {
       console.error("❌ Nenhuma sessão selecionada para verificar status");
       return;
@@ -855,7 +867,10 @@ export default function ConexoesPage() {
       const text = await response.text();
 
       // Verificar se a resposta é HTML (erro)
-      if (text.trim().startsWith("<!DOCTYPE") || text.trim().startsWith("<html")) {
+      if (
+        text.trim().startsWith("<!DOCTYPE") ||
+        text.trim().startsWith("<html")
+      ) {
         throw new Error(`Resposta não é JSON: ${text.slice(0, 200)}`);
       }
 
@@ -888,7 +903,8 @@ export default function ConexoesPage() {
     } catch (error) {
       console.error("❌ Erro ao verificar status:", error);
       toast.error("Erro ao verificar status", {
-        description: error instanceof Error ? error.message : "Erro desconhecido",
+        description:
+          error instanceof Error ? error.message : "Erro desconhecido",
         duration: 4000,
       });
     }
@@ -1823,7 +1839,10 @@ export default function ConexoesPage() {
                   <div className="flex items-center justify-between">
                     <Label>Destino do Envio</Label>
                     <div className="flex items-center gap-2">
-                      <Label htmlFor="send-by-segment" className="text-sm font-normal cursor-pointer">
+                      <Label
+                        htmlFor="send-by-segment"
+                        className="text-sm font-normal cursor-pointer"
+                      >
                         Segmento
                       </Label>
                       <Switch
@@ -1835,7 +1854,10 @@ export default function ConexoesPage() {
                           setSelectedTag("");
                         }}
                       />
-                      <Label htmlFor="send-by-segment" className="text-sm font-normal cursor-pointer">
+                      <Label
+                        htmlFor="send-by-segment"
+                        className="text-sm font-normal cursor-pointer"
+                      >
                         Tag
                       </Label>
                     </div>
@@ -1857,10 +1879,7 @@ export default function ConexoesPage() {
                       </SelectContent>
                     </Select>
                   ) : (
-                    <Select
-                      value={selectedTag}
-                      onValueChange={setSelectedTag}
-                    >
+                    <Select value={selectedTag} onValueChange={setSelectedTag}>
                       <SelectTrigger>
                         <SelectValue placeholder="Selecione uma tag" />
                       </SelectTrigger>
@@ -1870,7 +1889,9 @@ export default function ConexoesPage() {
                             <div className="flex items-center gap-2">
                               <div
                                 className="w-3 h-3 rounded-full"
-                                style={{ backgroundColor: tag.color || "#007bff" }}
+                                style={{
+                                  backgroundColor: tag.color || "#007bff",
+                                }}
                               />
                               {tag.name} ({tag._count?.contacts || 0} contatos)
                             </div>
