@@ -137,14 +137,14 @@ const menuItems: MenuItem[] = [
     permissao: "admin",
     match: "segment",
   },
-  {
-    title: "Propostas Enviadas",
-    url: "/dashboard/propostas/enviadas",
-    icon: FileText,
-    badge: null,
-    permissao: "propostas_enviadas",
-    match: "segment",
-  },
+  // {
+  //   title: "Propostas Enviadas",
+  //   url: "/dashboard/propostas/enviadas",
+  //   icon: FileText,
+  //   badge: null,
+  //   permissao: "propostas_enviadas",
+  //   match: "segment",
+  // },
   {
     title: "Simulador",
     url: "/dashboard/simulador",

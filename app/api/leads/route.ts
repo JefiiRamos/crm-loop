@@ -9,8 +9,40 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const userEmail = searchParams.get("userEmail");
     const userRole = searchParams.get("userRole");
+    const phone = searchParams.get("phone");
 
-    console.log("Buscando leads para:", { userEmail, userRole });
+    console.log("Buscando leads para:", { userEmail, userRole, phone });
+
+    // Se busca por telefone, retornar apenas esse lead
+    if (phone) {
+      const leads = await prisma.lead.findMany({
+        where: {
+          phone: {
+            contains: phone.replace(/\D/g, ""), // Remove formatação
+          },
+          deletedAt: null,
+        },
+        include: {
+          creator: {
+            select: {
+              name: true,
+              email: true,
+              position: true,
+            },
+          },
+          simulations: {
+            orderBy: { createdAt: "desc" },
+          },
+          files: {
+            orderBy: { createdAt: "desc" },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 1,
+      });
+
+      return NextResponse.json(leads);
+    }
 
     let whereClause: any = {
       deletedAt: null, // Filtrar leads não deletados

@@ -215,6 +215,22 @@ export default function ConexoesPage() {
     const data = await res.json();
     if (data.status) setSegments(data.segments);
   };
+
+  // Estados para tags
+  const [tags, setTags] = useState<any[]>([]);
+  const [selectedTag, setSelectedTag] = useState("");
+  const [useTags, setUseTags] = useState(false);
+  const loadTags = async () => {
+    try {
+      const res = await fetch("/api/whatsapp/tags");
+      const data = await res.json();
+      if (Array.isArray(data)) {
+        setTags(data);
+      }
+    } catch (error) {
+      console.error("Erro ao carregar tags:", error);
+    }
+  };
   const createSegment = async () => {
     if (!newSegmentName.trim()) return alert("Informe um nome");
     const res = await fetch("/api/segments", {
@@ -234,6 +250,7 @@ export default function ConexoesPage() {
   };
   useEffect(() => {
     loadSegments();
+    loadTags();
   }, []);
 
   const [isNewConnectionModalOpen, setIsNewConnectionModalOpen] =
@@ -1722,22 +1739,65 @@ export default function ConexoesPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Segmento de Destino</Label>
-                  <Select
-                    value={selectedSegment}
-                    onValueChange={setSelectedSegment}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione um segmento" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {segments.map((segment) => (
-                        <SelectItem key={segment.id} value={segment.id}>
-                          {segment.name} ({segment.contacts.length} contatos)
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <div className="flex items-center justify-between mb-2">
+                    <Label>Destino</Label>
+                    <div className="flex items-center space-x-2">
+                      <Label
+                        htmlFor="use-segments"
+                        className="text-sm font-normal cursor-pointer"
+                      >
+                        Segmento
+                      </Label>
+                      <Switch
+                        id="use-tags"
+                        checked={useTags}
+                        onCheckedChange={(checked) => {
+                          setUseTags(checked);
+                          if (checked) {
+                            setSelectedSegment("");
+                          } else {
+                            setSelectedTag("");
+                          }
+                        }}
+                      />
+                      <Label
+                        htmlFor="use-tags"
+                        className="text-sm font-normal cursor-pointer"
+                      >
+                        Tag
+                      </Label>
+                    </div>
+                  </div>
+                  {useTags ? (
+                    <Select value={selectedTag} onValueChange={setSelectedTag}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Selecione uma tag" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {tags.map((tag) => (
+                          <SelectItem key={tag.id} value={tag.id}>
+                            {tag.name} ({tag._count?.contacts || 0} contatos)
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <Select
+                      value={selectedSegment}
+                      onValueChange={setSelectedSegment}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Selecione um segmento" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {segments.map((segment) => (
+                          <SelectItem key={segment.id} value={segment.id}>
+                            {segment.name} ({segment.contacts.length} contatos)
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
                 </div>
 
                 <div className="space-y-2">
@@ -1872,10 +1932,25 @@ export default function ConexoesPage() {
                   className="w-full"
                   disabled={isDisparoLoading}
                   onClick={async () => {
-                    if (!campaignName || !selectedSegment) {
+                    if (!campaignName) {
                       toast.warning("Campos obrigatórios", {
-                        description:
-                          "Digite o nome da campanha e selecione o segmento.",
+                        description: "Digite o nome da campanha.",
+                        duration: 4000,
+                      });
+                      return;
+                    }
+
+                    if (!useTags && !selectedSegment) {
+                      toast.warning("Campos obrigatórios", {
+                        description: "Selecione um segmento ou uma tag.",
+                        duration: 4000,
+                      });
+                      return;
+                    }
+
+                    if (useTags && !selectedTag) {
+                      toast.warning("Campos obrigatórios", {
+                        description: "Selecione uma tag.",
                         duration: 4000,
                       });
                       return;
@@ -1906,19 +1981,20 @@ export default function ConexoesPage() {
                     setIsDisparoLoading(true);
 
                     try {
-                      const res = await fetch(
-                        `/api/campaigns/create-and-send`,
-                        {
-                          method: "POST",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({
+                      // Se usar tags, chama a API de tags
+                      const apiEndpoint = useTags
+                        ? `/api/campaigns/create-and-send-by-tag`
+                        : `/api/campaigns/create-and-send`;
+
+                      const requestBody = useTags
+                        ? {
                             campaignName,
-                            segmentId: selectedSegment,
+                            tagId: selectedTag,
                             sessionName:
                               !useAllSessions &&
                               selectedSessionNames.length === 0
                                 ? selectedSessionName
-                                : undefined, // Mantém compatibilidade
+                                : undefined,
                             sessionNames:
                               !useAllSessions && selectedSessionNames.length > 0
                                 ? selectedSessionNames
@@ -1936,9 +2012,39 @@ export default function ConexoesPage() {
                             delay: customDelay * 1000,
                             contactDelay: customContactDelay * 1000,
                             templateIds: selectedTemplates,
-                          }),
-                        }
-                      );
+                          }
+                        : {
+                            campaignName,
+                            segmentId: selectedSegment,
+                            sessionName:
+                              !useAllSessions &&
+                              selectedSessionNames.length === 0
+                                ? selectedSessionName
+                                : undefined,
+                            sessionNames:
+                              !useAllSessions && selectedSessionNames.length > 0
+                                ? selectedSessionNames
+                                : undefined,
+                            useAllSessions: useAllSessions,
+                            scheduledAt: scheduledAt
+                              ? (() => {
+                                  const scheduleDate =
+                                    createLocalScheduleDateTime(scheduledAt);
+                                  return scheduleDate
+                                    ? toISOString(scheduleDate)
+                                    : null;
+                                })()
+                              : null,
+                            delay: customDelay * 1000,
+                            contactDelay: customContactDelay * 1000,
+                            templateIds: selectedTemplates,
+                          };
+
+                      const res = await fetch(apiEndpoint, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(requestBody),
+                      });
 
                       const data = await res.json();
                       if (data.status) {
@@ -1952,8 +2058,12 @@ export default function ConexoesPage() {
                             } sessão(ões): ${data.sessionNames.join(", ")}`
                           : `Usando sessão: ${selectedSessionName}`;
 
+                        const targetInfo = useTags
+                          ? `Tag: ${data.tagName || selectedTag}`
+                          : `Segmento selecionado`;
+
                         toast.success("Campanha disparada com sucesso! 🚀", {
-                          description: `${data.enqueued} mensagens foram enfileiradas e serão enviadas em breve. ${sessionInfo}. Os contatos foram distribuídos automaticamente entre as sessões.`,
+                          description: `${data.enqueued} mensagens foram enfileiradas e serão enviadas em breve. ${sessionInfo}. ${targetInfo}. Os contatos foram distribuídos automaticamente entre as sessões.`,
                           duration: 6000,
                         });
 
@@ -1961,10 +2071,12 @@ export default function ConexoesPage() {
                         setCampaignName("");
                         setSelectedTemplates([]);
                         setSelectedSegment("");
+                        setSelectedTag("");
                         setScheduledAt("");
                         setSelectedSessionNames([]);
                         setUseAllSessions(false);
                         setSelectedSessionName("");
+                        setUseTags(false);
                       } else {
                         console.error("SEND", res);
                         toast.error("Erro ao disparar mensagens", {

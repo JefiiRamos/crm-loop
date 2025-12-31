@@ -47,10 +47,8 @@ export async function GET() {
     // Normaliza telefones para busca (remove caracteres não numéricos)
     const normalizedPhones = phones.map((p) => p.replace(/[^\d]/g, ""));
 
-    // Busca todos os contatos e normaliza para comparação
-    // Como não podemos fazer busca com normalização direto no Prisma,
-    // buscamos todos e filtramos em memória
-    const allContacts = await prisma.segmentContact.findMany({
+    // Busca todos os contatos de segmento e normaliza para comparação
+    const allSegmentContacts = await prisma.segmentContact.findMany({
       select: {
         id: true,
         phone: true,
@@ -60,10 +58,30 @@ export async function GET() {
       },
     });
 
-    // Filtra contatos cujo telefone normalizado está na lista
-    const contacts = allContacts.filter((c) => {
+    // Filtra contatos de segmento cujo telefone normalizado está na lista
+    const segmentContacts = allSegmentContacts.filter((c) => {
       const normalized = c.phone.replace(/[^\d]/g, "");
       return normalizedPhones.includes(normalized);
+    });
+
+    // Busca sessões únicas para buscar contatos do WhatsApp
+    const sessionNames = [...new Set(pendentes.map((p) => p.sessionName))];
+    const sessions = await prisma.whatsAppSession.findMany({
+      where: { sessionName: { in: sessionNames } },
+      select: { id: true, sessionName: true },
+    });
+
+    // Busca contatos do WhatsApp de todas as sessões
+    const allWhatsAppContacts = await prisma.whatsAppContact.findMany({
+      where: {
+        sessionId: { in: sessions.map((s) => s.id) },
+      },
+      select: {
+        id: true,
+        phone: true,
+        name: true,
+        sessionId: true,
+      },
     });
 
     // Cria mapa de campanha -> delay
@@ -74,9 +92,11 @@ export async function GET() {
       ])
     );
 
-    // Cria mapa de telefone normalizado -> dados do contato
+    // Cria mapa de telefone normalizado -> dados do contato (prioriza SegmentContact)
     const contactMap = new Map();
-    contacts.forEach((c) => {
+
+    // Primeiro adiciona contatos de segmento
+    segmentContacts.forEach((c) => {
       const normalizedPhone = c.phone.replace(/[^\d]/g, "");
       contactMap.set(normalizedPhone, {
         name: c.name || "",
@@ -86,16 +106,86 @@ export async function GET() {
       });
     });
 
+    // Depois adiciona/atualiza contatos do WhatsApp no mapa
+    // Para disparos por tag, os contatos vêm do WhatsAppContact, então precisamos garantir que estejam no mapa
+    // IMPORTANTE: Se o WhatsAppContact tem nome, sempre prioriza ele (mesmo que exista SegmentContact)
+    allWhatsAppContacts.forEach((c) => {
+      const normalizedPhone = c.phone.replace(/[^\d]/g, "");
+      const existing = contactMap.get(normalizedPhone);
+
+      // Se o WhatsAppContact tem nome válido, sempre usa ele (prioriza WhatsAppContact para tags)
+      if (c.name && c.name.trim() !== "") {
+        contactMap.set(normalizedPhone, {
+          name: c.name.trim(),
+          email: existing?.email || "",
+          empresa: existing?.empresa || "",
+          phone: c.phone,
+        });
+      } else if (!existing) {
+        // Se não existe no mapa e WhatsAppContact não tem nome, adiciona mesmo assim
+        contactMap.set(normalizedPhone, {
+          name: "",
+          email: "",
+          empresa: "",
+          phone: c.phone,
+        });
+      }
+    });
+
     // Formata os dados para incluir delay, contactDelay e dados do contato
     const formatted = pendentes.map((p) => {
       const campaign = campaignMap.get(p.campaignId);
       const normalizedContactPhone = p.contact.replace(/[^\d]/g, "");
-      const contactData = contactMap.get(normalizedContactPhone) || {
-        name: "",
-        email: "",
-        empresa: "",
-        phone: p.contact,
-      };
+
+      // Busca dados do contato no mapa
+      let contactData = contactMap.get(normalizedContactPhone);
+
+      // Se não encontrou no mapa, OU se encontrou mas não tem nome válido, tenta buscar diretamente no WhatsAppContact
+      // Isso garante que para disparos por tag, sempre use o nome do WhatsAppContact
+      if (!contactData || !contactData.name || contactData.name.trim() === "") {
+        const session = sessions.find((s) => s.sessionName === p.sessionName);
+        if (session) {
+          const whatsappContact = allWhatsAppContacts.find((c) => {
+            const normalized = c.phone.replace(/[^\d]/g, "");
+            return (
+              normalized === normalizedContactPhone &&
+              c.sessionId === session.id
+            );
+          });
+
+          if (
+            whatsappContact &&
+            whatsappContact.name &&
+            whatsappContact.name.trim() !== ""
+          ) {
+            // Se encontrou no WhatsAppContact e tem nome válido, usa ele (prioriza WhatsAppContact para tags)
+            contactData = {
+              name: whatsappContact.name.trim(),
+              email: contactData?.email || "",
+              empresa: contactData?.empresa || "",
+              phone: whatsappContact.phone,
+            };
+          } else if (!contactData) {
+            // Se não encontrou nada, cria um objeto vazio
+            contactData = {
+              name: "",
+              email: "",
+              empresa: "",
+              phone: p.contact,
+            };
+          }
+        }
+      }
+
+      // Fallback se ainda não encontrou
+      if (!contactData) {
+        contactData = {
+          name: "",
+          email: "",
+          empresa: "",
+          phone: p.contact,
+        };
+      }
 
       return {
         ...p,

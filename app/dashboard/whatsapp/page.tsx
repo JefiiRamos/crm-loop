@@ -32,6 +32,14 @@ import {
   Archive,
   Maximize,
   Minimize,
+  User,
+  Phone,
+  Mail,
+  Briefcase,
+  DollarSign,
+  Edit,
+  Save,
+  Calendar,
 } from "lucide-react";
 
 function formatBRPhone(raw?: string | null): string {
@@ -295,6 +303,14 @@ const WhatsAppChats = () => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const [showScheduledModal, setShowScheduledModal] = useState(false);
+
+  // Estados para o sidebar de informações do lead
+  const [showLeadSidebar, setShowLeadSidebar] = useState(false);
+  const [leadData, setLeadData] = useState<any>(null);
+  const [loadingLeadData, setLoadingLeadData] = useState(false);
+  const [isEditingLead, setIsEditingLead] = useState(false);
+  const [editingLeadData, setEditingLeadData] = useState<any>(null);
+  const [savingLead, setSavingLead] = useState(false);
   const [scheduledItems, setScheduledItems] = useState<any[]>([]);
   const [loadingScheduled, setLoadingScheduled] = useState(false);
   const [showScheduleNewModal, setShowScheduleNewModal] = useState(false);
@@ -1477,6 +1493,134 @@ const WhatsAppChats = () => {
       setTimeout(() => checkReconnectStatus(sessionName), 5000);
     }
   };
+  // Função para buscar dados do lead pelo telefone
+  const fetchLeadData = async (phone?: string) => {
+    if (!phone) {
+      toast({
+        title: "Erro",
+        description: "Telefone não encontrado",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setLoadingLeadData(true);
+    setShowLeadSidebar(true);
+
+    try {
+      // Limpar o telefone para busca (remover formatação)
+      const cleanPhone = phone.replace(/\D/g, "");
+
+      const response = await fetch(`/api/leads?phone=${cleanPhone}`);
+      const data = await response.json();
+
+      if (response.ok && data.length > 0) {
+        const lead = data[0];
+
+        // Buscar follow-ups se tivermos o ID do lead
+        let followups: any[] = [];
+        if (lead.id) {
+          try {
+            const followupsResponse = await fetch(
+              `/api/leads/${lead.id}/followups`
+            );
+            if (followupsResponse.ok) {
+              followups = await followupsResponse.json();
+            }
+          } catch (error) {
+            console.log("Não foi possível carregar follow-ups:", error);
+          }
+        }
+
+        setLeadData({ ...lead, followups });
+      } else {
+        // Se não encontrou lead, criar um objeto vazio para permitir criação
+        setLeadData({
+          name: selectedChat?.contact?.name || "",
+          phone: phone,
+          email: "",
+          ocupation: "",
+          potentialValue: "",
+          product: "",
+          observations: "",
+          followups: [],
+        });
+      }
+    } catch (error) {
+      console.error("Erro ao buscar dados do lead:", error);
+      toast({
+        title: "Erro",
+        description: "Erro ao buscar dados do lead",
+        variant: "destructive",
+      });
+      setLeadData(null);
+    } finally {
+      setLoadingLeadData(false);
+    }
+  };
+
+  // Função para salvar alterações do lead
+  const saveLeadChanges = async () => {
+    if (!editingLeadData) return;
+
+    setSavingLead(true);
+    try {
+      const url = editingLeadData.id
+        ? `/api/leads/${editingLeadData.id}`
+        : "/api/leads";
+
+      const method = editingLeadData.id ? "PUT" : "POST";
+
+      // Adicionar userEmail para criação de novos leads
+      const dataToSend = editingLeadData.id
+        ? editingLeadData
+        : { ...editingLeadData, userEmail: session?.user?.email };
+
+      const response = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(dataToSend),
+      });
+
+      if (response.ok) {
+        const updatedLead = await response.json();
+        setLeadData({ ...updatedLead, followups: leadData?.followups || [] });
+        setIsEditingLead(false);
+        setEditingLeadData(null);
+        toast({
+          title: "Sucesso",
+          description: editingLeadData.id
+            ? "Lead atualizado com sucesso"
+            : "Lead criado com sucesso",
+        });
+      } else {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Erro ao salvar lead");
+      }
+    } catch (error: any) {
+      console.error("Erro ao salvar lead:", error);
+      toast({
+        title: "Erro",
+        description: error.message || "Erro ao salvar alterações do lead",
+        variant: "destructive",
+      });
+    } finally {
+      setSavingLead(false);
+    }
+  };
+
+  // Função para iniciar edição do lead
+  const startEditingLead = () => {
+    setEditingLeadData({ ...leadData });
+    setIsEditingLead(true);
+  };
+
+  // Função para cancelar edição do lead
+  const cancelEditingLead = () => {
+    setEditingLeadData(null);
+    setIsEditingLead(false);
+  };
+
   const handleQuickReplyFile = async (
     e: React.ChangeEvent<HTMLInputElement>,
     type: "image" | "video" | "audio" | "document"
@@ -3892,7 +4036,7 @@ const WhatsAppChats = () => {
                           setSelectedChat(chat);
                         }}
                         style={{
-                          padding: "12px 16px",
+                          padding: "8px 12px",
                           borderBottom: "1px solid rgba(139, 92, 246, 0.1)",
                           transition: "all 0.2s ease",
                           cursor: "pointer",
@@ -3919,7 +4063,7 @@ const WhatsAppChats = () => {
                           }
                         }}
                       >
-                        <div className="d-flex align-items-center gap-3">
+                        <div className="d-flex align-items-center gap-2 w-100">
                           {/* Avatar */}
                           <div style={{ flexShrink: 0 }}>
                             {chat.contact?.avatarUrl ? (
@@ -3928,8 +4072,8 @@ const WhatsAppChats = () => {
                                 alt={chat.contact?.name || "Contato"}
                                 className={styles.contactAvatar}
                                 style={{
-                                  width: "52px",
-                                  height: "52px",
+                                  width: "42px",
+                                  height: "42px",
                                   borderRadius: "50%",
                                   objectFit: "cover",
                                   flexShrink: 0,
@@ -3951,8 +4095,8 @@ const WhatsAppChats = () => {
                             <div
                               className={styles.chatAvatar}
                               style={{
-                                width: "52px",
-                                height: "52px",
+                                width: "42px",
+                                height: "42px",
                                 borderRadius: "50%",
                                 background:
                                   "linear-gradient(135deg, #8B5CF6 0%, #EC4899 100%)",
@@ -3962,7 +4106,7 @@ const WhatsAppChats = () => {
                                 alignItems: "center",
                                 justifyContent: "center",
                                 boxShadow: "0 2px 8px rgba(139, 92, 246, 0.3)",
-                                fontSize: "22px",
+                                fontSize: "18px",
                                 fontWeight: "700",
                                 color: "white",
                                 flexShrink: 0,
@@ -3975,216 +4119,178 @@ const WhatsAppChats = () => {
                             </div>
                           </div>
 
-                          {/* Conteúdo Principal - Horizontal */}
+                          {/* Nome */}
                           <div
-                            className="flex-grow-1"
                             style={{
+                              flex: 1,
                               minWidth: 0,
                               display: "flex",
                               flexDirection: "column",
-                              gap: "4px",
                             }}
                           >
-                            {/* Linha 1: Nome e Timestamp */}
-                            <div
-                              className="d-flex align-items-center justify-content-between"
-                              style={{ gap: "8px" }}
+                            <h6
+                              className="mb-0 fw-bold"
+                              style={{
+                                fontSize: "13px",
+                                color:
+                                  selectedChat?.id === chat.id
+                                    ? "#8B5CF6"
+                                    : "#1f2937",
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                whiteSpace: "nowrap",
+                              }}
                             >
-                              <div
-                                className="d-flex align-items-center gap-2"
-                                style={{ flex: 1, minWidth: 0 }}
+                              {chat.contact?.name || "Sem nome"}
+                            </h6>
+                            {/* Última mensagem (preview pequeno) */}
+                            {chat.lastMessage && (
+                              <p
+                                className="mb-0"
+                                style={{
+                                  fontSize: "10px",
+                                  margin: 0,
+                                  overflow: "hidden",
+                                  textOverflow: "ellipsis",
+                                  whiteSpace: "nowrap",
+                                  color: "#9ca3af",
+                                }}
                               >
-                                <h6
-                                  className="mb-0 fw-bold"
+                                {chat.lastMessage.text
+                                  ? chat.lastMessage.text.length > 20
+                                    ? chat.lastMessage.text.substring(0, 20) +
+                                      "..."
+                                    : chat.lastMessage.text
+                                  : "📎"}
+                              </p>
+                            )}
+                          </div>
+
+                          {/* Tags (horizontal, compacto) */}
+                          {chat.tags && chat.tags.length > 0 && (
+                            <div
+                              className="d-flex gap-1"
+                              style={{ flexShrink: 0 }}
+                            >
+                              {chat.tags.slice(0, 2).map((tag) => (
+                                <span
+                                  key={tag.id}
+                                  className="badge"
                                   style={{
-                                    fontSize: "14px",
-                                    color:
-                                      selectedChat?.id === chat.id
-                                        ? "#8B5CF6"
-                                        : "#1f2937",
-                                    overflow: "hidden",
-                                    textOverflow: "ellipsis",
+                                    backgroundColor: tag.color,
+                                    fontSize: "8px",
+                                    color: "white",
+                                    padding: "2px 5px",
+                                    borderRadius: "8px",
+                                    fontWeight: "600",
+                                    boxShadow: "0 1px 3px rgba(0,0,0,0.2)",
                                     whiteSpace: "nowrap",
                                   }}
                                 >
-                                  {chat.contact?.name || "Sem nome"}
-                                </h6>
-                                {chat.lastMessage && (
-                                  <small
-                                    className="text-muted"
-                                    style={{
-                                      color: "#6b7280",
-                                      fontWeight: "500",
-                                      fontSize: "11px",
-                                      flexShrink: 0,
-                                    }}
-                                  >
-                                    {formatTime(chat.lastMessage.timestamp)}
-                                  </small>
-                                )}
-                              </div>
-                              <button
-                                style={{
-                                  padding: "6px 8px",
-                                  fontSize: "14px",
-                                  borderRadius: "8px",
-                                  border: "1px solid rgba(139, 92, 246, 0.2)",
-                                  background: "rgba(139, 92, 246, 0.05)",
-                                  color: "#8B5CF6",
-                                  cursor: "pointer",
-                                  transition: "all 0.2s ease",
-                                  flexShrink: 0,
-                                  display: "flex",
-                                  alignItems: "center",
-                                  justifyContent: "center",
-                                  width: "28px",
-                                  height: "28px",
-                                }}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSelectedChatForTags(chat);
-                                  setShowTagModal(true);
-                                  initializeLocalTags(chat);
-                                }}
-                                onMouseEnter={(e) => {
-                                  e.currentTarget.style.background =
-                                    "rgba(139, 92, 246, 0.15)";
-                                  e.currentTarget.style.borderColor = "#8B5CF6";
-                                  e.currentTarget.style.transform =
-                                    "scale(1.1)";
-                                }}
-                                onMouseLeave={(e) => {
-                                  e.currentTarget.style.background =
-                                    "rgba(139, 92, 246, 0.05)";
-                                  e.currentTarget.style.borderColor =
-                                    "rgba(139, 92, 246, 0.2)";
-                                  e.currentTarget.style.transform = "scale(1)";
-                                }}
-                                title="Gerenciar tags"
-                              >
-                                🏷️
-                              </button>
-                            </div>
-
-                            {/* Linha 2: Última mensagem e status */}
-                            <div
-                              className="d-flex align-items-center gap-2"
-                              style={{ minWidth: 0 }}
-                            >
-                              {chat.lastMessage ? (
-                                <>
-                                  <span
-                                    style={{
-                                      fontSize: "12px",
-                                      color:
-                                        chat.lastMessage.direction ===
-                                        "outbound"
-                                          ? "#10b981"
-                                          : "#8B5CF6",
-                                      flexShrink: 0,
-                                    }}
-                                  >
-                                    {chat.lastMessage.direction === "outbound"
-                                      ? "✓✓"
-                                      : "●"}
-                                  </span>
-                                  <p
-                                    className="mb-0 text-muted"
-                                    style={{
-                                      fontSize: "12px",
-                                      overflow: "hidden",
-                                      textOverflow: "ellipsis",
-                                      whiteSpace: "nowrap",
-                                      flex: 1,
-                                      margin: 0,
-                                    }}
-                                  >
-                                    {chat.lastMessage.text
-                                      ? chat.lastMessage.text.length > 50
-                                        ? chat.lastMessage.text.substring(
-                                            0,
-                                            50
-                                          ) + "..."
-                                        : chat.lastMessage.text
-                                      : "📎 Mídia"}
-                                  </p>
-                                </>
-                              ) : (
-                                <p
-                                  className="mb-0 text-muted"
+                                  {tag.name.length > 8
+                                    ? tag.name.substring(0, 8) + "..."
+                                    : tag.name}
+                                </span>
+                              ))}
+                              {chat.tags.length > 2 && (
+                                <span
                                   style={{
-                                    fontSize: "12px",
-                                    fontStyle: "italic",
-                                    margin: 0,
+                                    backgroundColor: "#e9edef",
+                                    fontSize: "8px",
+                                    color: "#667781",
+                                    padding: "2px 4px",
+                                    borderRadius: "8px",
+                                    fontWeight: "500",
                                   }}
                                 >
-                                  Nenhuma mensagem
-                                </p>
+                                  +{chat.tags.length - 2}
+                                </span>
                               )}
                             </div>
+                          )}
 
-                            {/* Linha 3: Tags e Sessão */}
-                            <div
-                              className="d-flex align-items-center gap-2 flex-wrap"
-                              style={{ marginTop: "2px" }}
+                          {/* Timestamp */}
+                          {chat.lastMessage && (
+                            <small
+                              className="text-muted"
+                              style={{
+                                color: "#9ca3af",
+                                fontWeight: "500",
+                                fontSize: "9px",
+                                flexShrink: 0,
+                              }}
                             >
-                              {chat.tags && chat.tags.length > 0 && (
-                                <div
-                                  className="d-flex flex-wrap gap-1"
-                                  style={{ flex: 1, minWidth: 0 }}
-                                >
-                                  {chat.tags.slice(0, 3).map((tag) => (
-                                    <span
-                                      key={tag.id}
-                                      className="badge"
-                                      style={{
-                                        backgroundColor: tag.color,
-                                        fontSize: "9px",
-                                        color: "white",
-                                        padding: "2px 6px",
-                                        borderRadius: "10px",
-                                        fontWeight: "600",
-                                        boxShadow: "0 1px 3px rgba(0,0,0,0.2)",
-                                        whiteSpace: "nowrap",
-                                      }}
-                                    >
-                                      {tag.name}
-                                    </span>
-                                  ))}
-                                  {chat.tags.length > 3 && (
-                                    <span
-                                      style={{
-                                        backgroundColor: "#e9edef",
-                                        fontSize: "9px",
-                                        color: "#667781",
-                                        padding: "2px 6px",
-                                        borderRadius: "10px",
-                                        fontWeight: "500",
-                                      }}
-                                    >
-                                      +{chat.tags.length - 3}
-                                    </span>
-                                  )}
-                                </div>
-                              )}
-                              <small
-                                className="text-muted"
-                                style={{
-                                  fontSize: "10px",
-                                  color: "#8B5CF6",
-                                  fontWeight: "600",
-                                  background:
-                                    "linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(236, 72, 153, 0.1) 100%)",
-                                  padding: "2px 6px",
-                                  borderRadius: "6px",
-                                  flexShrink: 0,
-                                  whiteSpace: "nowrap",
-                                }}
-                              >
-                                🔗 {chat.sessionName || "Sem sessão"}
-                              </small>
-                            </div>
-                          </div>
+                              {formatTime(chat.lastMessage.timestamp)}
+                            </small>
+                          )}
+
+                          {/* Botão de Tags */}
+                          <button
+                            style={{
+                              padding: "4px",
+                              fontSize: "12px",
+                              borderRadius: "6px",
+                              border: "1px solid rgba(139, 92, 246, 0.2)",
+                              background: "rgba(139, 92, 246, 0.05)",
+                              color: "#8B5CF6",
+                              cursor: "pointer",
+                              transition: "all 0.2s ease",
+                              flexShrink: 0,
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              width: "24px",
+                              height: "24px",
+                            }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedChatForTags(chat);
+                              setShowTagModal(true);
+                              initializeLocalTags(chat);
+                            }}
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.background =
+                                "rgba(139, 92, 246, 0.15)";
+                              e.currentTarget.style.borderColor = "#8B5CF6";
+                              e.currentTarget.style.transform = "scale(1.1)";
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.background =
+                                "rgba(139, 92, 246, 0.05)";
+                              e.currentTarget.style.borderColor =
+                                "rgba(139, 92, 246, 0.2)";
+                              e.currentTarget.style.transform = "scale(1)";
+                            }}
+                            title="Gerenciar tags"
+                          >
+                            🏷️
+                          </button>
+                        </div>
+
+                        {/* Sessão (linha separada, pequena) */}
+                        <div
+                          style={{
+                            marginTop: "4px",
+                            paddingTop: "4px",
+                            borderTop: "1px solid rgba(139, 92, 246, 0.05)",
+                          }}
+                        >
+                          <small
+                            className="text-muted"
+                            style={{
+                              fontSize: "9px",
+                              color: "#8B5CF6",
+                              fontWeight: "600",
+                              background:
+                                "linear-gradient(135deg, rgba(139, 92, 246, 0.08) 0%, rgba(236, 72, 153, 0.08) 100%)",
+                              padding: "2px 6px",
+                              borderRadius: "6px",
+                              flexShrink: 0,
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            🔗 {chat.sessionName || "Sem sessão"}
+                          </small>
                         </div>
                       </div>
                     ))}
@@ -4239,7 +4345,14 @@ const WhatsAppChats = () => {
               </div>
 
               {/* Área de Mensagens - Lado Direito */}
-              <div className={styles.messageArea}>
+              <div
+                className={styles.messageArea}
+                style={{
+                  flex: showLeadSidebar ? "1 1 auto" : "1 1 100%",
+                  transition: "all 0.3s ease",
+                  maxWidth: showLeadSidebar ? "calc(100% - 400px)" : "100%",
+                }}
+              >
                 {selectedChat ? (
                   <>
                     {/* Header do Chat */}
@@ -4496,6 +4609,52 @@ const WhatsAppChats = () => {
                           <span>
                             {aiModeEnabled ? "IA Ativo" : "IA Inativo"}
                           </span>
+                        </button>
+
+                        {/* Botão Info do Lead */}
+                        <button
+                          onClick={() => {
+                            if (selectedChat?.contact?.phone) {
+                              fetchLeadData(selectedChat.contact.phone);
+                            } else {
+                              toast({
+                                title: "Erro",
+                                description: "Nenhum contato selecionado",
+                                variant: "destructive",
+                              });
+                            }
+                          }}
+                          title="Informações do Lead"
+                          style={{
+                            background:
+                              "linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%)",
+                            border: "2px solid #8B5CF6",
+                            borderRadius: "12px",
+                            padding: "8px 12px",
+                            fontSize: "12px",
+                            fontWeight: "600",
+                            color: "white",
+                            cursor: "pointer",
+                            transition: "all 0.3s ease",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "8px",
+                            boxShadow: "var(--shadow-sm)",
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.transform =
+                              "translateY(-2px)";
+                            e.currentTarget.style.boxShadow =
+                              "var(--shadow-md)";
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.transform = "translateY(0)";
+                            e.currentTarget.style.boxShadow =
+                              "var(--shadow-sm)";
+                          }}
+                        >
+                          <User style={{ width: "16px", height: "16px" }} />
+                          <span>Info</span>
                         </button>
 
                         {/* <button
@@ -5560,6 +5719,840 @@ const WhatsAppChats = () => {
                   </div>
                 )}
               </div>
+
+              {/* Sidebar de Informações do Lead - Integrado (Lado Direito) */}
+              {showLeadSidebar && (
+                <div
+                  className="lead-sidebar-integrated"
+                  style={{
+                    width: "400px",
+                    minWidth: "400px",
+                    maxWidth: "400px",
+                    borderLeft: "2px solid #e5e7eb",
+                    backgroundColor: "white",
+                    overflowY: "auto",
+                    height: "calc(100vh - 100px)",
+                    display: "flex",
+                    flexDirection: "column",
+                    animation: "slideInFromRight 0.3s ease-out",
+                  }}
+                >
+                  {/* Header */}
+                  <div
+                    style={{
+                      padding: "16px 20px",
+                      borderBottom: "2px solid #e5e7eb",
+                      background:
+                        "linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%)",
+                      color: "white",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                      }}
+                    >
+                      <div>
+                        <h3
+                          style={{
+                            margin: 0,
+                            fontSize: "18px",
+                            fontWeight: "700",
+                          }}
+                        >
+                          {isEditingLead ? "Editar Lead" : "Info do Lead"}
+                        </h3>
+                        <p
+                          style={{
+                            margin: "4px 0 0",
+                            fontSize: "13px",
+                            opacity: 0.9,
+                          }}
+                        >
+                          {selectedChat?.contact?.name || "Sem nome"}
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => {
+                          setShowLeadSidebar(false);
+                          setIsEditingLead(false);
+                          setEditingLeadData(null);
+                        }}
+                        style={{
+                          background: "rgba(255, 255, 255, 0.2)",
+                          border: "none",
+                          borderRadius: "8px",
+                          padding: "6px",
+                          cursor: "pointer",
+                          color: "white",
+                          fontSize: "18px",
+                          lineHeight: 1,
+                          width: "32px",
+                          height: "32px",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          transition: "background 0.2s",
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.background =
+                            "rgba(255, 255, 255, 0.3)";
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.background =
+                            "rgba(255, 255, 255, 0.2)";
+                        }}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Content */}
+                  <div style={{ padding: "20px", flex: 1, overflowY: "auto" }}>
+                    {loadingLeadData ? (
+                      <div
+                        style={{ textAlign: "center", padding: "60px 20px" }}
+                      >
+                        <div
+                          className="spinner-border"
+                          style={{
+                            width: "2.5rem",
+                            height: "2.5rem",
+                            color: "#8B5CF6",
+                            borderWidth: "3px",
+                          }}
+                          role="status"
+                        >
+                          <span className="visually-hidden">Carregando...</span>
+                        </div>
+                        <p style={{ marginTop: "16px", color: "#6b7280" }}>
+                          Carregando informações...
+                        </p>
+                      </div>
+                    ) : leadData ? (
+                      <div
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "20px",
+                        }}
+                      >
+                        {/* Botão de Editar/Salvar */}
+                        <div
+                          style={{
+                            display: "flex",
+                            gap: "10px",
+                            justifyContent: "flex-end",
+                          }}
+                        >
+                          {!isEditingLead ? (
+                            <button
+                              onClick={startEditingLead}
+                              style={{
+                                background:
+                                  "linear-gradient(135deg, #10b981 0%, #059669 100%)",
+                                color: "white",
+                                border: "none",
+                                borderRadius: "8px",
+                                padding: "8px 16px",
+                                fontSize: "13px",
+                                fontWeight: "600",
+                                cursor: "pointer",
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "6px",
+                                boxShadow: "0 2px 4px rgba(0, 0, 0, 0.1)",
+                                transition: "all 0.2s",
+                              }}
+                              onMouseEnter={(e) => {
+                                e.currentTarget.style.transform =
+                                  "translateY(-2px)";
+                                e.currentTarget.style.boxShadow =
+                                  "0 4px 8px rgba(0, 0, 0, 0.15)";
+                              }}
+                              onMouseLeave={(e) => {
+                                e.currentTarget.style.transform =
+                                  "translateY(0)";
+                                e.currentTarget.style.boxShadow =
+                                  "0 2px 4px rgba(0, 0, 0, 0.1)";
+                              }}
+                            >
+                              <Edit style={{ width: "14px", height: "14px" }} />
+                              Editar
+                            </button>
+                          ) : (
+                            <>
+                              <button
+                                onClick={cancelEditingLead}
+                                disabled={savingLead}
+                                style={{
+                                  background: "#e5e7eb",
+                                  color: "#374151",
+                                  border: "none",
+                                  borderRadius: "8px",
+                                  padding: "8px 16px",
+                                  fontSize: "13px",
+                                  fontWeight: "600",
+                                  cursor: savingLead
+                                    ? "not-allowed"
+                                    : "pointer",
+                                  opacity: savingLead ? 0.6 : 1,
+                                  transition: "all 0.2s",
+                                }}
+                              >
+                                Cancelar
+                              </button>
+                              <button
+                                onClick={saveLeadChanges}
+                                disabled={savingLead}
+                                style={{
+                                  background:
+                                    "linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%)",
+                                  color: "white",
+                                  border: "none",
+                                  borderRadius: "8px",
+                                  padding: "8px 16px",
+                                  fontSize: "13px",
+                                  fontWeight: "600",
+                                  cursor: savingLead
+                                    ? "not-allowed"
+                                    : "pointer",
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: "6px",
+                                  boxShadow: "0 2px 4px rgba(0, 0, 0, 0.1)",
+                                  opacity: savingLead ? 0.6 : 1,
+                                  transition: "all 0.2s",
+                                }}
+                                onMouseEnter={(e) => {
+                                  if (!savingLead) {
+                                    e.currentTarget.style.transform =
+                                      "translateY(-2px)";
+                                    e.currentTarget.style.boxShadow =
+                                      "0 4px 8px rgba(0, 0, 0, 0.15)";
+                                  }
+                                }}
+                                onMouseLeave={(e) => {
+                                  e.currentTarget.style.transform =
+                                    "translateY(0)";
+                                  e.currentTarget.style.boxShadow =
+                                    "0 2px 4px rgba(0, 0, 0, 0.1)";
+                                }}
+                              >
+                                {savingLead ? (
+                                  <>
+                                    <div
+                                      className="spinner-border spinner-border-sm"
+                                      role="status"
+                                      style={{ width: "12px", height: "12px" }}
+                                    >
+                                      <span className="visually-hidden">
+                                        Salvando...
+                                      </span>
+                                    </div>
+                                    Salvando...
+                                  </>
+                                ) : (
+                                  <>
+                                    <Save
+                                      style={{ width: "14px", height: "14px" }}
+                                    />
+                                    Salvar
+                                  </>
+                                )}
+                              </button>
+                            </>
+                          )}
+                        </div>
+
+                        {/* Informações do Lead */}
+                        <div
+                          style={{
+                            border: "2px solid #e5e7eb",
+                            borderRadius: "10px",
+                            padding: "16px",
+                            background:
+                              "linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%)",
+                          }}
+                        >
+                          <h4
+                            style={{
+                              margin: "0 0 14px",
+                              fontSize: "15px",
+                              fontWeight: "700",
+                              color: "#1f2937",
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "6px",
+                            }}
+                          >
+                            <User
+                              style={{
+                                width: "18px",
+                                height: "18px",
+                                color: "#8B5CF6",
+                              }}
+                            />
+                            Dados do Lead
+                          </h4>
+
+                          <div
+                            style={{
+                              display: "flex",
+                              flexDirection: "column",
+                              gap: "12px",
+                            }}
+                          >
+                            {/* Nome */}
+                            <div>
+                              <label
+                                style={{
+                                  display: "block",
+                                  fontSize: "12px",
+                                  fontWeight: "600",
+                                  color: "#6b7280",
+                                  marginBottom: "4px",
+                                }}
+                              >
+                                Nome:
+                              </label>
+                              {isEditingLead ? (
+                                <input
+                                  type="text"
+                                  value={editingLeadData?.name || ""}
+                                  onChange={(e) =>
+                                    setEditingLeadData((prev: any) => ({
+                                      ...prev,
+                                      name: e.target.value,
+                                    }))
+                                  }
+                                  style={{
+                                    width: "100%",
+                                    padding: "8px 10px",
+                                    fontSize: "13px",
+                                    border: "2px solid #e5e7eb",
+                                    borderRadius: "6px",
+                                    outline: "none",
+                                    transition: "border-color 0.2s",
+                                  }}
+                                  onFocus={(e) => {
+                                    e.target.style.borderColor = "#8B5CF6";
+                                  }}
+                                  onBlur={(e) => {
+                                    e.target.style.borderColor = "#e5e7eb";
+                                  }}
+                                  placeholder="Nome completo do lead"
+                                />
+                              ) : (
+                                <p
+                                  style={{
+                                    margin: 0,
+                                    fontSize: "13px",
+                                    color: "#1f2937",
+                                  }}
+                                >
+                                  {leadData?.name || "Não informado"}
+                                </p>
+                              )}
+                            </div>
+
+                            {/* Email */}
+                            <div>
+                              <label
+                                style={{
+                                  display: "block",
+                                  fontSize: "12px",
+                                  fontWeight: "600",
+                                  color: "#6b7280",
+                                  marginBottom: "4px",
+                                }}
+                              >
+                                <div
+                                  style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: "4px",
+                                  }}
+                                >
+                                  <Mail
+                                    style={{ width: "12px", height: "12px" }}
+                                  />
+                                  E-mail:
+                                </div>
+                              </label>
+                              {isEditingLead ? (
+                                <input
+                                  type="email"
+                                  value={editingLeadData?.email || ""}
+                                  onChange={(e) =>
+                                    setEditingLeadData((prev: any) => ({
+                                      ...prev,
+                                      email: e.target.value,
+                                    }))
+                                  }
+                                  style={{
+                                    width: "100%",
+                                    padding: "8px 10px",
+                                    fontSize: "13px",
+                                    border: "2px solid #e5e7eb",
+                                    borderRadius: "6px",
+                                    outline: "none",
+                                    transition: "border-color 0.2s",
+                                  }}
+                                  onFocus={(e) => {
+                                    e.target.style.borderColor = "#8B5CF6";
+                                  }}
+                                  onBlur={(e) => {
+                                    e.target.style.borderColor = "#e5e7eb";
+                                  }}
+                                  placeholder="email@exemplo.com"
+                                />
+                              ) : (
+                                <p
+                                  style={{
+                                    margin: 0,
+                                    fontSize: "13px",
+                                    color: "#1f2937",
+                                  }}
+                                >
+                                  {leadData?.email || "Não informado"}
+                                </p>
+                              )}
+                            </div>
+
+                            {/* Telefone */}
+                            <div>
+                              <label
+                                style={{
+                                  display: "block",
+                                  fontSize: "12px",
+                                  fontWeight: "600",
+                                  color: "#6b7280",
+                                  marginBottom: "4px",
+                                }}
+                              >
+                                <div
+                                  style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: "4px",
+                                  }}
+                                >
+                                  <Phone
+                                    style={{ width: "12px", height: "12px" }}
+                                  />
+                                  Telefone:
+                                </div>
+                              </label>
+                              <p
+                                style={{
+                                  margin: 0,
+                                  fontSize: "13px",
+                                  color: "#1f2937",
+                                }}
+                              >
+                                {formatBRPhone(leadData?.phone) ||
+                                  "Não informado"}
+                              </p>
+                            </div>
+
+                            {/* Ocupação */}
+                            <div>
+                              <label
+                                style={{
+                                  display: "block",
+                                  fontSize: "12px",
+                                  fontWeight: "600",
+                                  color: "#6b7280",
+                                  marginBottom: "4px",
+                                }}
+                              >
+                                <div
+                                  style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: "4px",
+                                  }}
+                                >
+                                  <Briefcase
+                                    style={{ width: "12px", height: "12px" }}
+                                  />
+                                  Ocupação:
+                                </div>
+                              </label>
+                              {isEditingLead ? (
+                                <input
+                                  type="text"
+                                  value={editingLeadData?.ocupation || ""}
+                                  onChange={(e) =>
+                                    setEditingLeadData((prev: any) => ({
+                                      ...prev,
+                                      ocupation: e.target.value,
+                                    }))
+                                  }
+                                  style={{
+                                    width: "100%",
+                                    padding: "8px 10px",
+                                    fontSize: "13px",
+                                    border: "2px solid #e5e7eb",
+                                    borderRadius: "6px",
+                                    outline: "none",
+                                    transition: "border-color 0.2s",
+                                  }}
+                                  onFocus={(e) => {
+                                    e.target.style.borderColor = "#8B5CF6";
+                                  }}
+                                  onBlur={(e) => {
+                                    e.target.style.borderColor = "#e5e7eb";
+                                  }}
+                                  placeholder="Profissão do lead"
+                                />
+                              ) : (
+                                <p
+                                  style={{
+                                    margin: 0,
+                                    fontSize: "13px",
+                                    color: "#1f2937",
+                                  }}
+                                >
+                                  {leadData?.ocupation || "Não informado"}
+                                </p>
+                              )}
+                            </div>
+
+                            {/* Valor Potencial */}
+                            <div>
+                              <label
+                                style={{
+                                  display: "block",
+                                  fontSize: "12px",
+                                  fontWeight: "600",
+                                  color: "#6b7280",
+                                  marginBottom: "4px",
+                                }}
+                              >
+                                <div
+                                  style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: "4px",
+                                  }}
+                                >
+                                  <DollarSign
+                                    style={{ width: "12px", height: "12px" }}
+                                  />
+                                  Valor Potencial:
+                                </div>
+                              </label>
+                              {isEditingLead ? (
+                                <input
+                                  type="text"
+                                  value={editingLeadData?.potentialValue || ""}
+                                  onChange={(e) =>
+                                    setEditingLeadData((prev: any) => ({
+                                      ...prev,
+                                      potentialValue: e.target.value,
+                                    }))
+                                  }
+                                  style={{
+                                    width: "100%",
+                                    padding: "8px 10px",
+                                    fontSize: "13px",
+                                    border: "2px solid #e5e7eb",
+                                    borderRadius: "6px",
+                                    outline: "none",
+                                    transition: "border-color 0.2s",
+                                  }}
+                                  onFocus={(e) => {
+                                    e.target.style.borderColor = "#8B5CF6";
+                                  }}
+                                  onBlur={(e) => {
+                                    e.target.style.borderColor = "#e5e7eb";
+                                  }}
+                                  placeholder="R$ 0,00"
+                                />
+                              ) : (
+                                <p
+                                  style={{
+                                    margin: 0,
+                                    fontSize: "13px",
+                                    color: "#10b981",
+                                    fontWeight: "600",
+                                  }}
+                                >
+                                  {leadData?.potentialValue || "Não informado"}
+                                </p>
+                              )}
+                            </div>
+
+                            {/* Produto */}
+                            <div>
+                              <label
+                                style={{
+                                  display: "block",
+                                  fontSize: "12px",
+                                  fontWeight: "600",
+                                  color: "#6b7280",
+                                  marginBottom: "4px",
+                                }}
+                              >
+                                Produto:
+                              </label>
+                              {isEditingLead ? (
+                                <select
+                                  value={editingLeadData?.product || ""}
+                                  onChange={(e) =>
+                                    setEditingLeadData((prev: any) => ({
+                                      ...prev,
+                                      product: e.target.value,
+                                    }))
+                                  }
+                                  style={{
+                                    width: "100%",
+                                    padding: "8px 10px",
+                                    fontSize: "13px",
+                                    border: "2px solid #e5e7eb",
+                                    borderRadius: "6px",
+                                    outline: "none",
+                                    transition: "border-color 0.2s",
+                                    background: "white",
+                                  }}
+                                  onFocus={(e) => {
+                                    e.currentTarget.style.borderColor =
+                                      "#8B5CF6";
+                                  }}
+                                  onBlur={(e) => {
+                                    e.currentTarget.style.borderColor =
+                                      "#e5e7eb";
+                                  }}
+                                >
+                                  <option value="">Selecione o produto</option>
+                                  <option value="home_equity">
+                                    Home Equity
+                                  </option>
+                                  <option value="consorcio">Consórcio</option>
+                                  <option value="outros">Outros</option>
+                                </select>
+                              ) : (
+                                <p
+                                  style={{
+                                    margin: 0,
+                                    fontSize: "13px",
+                                    color: "#1f2937",
+                                  }}
+                                >
+                                  {leadData?.product === "home_equity"
+                                    ? "Home Equity"
+                                    : leadData?.product === "consorcio"
+                                    ? "Consórcio"
+                                    : leadData?.product === "outros"
+                                    ? "Outros"
+                                    : leadData?.product || "Não especificado"}
+                                </p>
+                              )}
+                            </div>
+
+                            {/* Observações */}
+                            <div>
+                              <label
+                                style={{
+                                  display: "block",
+                                  fontSize: "12px",
+                                  fontWeight: "600",
+                                  color: "#6b7280",
+                                  marginBottom: "4px",
+                                }}
+                              >
+                                Observações:
+                              </label>
+                              {isEditingLead ? (
+                                <textarea
+                                  value={editingLeadData?.observations || ""}
+                                  onChange={(e) =>
+                                    setEditingLeadData((prev: any) => ({
+                                      ...prev,
+                                      observations: e.target.value,
+                                    }))
+                                  }
+                                  rows={2}
+                                  style={{
+                                    width: "100%",
+                                    padding: "8px 10px",
+                                    fontSize: "13px",
+                                    border: "2px solid #e5e7eb",
+                                    borderRadius: "6px",
+                                    outline: "none",
+                                    transition: "border-color 0.2s",
+                                    resize: "vertical",
+                                    fontFamily: "inherit",
+                                  }}
+                                  onFocus={(e) => {
+                                    e.target.style.borderColor = "#8B5CF6";
+                                  }}
+                                  onBlur={(e) => {
+                                    e.target.style.borderColor = "#e5e7eb";
+                                  }}
+                                  placeholder="Observações sobre o lead..."
+                                />
+                              ) : (
+                                <p
+                                  style={{
+                                    margin: 0,
+                                    fontSize: "13px",
+                                    color: "#1f2937",
+                                    whiteSpace: "pre-wrap",
+                                  }}
+                                >
+                                  {leadData?.observations || "Sem observações"}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Follow-ups */}
+                        {leadData?.followups &&
+                          leadData.followups.length > 0 && (
+                            <div
+                              style={{
+                                border: "2px solid #fed7aa",
+                                borderRadius: "10px",
+                                padding: "16px",
+                                background:
+                                  "linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)",
+                              }}
+                            >
+                              <h4
+                                style={{
+                                  margin: "0 0 12px",
+                                  fontSize: "15px",
+                                  fontWeight: "700",
+                                  color: "#92400e",
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: "6px",
+                                }}
+                              >
+                                📞 Follow-ups ({leadData.followups.length})
+                              </h4>
+                              <div
+                                style={{
+                                  maxHeight: "200px",
+                                  overflowY: "auto",
+                                  display: "flex",
+                                  flexDirection: "column",
+                                  gap: "10px",
+                                }}
+                              >
+                                {leadData.followups
+                                  .sort(
+                                    (a: any, b: any) =>
+                                      new Date(b.date).getTime() -
+                                      new Date(a.date).getTime()
+                                  )
+                                  .map((followup: any, index: number) => (
+                                    <div
+                                      key={followup.id || index}
+                                      style={{
+                                        background: "white",
+                                        padding: "12px",
+                                        borderRadius: "8px",
+                                        border: "1px solid #fbbf24",
+                                        fontSize: "12px",
+                                      }}
+                                    >
+                                      <div
+                                        style={{
+                                          display: "flex",
+                                          justifyContent: "space-between",
+                                          marginBottom: "6px",
+                                        }}
+                                      >
+                                        <span
+                                          style={{
+                                            fontSize: "10px",
+                                            fontWeight: "600",
+                                            color: "#92400e",
+                                            background: "#fef3c7",
+                                            padding: "3px 6px",
+                                            borderRadius: "4px",
+                                            textTransform: "uppercase",
+                                          }}
+                                        >
+                                          {followup.tipeOfContact ||
+                                            followup.type ||
+                                            "Contato"}
+                                        </span>
+                                        <span
+                                          style={{
+                                            fontSize: "11px",
+                                            color: "#6b7280",
+                                          }}
+                                        >
+                                          {new Date(
+                                            followup.date
+                                          ).toLocaleString("pt-BR", {
+                                            day: "2-digit",
+                                            month: "2-digit",
+                                            hour: "2-digit",
+                                            minute: "2-digit",
+                                          })}
+                                        </span>
+                                      </div>
+                                      <p
+                                        style={{
+                                          margin: "0 0 6px",
+                                          fontSize: "12px",
+                                          color: "#1f2937",
+                                        }}
+                                      >
+                                        {followup.observations ||
+                                          followup.observation}
+                                      </p>
+                                      {followup.dateNextContact && (
+                                        <div
+                                          style={{
+                                            fontSize: "11px",
+                                            color: "#2563eb",
+                                            background: "#dbeafe",
+                                            padding: "4px 8px",
+                                            borderRadius: "4px",
+                                            marginTop: "6px",
+                                          }}
+                                        >
+                                          <strong>Próximo:</strong>{" "}
+                                          {new Date(
+                                            followup.dateNextContact
+                                          ).toLocaleString("pt-BR", {
+                                            day: "2-digit",
+                                            month: "2-digit",
+                                            hour: "2-digit",
+                                            minute: "2-digit",
+                                          })}
+                                        </div>
+                                      )}
+                                    </div>
+                                  ))}
+                              </div>
+                            </div>
+                          )}
+                      </div>
+                    ) : (
+                      <div
+                        style={{ textAlign: "center", padding: "60px 20px" }}
+                      >
+                        <p style={{ color: "#6b7280", fontSize: "14px" }}>
+                          Nenhum dado disponível
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
