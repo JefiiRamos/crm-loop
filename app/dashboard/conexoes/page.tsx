@@ -210,24 +210,10 @@ export default function ConexoesPage() {
   const [segments, setSegments] = useState<any[]>([]);
   const [newSegmentName, setNewSegmentName] = useState("");
   const [newSegmentDescription, setNewSegmentDescription] = useState("");
-  const [whatsappTags, setWhatsappTags] = useState<any[]>([]);
-  const [selectedTag, setSelectedTag] = useState("");
-  const [sendByTag, setSendByTag] = useState(false); // false = segmento, true = tag
   const loadSegments = async () => {
     const res = await fetch("/api/segments");
     const data = await res.json();
     if (data.status) setSegments(data.segments);
-  };
-  const loadWhatsappTags = async () => {
-    try {
-      const res = await fetch("/api/whatsapp/tags");
-      const data = await res.json();
-      if (Array.isArray(data)) {
-        setWhatsappTags(data);
-      }
-    } catch (error) {
-      console.error("Erro ao carregar tags:", error);
-    }
   };
   const createSegment = async () => {
     if (!newSegmentName.trim()) return alert("Informe um nome");
@@ -255,6 +241,10 @@ export default function ConexoesPage() {
   const [newSessionName, setNewSessionName] = useState("");
   const [templates, setTemplates] = useState<Template[]>([]);
   const [selectedSessionName, setSelectedSessionName] = useState("");
+  const [selectedSessionNames, setSelectedSessionNames] = useState<string[]>(
+    []
+  );
+  const [useAllSessions, setUseAllSessions] = useState(false);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [isNewTemplateModalOpen, setIsNewTemplateModalOpen] = useState(false);
   const [isNewCampaignModalOpen, setIsNewCampaignModalOpen] = useState(false);
@@ -354,9 +344,9 @@ export default function ConexoesPage() {
     });
   };
 
-  // URL do servidor WPPConnect - usar variável de ambiente ou localhost para desenvolvimento
-  const WHATSAPP_EXTERNAL_API =
-    process.env.NEXT_PUBLIC_BACKEND_WPP_CONNECT || "http://localhost:3001";
+  // const WHATSAPP_EXTERNAL_API =
+  //     'https://wppconnect-production-c06e.up.railway.app/';
+  const WHATSAPP_EXTERNAL_API = "https://loop.solidtech.digital";
 
   // Carregar sessões do WhatsApp
   const loadWhatsAppSessions = async () => {
@@ -576,26 +566,14 @@ export default function ConexoesPage() {
 
       // Cria sessão no WPPConnect
       try {
-        // Garantir que a URL não tenha barras duplas
-        const baseUrl = WHATSAPP_EXTERNAL_API.replace(/\/$/, ""); // Remove barra final se existir
-        const url = `${baseUrl}/${sessionName}/createsession`;
-
-        // URL do webhook para receber mensagens (usar localhost:3000 para desenvolvimento)
-        const webhookUrl =
-          process.env.APP_URL || "https://crm-1-main.vercel.app";
-        const fullWebhookUrl = `${webhookUrl}/api/whatsappwebhook`;
-
-        console.log("📡 Criando sessão no WPPConnect:", url);
-        console.log("🔗 Webhook URL:", fullWebhookUrl);
-
-        const response = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            webhook: fullWebhookUrl, // Configura o webhook para receber mensagens
-          }),
-          signal: AbortSignal.timeout(30000), // 30 segundos timeout
-        });
+        const response = await fetch(
+          `${WHATSAPP_EXTERNAL_API}/${sessionName}/createsession`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: AbortSignal.timeout(30000), // 30 segundos timeout
+          }
+        );
 
         if (!response.ok) {
           const errorText = await response.text();
@@ -666,37 +644,14 @@ export default function ConexoesPage() {
   };
 
   const checkSessionStatus = async () => {
-    // Usar sessionId se disponível, senão usar currentSession
-    const sessionNameToCheck = sessionId || currentSession?.sessionName;
-
-    if (!sessionNameToCheck) {
-      console.error("❌ Nenhuma sessão selecionada para verificar status");
-      toast.error("Erro", {
-        description:
-          "Nenhuma sessão selecionada. Selecione uma sessão primeiro.",
-        duration: 3000,
-      });
-      return;
-    }
-
-    console.log("🔍 Verificando status da sessão:", sessionNameToCheck);
+    console.log("TESTE");
     try {
-      // Garantir que a URL não tenha barras duplas
-      const baseUrl = WHATSAPP_EXTERNAL_API.replace(/\/$/, ""); // Remove barra final se existir
-      const url = `${baseUrl}/${sessionNameToCheck}/status`;
-      console.log("📡 URL chamada:", url);
+      const url = `${WHATSAPP_EXTERNAL_API}/${sessionId}/status`;
+      console.log("URL chamada:", url);
 
       const response = await fetch(url);
       const text = await response.text(); // pega sempre como texto primeiro
-      console.log("📥 Resposta bruta:", text);
-
-      // Verificar se a resposta é HTML (erro)
-      if (
-        text.trim().startsWith("<!DOCTYPE") ||
-        text.trim().startsWith("<html")
-      ) {
-        throw new Error(`Resposta não é JSON: ${text.slice(0, 200)}`);
-      }
+      console.log("Resposta bruta:", text);
 
       let data: any;
       try {
@@ -704,18 +659,16 @@ export default function ConexoesPage() {
       } catch (err) {
         throw new Error(`Resposta não é JSON: ${text.slice(0, 200)}`);
       }
-
       if (data.message === "Sessão não encontrada") {
         setConnectionStatus("DISCONNECTED");
-        await updateSessionStatus(sessionNameToCheck, "DISCONNECTED");
+        await updateSessionStatus(sessionId, "DISCONNECTED");
       }
-
       if (data.status) {
         setConnectionStatus(data.connectionState);
 
         if (data.connectionState !== "CONNECTED") {
           await updateSessionStatus(
-            sessionNameToCheck,
+            sessionId,
             data.connectionState,
             undefined // 👈 placeholder para qrCode
           );
@@ -723,59 +676,32 @@ export default function ConexoesPage() {
 
         if (data.connectionState === "QR_CODE") {
           // Se o status for QR_CODE, busca o QR code
-          await getQrCode(sessionNameToCheck);
+          await getQrCode(sessionId);
         } else if (data.connectionState === "CONNECTED") {
           console.log(data, data.numberInfo);
           await updateSessionStatus(
-            sessionNameToCheck,
+            sessionId,
             data.connectionState,
             undefined, // 👈 placeholder para qrCode
             data.numberInfo || null // 👈 agora cai no parâmetro certo
           );
         } else if (data.connectionState === "CREATING") {
-          console.log("CREATING", sessionNameToCheck);
-          setTimeout(
-            () => checkSessionStatusOnCreate(sessionNameToCheck),
-            2000
-          );
+          console.log("CREATING", sessionId);
+          setTimeout(() => checkSessionStatusOnCreate(sessionId), 2000);
         }
       }
     } catch (error) {
-      console.error("❌ Erro ao verificar status da sessão:", error);
+      console.error("Erro ao verificar status da sessão:", error);
       setConnectionStatus("DISCONNECTED");
-      if (sessionNameToCheck) {
-        await updateSessionStatus(sessionNameToCheck, "DISCONNECTED");
-      }
-      toast.error("Erro ao verificar status", {
-        description:
-          error instanceof Error ? error.message : "Erro desconhecido",
-        duration: 4000,
-      });
+      await updateSessionStatus(sessionId, "DISCONNECTED");
     }
   };
   const checkSessionStatusOnCreate = async (sessionName: string) => {
-    if (!sessionName) {
-      console.error("❌ Nenhum sessionName fornecido");
-      return;
-    }
-
-    console.log("🔍 CHECK (onCreate) ->", sessionName);
+    console.log("CHECK (onCreate) ->", sessionName);
     try {
-      // Garantir que a URL não tenha barras duplas
-      const baseUrl = WHATSAPP_EXTERNAL_API.replace(/\/$/, ""); // Remove barra final se existir
-      const url = `${baseUrl}/${sessionName}/status`;
-      console.log("📡 URL chamada:", url);
-
+      const url = `${WHATSAPP_EXTERNAL_API}/${sessionName}/status`;
       const response = await fetch(url);
       const text = await response.text();
-
-      // Verificar se a resposta é HTML (erro)
-      if (
-        text.trim().startsWith("<!DOCTYPE") ||
-        text.trim().startsWith("<html")
-      ) {
-        throw new Error(`Resposta não é JSON: ${text.slice(0, 200)}`);
-      }
 
       let data: any;
       try {
@@ -819,18 +745,10 @@ export default function ConexoesPage() {
   };
 
   const getQrCode = async (sessionName: string) => {
-    if (!sessionName) {
-      console.error("❌ Nenhum sessionName fornecido para buscar QR code");
-      return;
-    }
-
     try {
-      // Garantir que a URL não tenha barras duplas
-      const baseUrl = WHATSAPP_EXTERNAL_API.replace(/\/$/, ""); // Remove barra final se existir
-      const url = `${baseUrl}/${sessionName}/getqrcode`;
-      console.log("📡 Buscando QR code:", url);
-
-      const response = await fetch(url);
+      const response = await fetch(
+        `${WHATSAPP_EXTERNAL_API}/${sessionName}/getqrcode`
+      );
       const data = await response.json();
 
       if (data.status && data.qrcode) {
@@ -849,51 +767,25 @@ export default function ConexoesPage() {
   };
 
   const checkConnectionStatus = async () => {
-    // Usar sessionId se disponível, senão usar currentSession
-    const sessionNameToCheck = sessionId || currentSession?.sessionName;
-
-    if (!sessionNameToCheck) {
-      console.error("❌ Nenhuma sessão selecionada para verificar status");
-      return;
-    }
-
     try {
-      // Garantir que a URL não tenha barras duplas
-      const baseUrl = WHATSAPP_EXTERNAL_API.replace(/\/$/, ""); // Remove barra final se existir
-      const url = `${baseUrl}/${sessionNameToCheck}/status`;
-      console.log("📡 Verificando status da conexão:", url);
-
-      const response = await fetch(url);
-      const text = await response.text();
-
-      // Verificar se a resposta é HTML (erro)
-      if (
-        text.trim().startsWith("<!DOCTYPE") ||
-        text.trim().startsWith("<html")
-      ) {
-        throw new Error(`Resposta não é JSON: ${text.slice(0, 200)}`);
-      }
-
-      let data: any;
-      try {
-        data = JSON.parse(text);
-      } catch {
-        throw new Error(`Resposta não é JSON: ${text.slice(0, 200)}`);
-      }
+      const response = await fetch(
+        `${WHATSAPP_EXTERNAL_API}/${sessionId}/status`
+      );
+      const data = await response.json();
 
       if (data.status) {
         setConnectionStatus(data.connectionState);
 
         // Atualizar status no banco
-        await updateSessionStatus(sessionNameToCheck, data.connectionState);
+        await updateSessionStatus(sessionId, data.connectionState);
 
         if (data.connectionState === "QR_CODE") {
           // Se ainda está em QR_CODE, busca o QR code novamente
-          await getQrCode(sessionNameToCheck);
+          await getQrCode(sessionId);
         } else if (data.connectionState === "CONNECTED") {
           console.log(data, data.numberInfo);
           await updateSessionStatus(
-            sessionNameToCheck,
+            sessionId,
             data.connectionState,
             undefined, // 👈 placeholder para qrCode
             data.numberInfo || null // 👈 agora cai no parâmetro certo
@@ -901,12 +793,7 @@ export default function ConexoesPage() {
         }
       }
     } catch (error) {
-      console.error("❌ Erro ao verificar status:", error);
-      toast.error("Erro ao verificar status", {
-        description:
-          error instanceof Error ? error.message : "Erro desconhecido",
-        duration: 4000,
-      });
+      console.error("Erro ao verificar status:", error);
     }
   };
 
@@ -1226,7 +1113,6 @@ export default function ConexoesPage() {
     loadWhatsAppSessions();
     loadTemplates();
     loadCampaigns();
-    loadWhatsappTags();
   }, []);
 
   // Fechar dropdown de variáveis quando clicar fora
@@ -1247,8 +1133,8 @@ export default function ConexoesPage() {
       {/* Header Section */}
       <div className="flex items-center justify-between space-y-2 relative">
         <div className="relative z-10">
-          <div className="absolute -inset-4 bg-gradient-to-r from-blue-600/10 to-blue-500/10 rounded-3xl blur-2xl -z-10"></div>
-          <h2 className="text-5xl font-bold tracking-tight bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 bg-clip-text text-transparent animate-gradient">
+          <div className="absolute -inset-4 bg-gradient-to-r from-purple-600/10 to-pink-600/10 rounded-3xl blur-2xl -z-10"></div>
+          <h2 className="text-5xl font-bold tracking-tight bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent animate-gradient">
             Conexões de Envio
           </h2>
           <p className="text-gray-600 mt-3 text-lg font-medium">
@@ -1258,7 +1144,7 @@ export default function ConexoesPage() {
       </div>
 
       <Tabs defaultValue="connections" className="space-y-6">
-        <TabsList className="bg-white/80 backdrop-blur-sm border border-blue-100/50 shadow-lg rounded-xl p-1.5 h-12">
+        <TabsList className="bg-white/80 backdrop-blur-sm border border-purple-100/50 shadow-lg rounded-xl p-1.5 h-12">
           <TabsTrigger
             value="connections"
             className="rounded-lg px-6 font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-pink-600 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
@@ -1288,15 +1174,15 @@ export default function ConexoesPage() {
         <TabsContent value="connections" className="space-y-6">
           <div className="flex justify-between items-center mb-6">
             <div className="relative">
-              <div className="absolute -inset-2 bg-gradient-to-r from-blue-600/10 to-blue-500/10 rounded-xl blur-lg -z-10"></div>
-              <h3 className="text-2xl font-bold bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 bg-clip-text text-transparent">
+              <div className="absolute -inset-2 bg-gradient-to-r from-purple-600/10 to-pink-600/10 rounded-xl blur-lg -z-10"></div>
+              <h3 className="text-2xl font-bold bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent">
                 Sessões WhatsApp
               </h3>
             </div>
             <Button
               size="sm"
               onClick={() => setIsNewConnectionModalOpen(true)}
-              className="bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-700 text-white shadow-lg hover:shadow-blue-500/50 transition-all duration-300 rounded-xl px-4 h-9 font-semibold"
+              className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg hover:shadow-purple-500/50 transition-all duration-300 rounded-xl px-4 h-9 font-semibold"
             >
               <Plus className="mr-2 h-4 w-4" />
               Nova Sessão
@@ -1307,13 +1193,13 @@ export default function ConexoesPage() {
             {whatsappSessions.map((session) => (
               <Card
                 key={session.id}
-                className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:scale-[1.02] hover:-translate-y-1 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-blue-100/50"
+                className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:scale-[1.02] hover:-translate-y-1 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-purple-100/50"
               >
                 {/* Animated Background Gradient */}
-                <div className="absolute inset-0 bg-gradient-to-br from-blue-600/0 via-blue-500/0 to-blue-600/0 group-hover:from-blue-600/10 group-hover:via-blue-500/10 group-hover:to-blue-600/10 transition-all duration-500"></div>
+                <div className="absolute inset-0 bg-gradient-to-br from-purple-600/0 via-pink-600/0 to-purple-600/0 group-hover:from-purple-600/10 group-hover:via-pink-600/10 group-hover:to-purple-600/10 transition-all duration-500"></div>
 
                 {/* Glow Effect */}
-                <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 to-blue-500 rounded-2xl opacity-0 group-hover:opacity-20 blur-xl transition-opacity duration-500 -z-10"></div>
+                <div className="absolute -inset-1 bg-gradient-to-r from-purple-600 to-pink-600 rounded-2xl opacity-0 group-hover:opacity-20 blur-xl transition-opacity duration-500 -z-10"></div>
 
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 relative z-10 pt-6 px-6">
                   <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -1352,8 +1238,8 @@ export default function ConexoesPage() {
                 </CardHeader>
                 <CardContent className="relative z-10 px-6 pb-6">
                   <div className="space-y-3">
-                    <div className="flex items-center gap-2 text-sm text-gray-600 bg-blue-50/50 rounded-lg px-3 py-2">
-                      <Smartphone className="h-3.5 w-3.5 text-blue-600 flex-shrink-0" />
+                    <div className="flex items-center gap-2 text-sm text-gray-600 bg-purple-50/50 rounded-lg px-3 py-2">
+                      <Smartphone className="h-3.5 w-3.5 text-purple-600 flex-shrink-0" />
                       <span className="font-medium">
                         Sessão:{" "}
                         <span className="text-gray-800 font-semibold">
@@ -1361,8 +1247,8 @@ export default function ConexoesPage() {
                         </span>
                       </span>
                     </div>
-                    <div className="flex items-center gap-2 text-xs text-gray-600 bg-blue-50/50 rounded-lg px-3 py-2">
-                      <Clock className="h-3.5 w-3.5 text-blue-600 flex-shrink-0" />
+                    <div className="flex items-center gap-2 text-xs text-gray-600 bg-purple-50/50 rounded-lg px-3 py-2">
+                      <Clock className="h-3.5 w-3.5 text-purple-600 flex-shrink-0" />
                       <span className="font-medium">
                         {session.lastConnected
                           ? `Conectado em: ${new Date(
@@ -1375,7 +1261,7 @@ export default function ConexoesPage() {
                       <Button
                         variant="outline"
                         size="sm"
-                        className="flex-1 bg-white/80 backdrop-blur-sm border-blue-200/50 hover:border-blue-400 shadow-sm rounded-lg font-medium"
+                        className="flex-1 bg-white/80 backdrop-blur-sm border-purple-200/50 hover:border-purple-400 shadow-sm rounded-lg font-medium"
                       >
                         <Settings className="mr-2 h-3.5 w-3.5" />
                         Configurar
@@ -1387,7 +1273,7 @@ export default function ConexoesPage() {
                           setSessionId(session.sessionName);
                           await checkSessionStatus();
                         }}
-                        className="flex-1 bg-white/80 backdrop-blur-sm border-blue-200/50 hover:border-blue-400 shadow-sm rounded-lg font-medium"
+                        className="flex-1 bg-white/80 backdrop-blur-sm border-purple-200/50 hover:border-purple-400 shadow-sm rounded-lg font-medium"
                       >
                         <RefreshCw className="mr-2 h-3.5 w-3.5" />
                         Atualizar
@@ -1413,7 +1299,7 @@ export default function ConexoesPage() {
                             setSessionId(session.sessionName);
                             handleOpenQrModal(session.sessionName);
                           }}
-                          className="w-full bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-700 text-white shadow-md hover:shadow-blue-500/50 transition-all duration-300 rounded-lg font-semibold mt-2"
+                          className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-md hover:shadow-purple-500/50 transition-all duration-300 rounded-lg font-semibold mt-2"
                         >
                           <QrCode className="mr-2 h-3.5 w-3.5" />
                           Conectar
@@ -1836,91 +1722,117 @@ export default function ConexoesPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label>Destino do Envio</Label>
-                    <div className="flex items-center gap-2">
-                      <Label
-                        htmlFor="send-by-segment"
-                        className="text-sm font-normal cursor-pointer"
-                      >
-                        Segmento
-                      </Label>
-                      <Switch
-                        id="send-by-segment"
-                        checked={sendByTag}
-                        onCheckedChange={(checked) => {
-                          setSendByTag(checked);
-                          setSelectedSegment("");
-                          setSelectedTag("");
-                        }}
-                      />
-                      <Label
-                        htmlFor="send-by-segment"
-                        className="text-sm font-normal cursor-pointer"
-                      >
-                        Tag
-                      </Label>
-                    </div>
-                  </div>
-                  {!sendByTag ? (
-                    <Select
-                      value={selectedSegment}
-                      onValueChange={setSelectedSegment}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Selecione um segmento" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {segments.map((segment) => (
-                          <SelectItem key={segment.id} value={segment.id}>
-                            {segment.name} ({segment.contacts.length} contatos)
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    <Select value={selectedTag} onValueChange={setSelectedTag}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Selecione uma tag" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {whatsappTags.map((tag) => (
-                          <SelectItem key={tag.id} value={tag.id}>
-                            <div className="flex items-center gap-2">
-                              <div
-                                className="w-3 h-3 rounded-full"
-                                style={{
-                                  backgroundColor: tag.color || "#007bff",
-                                }}
-                              />
-                              {tag.name} ({tag._count?.contacts || 0} contatos)
-                            </div>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
+                  <Label>Segmento de Destino</Label>
+                  <Select
+                    value={selectedSegment}
+                    onValueChange={setSelectedSegment}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione um segmento" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {segments.map((segment) => (
+                        <SelectItem key={segment.id} value={segment.id}>
+                          {segment.name} ({segment.contacts.length} contatos)
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Sessão WhatsApp</Label>
-                  <Select
-                    value={selectedSessionName}
-                    onValueChange={setSelectedSessionName}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione uma sessão" />
-                    </SelectTrigger>
-                    <SelectContent>
+                  <div className="flex items-center justify-between">
+                    <Label>Sessões WhatsApp</Label>
+                    <div className="flex items-center space-x-2">
+                      <input
+                        type="checkbox"
+                        id="use-all-sessions"
+                        checked={useAllSessions}
+                        onChange={(e) => {
+                          setUseAllSessions(e.target.checked);
+                          if (e.target.checked) {
+                            setSelectedSessionNames([]);
+                            setSelectedSessionName("");
+                          }
+                        }}
+                        className="rounded"
+                      />
+                      <Label
+                        htmlFor="use-all-sessions"
+                        className="text-sm font-normal cursor-pointer"
+                      >
+                        Usar todas as sessões conectadas
+                      </Label>
+                    </div>
+                  </div>
+
+                  {!useAllSessions ? (
+                    <div className="space-y-2 max-h-40 overflow-y-auto border rounded-md p-3">
                       {whatsappSessions
                         .filter((s) => s.connectionStatus === "CONNECTED")
                         .map((s) => (
-                          <SelectItem key={s.id} value={s.sessionName}>
-                            {s.sessionName}
-                          </SelectItem>
+                          <div
+                            key={s.id}
+                            className="flex items-center space-x-2"
+                          >
+                            <input
+                              type="checkbox"
+                              id={`session-${s.id}`}
+                              checked={selectedSessionNames.includes(
+                                s.sessionName
+                              )}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  setSelectedSessionNames([
+                                    ...selectedSessionNames,
+                                    s.sessionName,
+                                  ]);
+                                } else {
+                                  setSelectedSessionNames(
+                                    selectedSessionNames.filter(
+                                      (name) => name !== s.sessionName
+                                    )
+                                  );
+                                }
+                              }}
+                              className="rounded"
+                            />
+                            <Label
+                              htmlFor={`session-${s.id}`}
+                              className="text-sm cursor-pointer flex-1"
+                            >
+                              {s.sessionName}
+                            </Label>
+                          </div>
                         ))}
-                    </SelectContent>
-                  </Select>
+                      {whatsappSessions.filter(
+                        (s) => s.connectionStatus === "CONNECTED"
+                      ).length === 0 && (
+                        <p className="text-sm text-muted-foreground">
+                          Nenhuma sessão conectada
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="text-sm text-muted-foreground bg-blue-50 p-3 rounded-md">
+                      {whatsappSessions.filter(
+                        (s) => s.connectionStatus === "CONNECTED"
+                      ).length > 0 ? (
+                        <p>
+                          Usando todas as{" "}
+                          {
+                            whatsappSessions.filter(
+                              (s) => s.connectionStatus === "CONNECTED"
+                            ).length
+                          }{" "}
+                          sessões conectadas. Os contatos serão distribuídos
+                          automaticamente entre elas.
+                        </p>
+                      ) : (
+                        <p>Nenhuma sessão conectada disponível</p>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div className="space-y-2">
@@ -1960,26 +1872,23 @@ export default function ConexoesPage() {
                   className="w-full"
                   disabled={isDisparoLoading}
                   onClick={async () => {
-                    if (!campaignName || !selectedSessionName) {
+                    if (!campaignName || !selectedSegment) {
                       toast.warning("Campos obrigatórios", {
                         description:
-                          "Digite o nome da campanha e selecione a sessão WhatsApp.",
+                          "Digite o nome da campanha e selecione o segmento.",
                         duration: 4000,
                       });
                       return;
                     }
 
-                    if (!sendByTag && !selectedSegment) {
-                      toast.warning("Campos obrigatórios", {
-                        description: "Selecione um segmento de destino.",
-                        duration: 4000,
-                      });
-                      return;
-                    }
-
-                    if (sendByTag && !selectedTag) {
-                      toast.warning("Campos obrigatórios", {
-                        description: "Selecione uma tag de destino.",
+                    if (
+                      !useAllSessions &&
+                      selectedSessionNames.length === 0 &&
+                      !selectedSessionName
+                    ) {
+                      toast.warning("Sessão obrigatória", {
+                        description:
+                          "Selecione pelo menos uma sessão WhatsApp ou marque 'Usar todas as sessões conectadas'.",
                         duration: 4000,
                       });
                       return;
@@ -1997,32 +1906,24 @@ export default function ConexoesPage() {
                     setIsDisparoLoading(true);
 
                     try {
-                      const apiUrl = sendByTag
-                        ? `/api/campaigns/create-and-send-by-tag`
-                        : `/api/campaigns/create-and-send`;
-
-                      const body = sendByTag
-                        ? {
-                            campaignName,
-                            tagId: selectedTag,
-                            sessionName: selectedSessionName,
-                            scheduledAt: scheduledAt
-                              ? (() => {
-                                  const scheduleDate =
-                                    createLocalScheduleDateTime(scheduledAt);
-                                  return scheduleDate
-                                    ? toISOString(scheduleDate)
-                                    : null;
-                                })()
-                              : null,
-                            delay: customDelay * 1000,
-                            contactDelay: customContactDelay * 1000,
-                            templateIds: selectedTemplates,
-                          }
-                        : {
+                      const res = await fetch(
+                        `/api/campaigns/create-and-send`,
+                        {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
                             campaignName,
                             segmentId: selectedSegment,
-                            sessionName: selectedSessionName,
+                            sessionName:
+                              !useAllSessions &&
+                              selectedSessionNames.length === 0
+                                ? selectedSessionName
+                                : undefined, // Mantém compatibilidade
+                            sessionNames:
+                              !useAllSessions && selectedSessionNames.length > 0
+                                ? selectedSessionNames
+                                : undefined,
+                            useAllSessions: useAllSessions,
                             scheduledAt: scheduledAt
                               ? (() => {
                                   const scheduleDate =
@@ -2035,31 +1936,35 @@ export default function ConexoesPage() {
                             delay: customDelay * 1000,
                             contactDelay: customContactDelay * 1000,
                             templateIds: selectedTemplates,
-                          };
-
-                      const res = await fetch(apiUrl, {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify(body),
-                      });
+                          }),
+                        }
+                      );
 
                       const data = await res.json();
                       if (data.status) {
-                        const description = sendByTag
-                          ? `${data.enqueued} mensagens foram enfileiradas para ${data.contactsCount} contatos com a tag "${data.tagName}".`
-                          : `${data.enqueued} mensagens foram enfileiradas e serão enviadas em breve.`;
+                        const sessionInfo = useAllSessions
+                          ? `Usando todas as ${
+                              data.sessionCount || 0
+                            } sessões conectadas`
+                          : data.sessionNames && data.sessionNames.length > 0
+                          ? `Usando ${
+                              data.sessionNames.length
+                            } sessão(ões): ${data.sessionNames.join(", ")}`
+                          : `Usando sessão: ${selectedSessionName}`;
 
                         toast.success("Campanha disparada com sucesso! 🚀", {
-                          description,
-                          duration: 5000,
+                          description: `${data.enqueued} mensagens foram enfileiradas e serão enviadas em breve. ${sessionInfo}. Os contatos foram distribuídos automaticamente entre as sessões.`,
+                          duration: 6000,
                         });
 
                         // Limpar formulário após sucesso
                         setCampaignName("");
                         setSelectedTemplates([]);
                         setSelectedSegment("");
-                        setSelectedTag("");
                         setScheduledAt("");
+                        setSelectedSessionNames([]);
+                        setUseAllSessions(false);
+                        setSelectedSessionName("");
                       } else {
                         console.error("SEND", res);
                         toast.error("Erro ao disparar mensagens", {
@@ -2236,11 +2141,11 @@ export default function ConexoesPage() {
         open={isNewConnectionModalOpen}
         onOpenChange={setIsNewConnectionModalOpen}
       >
-        <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border-blue-100/50 shadow-2xl">
+        <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-xl border-purple-100/50 shadow-2xl">
           <DialogHeader className="pb-4">
-            <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 bg-clip-text text-transparent">
+            <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 bg-clip-text text-transparent">
               <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-gradient-to-br from-blue-500 to-blue-400">
+                <div className="p-2 rounded-lg bg-gradient-to-br from-purple-500 to-pink-500">
                   <Plus className="h-5 w-5 text-white" />
                 </div>
                 Nova Conexão WhatsApp
@@ -2269,7 +2174,7 @@ export default function ConexoesPage() {
                     handleCreateNewConnection(newSessionName);
                   }
                 }}
-                className="bg-white/80 border-blue-200/50 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl h-11 text-base"
+                className="bg-white/80 border-purple-200/50 focus:border-purple-500 focus:ring-purple-500/20 rounded-xl h-11 text-base"
               />
               <p className="text-xs text-gray-500 font-medium">
                 Este nome será usado para identificar a sessão do WhatsApp
@@ -2283,13 +2188,13 @@ export default function ConexoesPage() {
                   setIsNewConnectionModalOpen(false);
                   setNewSessionName("");
                 }}
-                className="flex-1 bg-white/80 backdrop-blur-sm border-blue-200/50 hover:border-blue-400 shadow-sm rounded-xl h-11 font-semibold"
+                className="flex-1 bg-white/80 backdrop-blur-sm border-purple-200/50 hover:border-purple-400 shadow-sm rounded-xl h-11 font-semibold"
               >
                 Cancelar
               </Button>
               <Button
                 onClick={() => handleCreateNewConnection(newSessionName)}
-                className="flex-1 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-700 text-white shadow-lg hover:shadow-blue-500/50 transition-all duration-300 rounded-xl h-11 font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg hover:shadow-purple-500/50 transition-all duration-300 rounded-xl h-11 font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
                 disabled={!newSessionName.trim()}
               >
                 <Plus className="mr-2 h-4 w-4" />
