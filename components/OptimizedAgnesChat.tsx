@@ -246,7 +246,7 @@ export default function OptimizedAgnesChat() {
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="h-9 w-9 flex items-center justify-center rounded-md bg-gradient-to-r from-purple-600 to-blue-600 text-white">
+              <div className="h-9 w-9 flex items-center justify-center rounded-md bg-gradient-to-r from-blue-600 to-blue-500 text-white">
                 <Bot className="h-5 w-5" />
               </div>
               <div>
@@ -323,7 +323,7 @@ export default function OptimizedAgnesChat() {
               <Button
                 onClick={ask}
                 disabled={!canSend}
-                className="md:h-[56px] bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
+                className="md:h-[56px] bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600"
               >
                 {loading ? (
                   <>

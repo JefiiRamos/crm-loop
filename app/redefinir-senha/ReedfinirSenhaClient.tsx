@@ -144,7 +144,7 @@ export default function RedefinirSenhaClient() {
 
   if (!token) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-red-50 to-pink-100 flex items-center justify-center p-6">
+      <div className="min-h-screen bg-gradient-to-br from-red-50 to-blue-100 flex items-center justify-center p-6">
         <Card className="w-full max-w-md shadow-xl border-0 bg-white/80 backdrop-blur-sm">
           <CardHeader className="text-center pb-4">
             <div className="mx-auto w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mb-4">

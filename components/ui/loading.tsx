@@ -22,7 +22,7 @@ export function Loading({
 
   const colorClasses = {
     blue: "border-blue-600",
-    purple: "border-purple-600",
+    purple: "border-blue-600",
     white: "border-white",
   };
 

@@ -29,7 +29,7 @@ export default function FloatingAgnes() {
       >
         <Button
           onClick={() => setIsOpen(true)}
-          className="h-14 w-14 rounded-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
+          className="h-14 w-14 rounded-full bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
           style={{
             background: "linear-gradient(135deg, #8B5CF6 0%, #3B82F6 100%)",
             boxShadow: "0 8px 32px rgba(139, 92, 246, 0.3)",

@@ -83,6 +83,7 @@ model Team {
   subscriptions       Subscription[]
   subscriptionsAsUser Subscription[] @relation("SubscriptionUser")
   pipelines           Pipeline[]     @relation("PipelineCreator")
+  aiConfig            AIConfig?
 
   @@index([teamId], map: "Team_teamId_fkey")
   @@index([directorId], map: "Team_directorId_fkey")
@@ -638,4 +639,22 @@ model Subscription {
 enum PlanInterval {
   monthly
   yearly
+}
+
+model AIConfig {
+  id                  String   @id @default(cuid())
+  userId              String   @unique
+  assistantName       String
+  assistantRole       String
+  assistantTeam       String
+  assistantContext    String   @db.Text
+  greetingMessage     String   @db.Text
+  appointmentFlow     String   @db.Text
+  confirmationMessage String   @db.Text
+  generalRules        String   @db.Text
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  user                Team     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

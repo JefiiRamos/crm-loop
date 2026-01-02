@@ -110,7 +110,7 @@ export default function PoliticaPrivacidadePage() {
 
           {/* Como Usamos */}
           <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm">
-            <CardHeader className="bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-t-lg">
+            <CardHeader className="bg-gradient-to-r from-blue-600 to-blue-500 text-white rounded-t-lg">
               <CardTitle className="flex items-center gap-2">
                 <Globe className="h-5 w-5" />
                 Como Utilizamos suas Informações
@@ -119,11 +119,11 @@ export default function PoliticaPrivacidadePage() {
             <CardContent className="p-6">
               <div className="space-y-4">
                 <div className="grid md:grid-cols-2 gap-4">
-                  <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
-                    <h4 className="font-semibold text-purple-900 mb-2">
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <h4 className="font-semibold text-blue-900 mb-2">
                       Operações do Sistema
                     </h4>
-                    <ul className="text-sm text-purple-700 space-y-1">
+                    <ul className="text-sm text-blue-700 space-y-1">
                       <li>• Gerenciamento de leads e contatos</li>
                       <li>• Agendamento de reuniões</li>
                       <li>• Comunicação via WhatsApp</li>
@@ -131,11 +131,11 @@ export default function PoliticaPrivacidadePage() {
                     </ul>
                   </div>
 
-                  <div className="bg-pink-50 border border-pink-200 rounded-lg p-4">
-                    <h4 className="font-semibold text-pink-900 mb-2">
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <h4 className="font-semibold text-blue-900 mb-2">
                       Melhorias do Serviço
                     </h4>
-                    <ul className="text-sm text-pink-700 space-y-1">
+                    <ul className="text-sm text-blue-700 space-y-1">
                       <li>• Análise de uso da plataforma</li>
                       <li>• Desenvolvimento de novas funcionalidades</li>
                       <li>• Otimização da experiência do usuário</li>

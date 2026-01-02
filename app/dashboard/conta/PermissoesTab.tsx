@@ -135,7 +135,7 @@ export function PermissoesTab({ user }: { user: any }) {
       label: "Campanhas",
       description: "Gerenciamento de campanhas de marketing",
       icon: Target,
-      color: "bg-blue-100 text-pink-600"
+      color: "bg-blue-100 text-blue-600"
     },
     {
       key: "equipe",

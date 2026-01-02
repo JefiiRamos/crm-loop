@@ -877,7 +877,7 @@ export function EquipeTabs({ user }: { user: any }) {
                       return (
                         <div
                           key={team.id}
-                          className="rounded-xl border border-blue-100/50 bg-gradient-to-br from-white to-purple-50/30 shadow-md hover:shadow-lg transition-all duration-300"
+                          className="rounded-xl border border-blue-100/50 bg-gradient-to-br from-white to-blue-50/30 shadow-md hover:shadow-lg transition-all duration-300"
                         >
                           <div className="flex items-center justify-between p-4">
                             <div className="flex items-center gap-3">
@@ -954,7 +954,7 @@ export function EquipeTabs({ user }: { user: any }) {
                 {getConsultantsCandidates().map((consultant) => (
                   <div
                     key={consultant.id}
-                    className="flex items-center justify-between rounded-lg border border-blue-100/50 bg-gradient-to-r from-white to-purple-50/30 px-3 py-2 hover:shadow-md transition-all duration-200"
+                    className="flex items-center justify-between rounded-lg border border-blue-100/50 bg-gradient-to-r from-white to-blue-50/30 px-3 py-2 hover:shadow-md transition-all duration-200"
                   >
                     <div className="flex items-center gap-2">
                       <Avatar className="h-7 w-7">

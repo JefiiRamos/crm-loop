@@ -116,7 +116,7 @@ export default function AgnesChat() {
   return (
     <div className="w-full">
       <Card className="border border-blue-200/50 shadow-lg bg-white/80 backdrop-blur-sm">
-        <CardHeader className="pb-4 bg-gradient-to-r from-blue-50/50 to-blue-50/50 border-b border-purple-100">
+        <CardHeader className="pb-4 bg-gradient-to-r from-blue-50/50 to-blue-50/50 border-b border-blue-100">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="h-10 w-10 flex items-center justify-center rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-md">
@@ -137,7 +137,7 @@ export default function AgnesChat() {
                 size="sm"
                 onClick={loadHistory}
                 disabled={loading}
-                className="border-blue-200 hover:bg-blue-50 hover:border-purple-300"
+                className="border-blue-200 hover:bg-blue-50 hover:border-blue-300"
               >
                 <RotateCcw className="h-4 w-4 mr-1" /> Atualizar
               </Button>
@@ -239,7 +239,7 @@ export default function AgnesChat() {
               onChange={(e) => setQ(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="Escreva sua pergunta… (Shift+Enter para nova linha)"
-              className="min-h-[56px] max-h-40 border-blue-200 focus:border-purple-400 focus:ring-purple-200 rounded-xl"
+              className="min-h-[56px] max-h-40 border-blue-200 focus:border-blue-400 focus:ring-blue-200 rounded-xl"
             />
             <div className="flex gap-2 items-start md:items-stretch">
               <Button
@@ -259,7 +259,7 @@ export default function AgnesChat() {
                 variant="outline"
                 onClick={clearLocal}
                 disabled={loading}
-                className="md:h-[56px] border-blue-200 hover:bg-blue-50 hover:border-purple-300"
+                className="md:h-[56px] border-blue-200 hover:bg-blue-50 hover:border-blue-300"
               >
                 Limpar
               </Button>

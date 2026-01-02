@@ -905,14 +905,14 @@ export default function DashboardPage() {
                           type="monotone"
                           dataKey="leads"
                           name="Leads"
-                          stroke="#8B5CF6"
+                          stroke="#3B82F6"
                           fill="url(#leadsGradient)"
                           fillOpacity={0.3}
                         />
                         <defs>
                           <linearGradient id="leadsGradient" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#8B5CF6" stopOpacity={0.4} />
-                            <stop offset="100%" stopColor="#EC4899" stopOpacity={0.1} />
+                            <stop offset="0%" stopColor="#3B82F6" stopOpacity={0.4} />
+                            <stop offset="100%" stopColor="#60A5FA" stopOpacity={0.1} />
                           </linearGradient>
                         </defs>
                       </AreaChart>

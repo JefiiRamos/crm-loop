@@ -16,7 +16,7 @@ import Link from "next/link";
 
 export default function TermosServicoPage() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 to-pink-100">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-blue-100">
       {/* Header */}
       <div className="bg-white shadow-sm border-b">
         <div className="max-w-4xl mx-auto px-6 py-4">
@@ -48,7 +48,7 @@ export default function TermosServicoPage() {
         <div className="space-y-8">
           {/* Introdução */}
           <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm">
-            <CardHeader className="bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-t-lg">
+            <CardHeader className="bg-gradient-to-r from-blue-600 to-blue-500 text-white rounded-t-lg">
               <CardTitle className="flex items-center gap-2">
                 <FileText className="h-5 w-5" />
                 Termos de Serviço
@@ -62,15 +62,15 @@ export default function TermosServicoPage() {
                   utilizar nosso serviço, você concorda com estes termos.
                 </p>
 
-                <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
                   <div className="flex items-center gap-2 mb-2">
-                    <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
-                    <span className="text-sm font-medium text-purple-800">
+                    <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                    <span className="text-sm font-medium text-blue-800">
                       Última atualização:{" "}
                       {new Date().toLocaleDateString("pt-BR")}
                     </span>
                   </div>
-                  <p className="text-sm text-purple-700">
+                  <p className="text-sm text-blue-700">
                     Estes termos são efetivos a partir da data mencionada acima.
                   </p>
                 </div>
@@ -180,11 +180,11 @@ export default function TermosServicoPage() {
                       </ul>
                     </div>
 
-                    <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
-                      <h4 className="font-semibold text-purple-900 mb-2">
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                      <h4 className="font-semibold text-blue-900 mb-2">
                         Colaboração
                       </h4>
-                      <ul className="text-sm text-purple-700 space-y-1">
+                      <ul className="text-sm text-blue-700 space-y-1">
                         <li>• Gestão de equipe</li>
                         <li>• Compartilhamento de dados</li>
                         <li>• Controle de permissões</li>
@@ -323,7 +323,7 @@ export default function TermosServicoPage() {
 
           {/* Contato */}
           <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm">
-            <CardHeader className="bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-t-lg">
+            <CardHeader className="bg-gradient-to-r from-blue-600 to-blue-500 text-white rounded-t-lg">
               <CardTitle className="flex items-center gap-2">
                 <Shield className="h-5 w-5" />
                 Contato e Suporte
@@ -335,11 +335,11 @@ export default function TermosServicoPage() {
                   Para dúvidas sobre estes Termos de Serviço ou suporte técnico:
                 </p>
 
-                <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
-                  <h4 className="font-semibold text-purple-900 mb-2">
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                  <h4 className="font-semibold text-blue-900 mb-2">
                     Informações de Contato
                   </h4>
-                  <div className="space-y-2 text-sm text-purple-700">
+                  <div className="space-y-2 text-sm text-blue-700">
                     <p>
                       <strong>E-mail:</strong> contato@drzeuscapital.com.br
                     </p>
@@ -355,8 +355,8 @@ export default function TermosServicoPage() {
                   </div>
                 </div>
 
-                <div className="bg-pink-50 border border-pink-200 rounded-lg p-4">
-                  <p className="text-sm text-pink-700">
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                  <p className="text-sm text-blue-700">
                     <strong>Importante:</strong> Estes termos são regidos pelas
                     leis brasileiras. Qualquer disputa será resolvida nos
                     tribunais competentes de Curitiba, PR.

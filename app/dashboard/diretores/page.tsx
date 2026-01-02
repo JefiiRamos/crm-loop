@@ -132,7 +132,7 @@ export default function DiretoresPage() {
         <Loading 
           text={status === "loading" ? "Carregando sessão..." : "Carregando diretores..."} 
           size="lg" 
-          variant="purple" 
+          variant="blue" 
         />
       </div>
     );

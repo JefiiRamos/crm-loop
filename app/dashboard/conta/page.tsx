@@ -92,7 +92,7 @@ export default function ContaPage() {
         <div className="relative z-10">
           <Badge 
             variant="outline" 
-            className="bg-gradient-to-r from-blue-50 to-blue-50 text-blue-700 border-purple-300/50 shadow-sm px-4 py-1.5 font-semibold"
+            className="bg-gradient-to-r from-blue-50 to-blue-50 text-blue-700 border-blue-300/50 shadow-sm px-4 py-1.5 font-semibold"
           >
             {user?.role || "Usuário"}
           </Badge>

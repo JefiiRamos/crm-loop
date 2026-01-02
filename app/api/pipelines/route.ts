@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
     if (pipelines.length === 0) {
       const defaultPipelines = [
         { id: "novos_leads", title: "Novos Leads", color: "bg-blue-500", order: 0 },
-        { id: "primeiro_contato", title: "Primeiro Contato", color: "bg-purple-500", order: 1 },
+        { id: "primeiro_contato", title: "Primeiro Contato", color: "bg-blue-500", order: 1 },
         { id: "agendamento", title: "Agendamento", color: "bg-yellow-500", order: 2 },
         { id: "reuniao", title: "Reunião", color: "bg-orange-500", order: 3 },
         { id: "negociacao", title: "Negociação", color: "bg-green-500", order: 4 },

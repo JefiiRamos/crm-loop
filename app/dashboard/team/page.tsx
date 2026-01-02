@@ -19,7 +19,7 @@ export default function ContaPage() {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="flex flex-col items-center gap-4">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-purple-600"></div>
+          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600"></div>
           <p className="text-gray-600 font-medium">Carregando...</p>
         </div>
       </div>
@@ -58,14 +58,14 @@ export default function ContaPage() {
         <div className="relative z-10">
           <Badge 
             variant="outline" 
-            className="bg-gradient-to-r from-blue-50 to-blue-50 text-blue-700 border-purple-300/50 shadow-sm px-4 py-1.5 font-semibold"
+            className="bg-gradient-to-r from-blue-50 to-blue-50 text-blue-700 border-blue-300/50 shadow-sm px-4 py-1.5 font-semibold"
           >
             {user?.role || "Usuário"}
           </Badge>
         </div>
       </div>
 
-      <div className="bg-gradient-to-r from-purple-50 via-pink-50 to-purple-50 border border-blue-200/50 rounded-xl p-6 mb-6 shadow-lg backdrop-blur-sm">
+      <div className="bg-gradient-to-r from-blue-50 via-blue-50 to-blue-50 border border-blue-200/50 rounded-xl p-6 mb-6 shadow-lg backdrop-blur-sm">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="font-bold text-lg text-blue-900 mb-3 flex items-center gap-2">
@@ -100,20 +100,20 @@ export default function ContaPage() {
         <TabsList className="bg-white/80 backdrop-blur-sm border border-blue-100/50 shadow-lg rounded-xl p-1.5 h-12">
           <TabsTrigger 
             value="teams"
-            className="rounded-lg px-6 font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-pink-600 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
+            className="rounded-lg px-6 font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-blue-500 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
           >
             Equipes
           </TabsTrigger>
           <TabsTrigger 
             value="team"
-            className="rounded-lg px-6 font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-pink-600 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
+            className="rounded-lg px-6 font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-blue-500 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
           >
             Membros
           </TabsTrigger>
           {(user?.role === "Diretor" || user?.role === "administrador") && (
             <TabsTrigger 
               value="my-managers"
-              className="rounded-lg px-6 font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-pink-600 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
+              className="rounded-lg px-6 font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-blue-500 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
             >
               Meus Gerentes
             </TabsTrigger>
@@ -121,7 +121,7 @@ export default function ContaPage() {
           {String(user?.role || "").toLowerCase() === "administrador" && (
             <TabsTrigger 
               value="approvals"
-              className="rounded-lg px-6 font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-pink-600 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
+              className="rounded-lg px-6 font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-blue-500 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
             >
               Aprovações
             </TabsTrigger>

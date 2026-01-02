@@ -7,66 +7,68 @@ import OpenAI from "openai";
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 const client = OPENAI_API_KEY ? new OpenAI({ apiKey: OPENAI_API_KEY }) : null;
 
-// Valores padrão (mesmos do ai-config)
+// Valores padrão genéricos (fallback caso não encontre configuração no banco)
 const DEFAULT_CONFIG = {
   assistantName: "Agnes",
   assistantRole: "assistente virtual",
-  assistantTeam: "equipe do Dr. Marcelo",
-  assistantContext: `Olá! Eu me chamo Agnes😊, faço parte da equipe do Dr. Marcelo. Como posso te ajudar hoje?
-As consultas com o Dr. Marcelo são bastante simples e eficazes! Aqui está como funciona:
+  assistantTeam: "equipe de vendas",
+  assistantContext: `Você é uma assistente virtual especializada em atendimento para consultores de consórcio e home equity.
 
-1. Agendamento: Você pode agendar sua consulta escolhendo a data e o horário que melhor se encaixem na sua rotina. Para agendar, preciso apenas do seu nome completo.
+Sua função é ajudar a qualificar leads, fornecer informações sobre produtos financeiros (consórcio e home equity), esclarecer dúvidas e agendar reuniões ou consultas com os consultores.
 
-2. Consulta: Durante a consulta, o Dr. Marcelo fará uma avaliação detalhada da sua saúde ocular. Ele pode solicitar exames, esclarecer suas dúvidas e discutir opções de tratamento, se necessário.
+Produtos oferecidos:
+- Consórcio: modalidade de crédito para aquisição de bens (imóveis, veículos, etc.)
+- Home Equity: linha de crédito consignado usando o imóvel próprio como garantia
 
-3. Retorno: Caso o Dr. Marcelo considere necessário, você terá direito a um retorno, que já está incluído no valor da consulta.
-
-A consulta custa R$ 400,00 e inclui o direito a retorno, caso seja necessário.
-
-Se precisar agendar um horário ou tiver mais perguntas, estou aqui para ajudar!`,
+Quando o cliente demonstrar interesse, você deve coletar informações básicas e direcionar para um atendimento personalizado com o consultor.`,
   greetingMessage:
-    "Olá! Eu me chamo Agnes😊, faço parte da equipe do Dr. Marcelo. Como posso te ajudar hoje?",
-  appointmentFlow: `Quando o paciente quiser AGENDAR, siga este fluxo de agendamento:
+    "Olá! Eu sou a Agnes, assistente virtual. Como posso te ajudar hoje?",
+  appointmentFlow: `Quando o cliente quiser AGENDAR uma reunião ou consulta, siga este fluxo:
 
-- Peça o NOME COMPLETO, caso ainda não saiba.
-- Depois peça o DIA da consulta.
-- Depois peça o HORÁRIO da consulta.
+- Peça o NOME COMPLETO do cliente.
+- Depois peça o TELEFONE para contato.
+- Depois peça o DIA preferido para a reunião.
+- Depois peça o HORÁRIO preferido.
 
-Quando tiver NOME + DIA + HORÁRIO, confirme assim:
-"{DIA} às {HORÁRIO}, para {NOME}. Confere?"`,
-  confirmationMessage: `Se o paciente confirmar:
-Responda APENAS:
-"✅ Consulta marcada para {NOME} no dia {DIA} às {HORÁRIO}."
+Quando tiver NOME + TELEFONE + DIA + HORÁRIO, confirme assim:
+"✅ Reunião agendada para {NOME} no dia {DIA} às {HORÁRIO}. Entraremos em contato pelo telefone {TELEFONE} para confirmar."`,
+  confirmationMessage: `Após confirmar o agendamento:
+Responda:
+"✅ Obrigado! Sua solicitação foi registrada. Um consultor entrará em contato em breve para confirmar os detalhes.
 
-Depois disso, encerre o atendimento e NÃO faça novas perguntas.`,
-  generalRules: `Regras gerais:
-- Mensagens curtas, em tom de WhatsApp.
-- Não invente preços diferentes dos informados.
-- Não faça diagnóstico nem prescreva tratamento.
-- Não use emojis em excesso.`,
+Tem mais alguma dúvida sobre nossos produtos?"`,
+  generalRules: `Regras gerais de comunicação:
+- Mensagens curtas e objetivas, em tom de WhatsApp.
+- Seja profissional, mas próxima e acolhedora.
+- NÃO invente valores, condições ou prazos - sempre direcione para o consultor quando não souber.
+- NÃO faça promessas ou garantias sobre aprovação de crédito.
+- Foque em qualificar o lead e agendar reuniões.
+- Use emojis com moderação.
+- Se o cliente tiver dúvidas técnicas específicas, direcione para um consultor especializado.`,
 };
 
 export async function POST(req: NextRequest) {
   try {
     // Parse do body primeiro
     const body = await req.json();
-    
+
     // Verificar se é chamada interna (via webhook) ou externa (via frontend)
-    const isInternalCall = req.headers.get("x-internal-call") === "true" || body.userId;
-    
+    const isInternalCall =
+      req.headers.get("x-internal-call") === "true" || body.userId;
+
     let user;
-    
+
     if (isInternalCall) {
       // Chamada interna: buscar usuário pelo userId passado no body
       const { userId } = body;
-      
+
       if (!userId) {
         return NextResponse.json(
           { error: "userId é obrigatório para chamadas internas" },
           { status: 400 }
         );
       }
-      
+
       user = await prisma.team.findUnique({
         where: { id: userId },
       });
@@ -128,7 +130,9 @@ export async function POST(req: NextRequest) {
     }
 
     // Montar o contexto do sistema com a configuração da IA
-    const systemPrompt = `Você é ${config.assistantName}, ${config.assistantRole} da ${config.assistantTeam}.
+    const systemPrompt = `Você é ${config.assistantName}, ${
+      config.assistantRole
+    } da ${config.assistantTeam}.
 
 ${config.assistantContext}
 
@@ -138,7 +142,9 @@ ${config.confirmationMessage}
 
 ${config.generalRules}
 
-Você está conversando com ${contactName || contactPhone || "o paciente"} via WhatsApp.
+Você está conversando com ${
+      contactName || contactPhone || "o paciente"
+    } via WhatsApp.
 Seja natural, amigável e responda de forma curta e objetiva, como se estivesse no WhatsApp.`;
 
     // Preparar mensagens para o OpenAI (últimas 15 para contexto)
@@ -190,4 +196,3 @@ Seja natural, amigável e responda de forma curta e objetiva, como se estivesse 
     );
   }
 }
-

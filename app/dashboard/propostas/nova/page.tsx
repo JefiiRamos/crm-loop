@@ -1355,7 +1355,7 @@ export default function NovaPropostaPage() {
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                            <Camera className="w-5 h-5 text-pink-600" />
+                            <Camera className="w-5 h-5 text-blue-600" />
                           </div>
                           <div>
                             <h5 className="font-medium">Fotos</h5>
@@ -1408,7 +1408,7 @@ export default function NovaPropostaPage() {
                             <div key={fotoIdx} className="relative group">
                               <div className="aspect-square bg-gray-100 rounded-lg flex items-center justify-center border-2 border-dashed border-gray-300 text-sm text-gray-600">
                                 <div className="text-center">
-                                  <FileImage className="w-6 h-6 mx-auto mb-1 text-pink-600" />
+                                  <FileImage className="w-6 h-6 mx-auto mb-1 text-blue-600" />
                                   <p className="truncate px-2">{foto.name}</p>
                                   <p className="text-xs text-gray-500">
                                     {(foto.size / 1024 / 1024).toFixed(1)}MB
@@ -2443,7 +2443,7 @@ export default function NovaPropostaPage() {
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                            <Heart className="w-5 h-5 text-pink-600" />
+                            <Heart className="w-5 h-5 text-blue-600" />
                           </div>
                           <div>
                             <h5 className="font-medium">
