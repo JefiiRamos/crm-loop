@@ -1333,7 +1333,6 @@ export default function SimuladorPage() {
                 </div>
               )}
 
-              {/* Campo específico para Lance Variável */}
               {tipoConsorcio === "lance-variavel" && (
                 <div className="space-y-2">
                   <Label className="text-sm font-medium text-gray-700">
