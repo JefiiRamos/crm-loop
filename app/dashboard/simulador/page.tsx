@@ -43,6 +43,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "react-toastify";
 import { useSession } from "next-auth/react";
 import { gerarPDFHomeEquity } from "@/components/new-simulator";
+import { LoadingSpinner } from "@/components/ui/loading";
 
 // ——— % helpers ———
 function formatPercentFromNumber(value?: number) {
@@ -905,7 +906,7 @@ export default function SimuladorPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Seção Parâmetros */}
           <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-blue-100/50">
-            <div className="absolute inset-0 bg-gradient-to-br from-blue-600/0 via-blue-500/0 to-blue-600/0 group-hover:from-blue-600/5 group-hover:via-blue-500/5 group-hover:to-blue-600/5 transition-all duration-500"></div>
+            <div className="absolute inset-0 bg-gradient-to-br from-blue-600/0 via-blue-500/0 to-blue-600/0 group-hover:from-blue-600/5 group-hover:via-blue-500/5 group-hover:to-blue-600/5 transition-all duration-500 pointer-events-none"></div>
             <CardHeader className="border-b border-blue-100/50 pb-4 relative z-10 pt-6 px-6">
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-3">
@@ -1380,7 +1381,7 @@ export default function SimuladorPage() {
 
           {/* Seção Lance */}
           <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-blue-100/50">
-            <div className="absolute inset-0 bg-gradient-to-br from-blue-600/0 via-blue-500/0 to-blue-600/0 group-hover:from-blue-600/5 group-hover:via-blue-500/5 group-hover:to-blue-600/5 transition-all duration-500"></div>
+            <div className="absolute inset-0 bg-gradient-to-br from-blue-600/0 via-blue-500/0 to-blue-600/0 group-hover:from-blue-600/5 group-hover:via-blue-500/5 group-hover:to-blue-600/5 transition-all duration-500 pointer-events-none"></div>
             <CardHeader className="border-b border-blue-100/50 pb-4 relative z-10 pt-6 px-6">
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-3">
@@ -1557,8 +1558,8 @@ export default function SimuladorPage() {
             <div className="relative">
               <div className="absolute -inset-2 bg-gradient-to-r from-blue-600/10 to-blue-500/10 rounded-xl blur-lg -z-10"></div>
               <h3 className="text-2xl font-bold bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 bg-clip-text text-transparent">
-              Resultados da Simulação
-            </h3>
+                Resultados da Simulação
+              </h3>
             </div>
             <PDFConfigModal
               onExport={(config) => {
@@ -1576,13 +1577,16 @@ export default function SimuladorPage() {
                 );
               }}
             >
-              <></>
+              <Button variant="outline" className="flex items-center space-x-2">
+                <FileText className="h-4 w-4" />
+                <span>Configurar PDF</span>
+              </Button>
             </PDFConfigModal>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Card Sorteio - sempre visível */}
             <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-blue-100/50">
-              <div className="absolute inset-0 bg-gradient-to-br from-blue-600/0 via-blue-600/0 to-blue-600/0 group-hover:from-blue-600/5 group-hover:via-blue-600/5 group-hover:to-blue-600/5 transition-all duration-500"></div>
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-600/0 via-blue-600/0 to-blue-600/0 group-hover:from-blue-600/5 group-hover:via-blue-600/5 group-hover:to-blue-600/5 transition-all duration-500 pointer-events-none"></div>
               <CardHeader className="pb-3 relative z-10 pt-6 px-6">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-3">
@@ -1679,7 +1683,7 @@ export default function SimuladorPage() {
             {/* Card Lance Fixo */}
             {paramsLance?.tipoLance === "lance-fixo" && (
               <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-blue-100/50">
-                <div className="absolute inset-0 bg-gradient-to-br from-blue-600/0 via-blue-500/0 to-blue-600/0 group-hover:from-blue-600/5 group-hover:via-blue-500/5 group-hover:to-blue-600/5 transition-all duration-500"></div>
+                <div className="absolute inset-0 bg-gradient-to-br from-blue-600/0 via-blue-500/0 to-blue-600/0 group-hover:from-blue-600/5 group-hover:via-blue-500/5 group-hover:to-blue-600/5 transition-all duration-500 pointer-events-none"></div>
                 <CardHeader className="pb-3 relative z-10 pt-6 px-6">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-3">
@@ -1814,7 +1818,7 @@ export default function SimuladorPage() {
             {/* Card Lance Livre */}
             {paramsLance?.tipoLance === "lance-livre" && (
               <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-blue-100/50">
-                <div className="absolute inset-0 bg-gradient-to-br from-green-600/0 via-emerald-600/0 to-green-600/0 group-hover:from-green-600/5 group-hover:via-emerald-600/5 group-hover:to-green-600/5 transition-all duration-500"></div>
+                <div className="absolute inset-0 bg-gradient-to-br from-green-600/0 via-emerald-600/0 to-green-600/0 group-hover:from-green-600/5 group-hover:via-emerald-600/5 group-hover:to-green-600/5 transition-all duration-500 pointer-events-none"></div>
                 <CardHeader className="pb-3 relative z-10 pt-6 px-6">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-3">
@@ -2275,13 +2279,13 @@ export default function SimuladorPage() {
         className="space-y-6"
       >
         <TabsList className="bg-white/80 backdrop-blur-sm border border-blue-100/50 shadow-lg rounded-xl p-1.5 h-12 grid w-full grid-cols-2">
-          <TabsTrigger 
+          <TabsTrigger
             value="consorcio"
             className="rounded-lg font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-pink-600 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
           >
             Consórcio
           </TabsTrigger>
-          <TabsTrigger 
+          <TabsTrigger
             value="home-equity"
             className="rounded-lg font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-pink-600 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
           >

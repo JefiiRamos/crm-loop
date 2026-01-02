@@ -3445,10 +3445,10 @@ const WhatsAppChats = () => {
                   className="d-flex justify-content-between align-items-center"
                   style={{
                     background:
-                      "linear-gradient(135deg, #8B5CF6 0%, #EC4899 100%)",
+                      "linear-gradient(135deg, #3B82F6 0%, #60A5FA 100%)",
                     padding: "16px 20px",
                     borderRadius: "0",
-                    boxShadow: "0 4px 20px rgba(139, 92, 246, 0.3)",
+                    boxShadow: "0 4px 20px rgba(59, 130, 246, 0.3)",
                     borderBottom: "none",
                     position: "relative",
                     overflow: "hidden",
@@ -3519,8 +3519,8 @@ const WhatsAppChats = () => {
                   style={{
                     padding: "16px 20px",
                     background:
-                      "linear-gradient(to bottom, rgba(139, 92, 246, 0.05), transparent)",
-                    borderBottom: "1px solid rgba(139, 92, 246, 0.1)",
+                      "linear-gradient(to bottom, rgba(59, 130, 246, 0.05), transparent)",
+                    borderBottom: "1px solid rgba(59, 130, 246, 0.1)",
                   }}
                 >
                   <div style={{ position: "relative" }}>
@@ -3532,7 +3532,7 @@ const WhatsAppChats = () => {
                         transform: "translateY(-50%)",
                         width: "18px",
                         height: "18px",
-                        color: "#8B5CF6",
+                        color: "#3B82F6",
                         zIndex: 1,
                       }}
                     />
@@ -3545,25 +3545,25 @@ const WhatsAppChats = () => {
                         width: "100%",
                         padding: "12px 12px 12px 40px",
                         borderRadius: "12px",
-                        border: "2px solid rgba(139, 92, 246, 0.2)",
+                        border: "2px solid rgba(59, 130, 246, 0.2)",
                         background: "white",
                         fontSize: "13px",
                         fontWeight: "500",
                         color: "#1f2937",
                         transition: "all 0.3s ease",
-                        boxShadow: "0 2px 8px rgba(139, 92, 246, 0.1)",
+                        boxShadow: "0 2px 8px rgba(59, 130, 246, 0.1)",
                       }}
                       onFocus={(e) => {
-                        e.currentTarget.style.borderColor = "#8B5CF6";
+                        e.currentTarget.style.borderColor = "#3B82F6";
                         e.currentTarget.style.boxShadow =
-                          "0 4px 16px rgba(139, 92, 246, 0.25)";
+                          "0 4px 16px rgba(59, 130, 246, 0.25)";
                         e.currentTarget.style.transform = "scale(1.02)";
                       }}
                       onBlur={(e) => {
                         e.currentTarget.style.borderColor =
-                          "rgba(139, 92, 246, 0.2)";
+                          "rgba(59, 130, 246, 0.2)";
                         e.currentTarget.style.boxShadow =
-                          "0 2px 8px rgba(139, 92, 246, 0.1)";
+                          "0 2px 8px rgba(59, 130, 246, 0.1)";
                         e.currentTarget.style.transform = "scale(1)";
                       }}
                     />
@@ -3575,8 +3575,8 @@ const WhatsAppChats = () => {
                   style={{
                     padding: "16px 20px",
                     background:
-                      "linear-gradient(to bottom, rgba(139, 92, 246, 0.05), transparent)",
-                    borderBottom: "1px solid rgba(139, 92, 246, 0.1)",
+                      "linear-gradient(to bottom, rgba(59, 130, 246, 0.05), transparent)",
+                    borderBottom: "1px solid rgba(59, 130, 246, 0.1)",
                   }}
                 >
                   <button
@@ -3622,8 +3622,8 @@ const WhatsAppChats = () => {
                 <div
                   style={{
                     background:
-                      "linear-gradient(to bottom, rgba(139, 92, 246, 0.02), transparent)",
-                    borderBottom: "1px solid rgba(139, 92, 246, 0.1)",
+                      "linear-gradient(to bottom, rgba(59, 130, 246, 0.02), transparent)",
+                    borderBottom: "1px solid rgba(59, 130, 246, 0.1)",
                   }}
                 >
                   {/* Dropdown Conexões */}
@@ -3643,13 +3643,13 @@ const WhatsAppChats = () => {
                         justifyContent: "space-between",
                         padding: "12px 16px",
                         background: showConnectionsDropdown
-                          ? "linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(236, 72, 153, 0.1) 100%)"
+                          ? "linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(96, 165, 250, 0.1) 100%)"
                           : "transparent",
                         border: "none",
                         cursor: "pointer",
                         fontSize: "13px",
                         fontWeight: "600",
-                        color: "#8B5CF6",
+                        color: "#3B82F6",
                         transition: "all 0.3s ease",
                         borderRadius: "8px",
                         margin: "4px 8px",
@@ -3657,7 +3657,7 @@ const WhatsAppChats = () => {
                       onMouseEnter={(e) => {
                         if (!showConnectionsDropdown) {
                           e.currentTarget.style.background =
-                            "rgba(139, 92, 246, 0.05)";
+                            "rgba(59, 130, 246, 0.05)";
                         }
                       }}
                       onMouseLeave={(e) => {
@@ -3759,13 +3759,13 @@ const WhatsAppChats = () => {
                         justifyContent: "space-between",
                         padding: "12px 16px",
                         background: showArchivedDropdown
-                          ? "linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(236, 72, 153, 0.1) 100%)"
+                          ? "linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(96, 165, 250, 0.1) 100%)"
                           : "transparent",
                         border: "none",
                         cursor: "pointer",
                         fontSize: "13px",
                         fontWeight: "600",
-                        color: "#8B5CF6",
+                        color: "#3B82F6",
                         transition: "all 0.3s ease",
                         borderRadius: "8px",
                         margin: "4px 8px",
@@ -3773,7 +3773,7 @@ const WhatsAppChats = () => {
                       onMouseEnter={(e) => {
                         if (!showArchivedDropdown) {
                           e.currentTarget.style.background =
-                            "rgba(139, 92, 246, 0.05)";
+                            "rgba(59, 130, 246, 0.05)";
                         }
                       }}
                       onMouseLeave={(e) => {
@@ -3847,13 +3847,13 @@ const WhatsAppChats = () => {
                         justifyContent: "space-between",
                         padding: "12px 16px",
                         background: showTagsDropdown
-                          ? "linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(236, 72, 153, 0.1) 100%)"
+                          ? "linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(96, 165, 250, 0.1) 100%)"
                           : "transparent",
                         border: "none",
                         cursor: "pointer",
                         fontSize: "13px",
                         fontWeight: "600",
-                        color: "#8B5CF6",
+                        color: "#3B82F6",
                         transition: "all 0.3s ease",
                         borderRadius: "8px",
                         margin: "4px 8px",
@@ -3861,7 +3861,7 @@ const WhatsAppChats = () => {
                       onMouseEnter={(e) => {
                         if (!showTagsDropdown) {
                           e.currentTarget.style.background =
-                            "rgba(139, 92, 246, 0.05)";
+                            "rgba(59, 130, 246, 0.05)";
                         }
                       }}
                       onMouseLeave={(e) => {
@@ -4005,7 +4005,7 @@ const WhatsAppChats = () => {
                         style={{
                           width: "3rem",
                           height: "3rem",
-                          color: "#8B5CF6",
+                          color: "#3B82F6",
                           borderWidth: "4px",
                         }}
                         role="status"
@@ -4014,7 +4014,7 @@ const WhatsAppChats = () => {
                       </div>
                       <p
                         style={{
-                          color: "#8B5CF6",
+                          color: "#3B82F6",
                           fontSize: "14px",
                           fontWeight: "600",
                           margin: 0,
@@ -4037,22 +4037,22 @@ const WhatsAppChats = () => {
                         }}
                         style={{
                           padding: "8px 12px",
-                          borderBottom: "1px solid rgba(139, 92, 246, 0.1)",
+                          borderBottom: "1px solid rgba(59, 130, 246, 0.1)",
                           transition: "all 0.2s ease",
                           cursor: "pointer",
                           background:
                             selectedChat?.id === chat.id
-                              ? "linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(236, 72, 153, 0.1) 100%)"
+                              ? "linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(96, 165, 250, 0.1) 100%)"
                               : "white",
                           borderLeft:
                             selectedChat?.id === chat.id
-                              ? "4px solid #8B5CF6"
+                              ? "4px solid #3B82F6"
                               : "4px solid transparent",
                         }}
                         onMouseEnter={(e) => {
                           if (selectedChat?.id !== chat.id) {
                             e.currentTarget.style.background =
-                              "linear-gradient(135deg, rgba(139, 92, 246, 0.05) 0%, rgba(236, 72, 153, 0.05) 100%)";
+                              "linear-gradient(135deg, rgba(59, 130, 246, 0.05) 0%, rgba(96, 165, 250, 0.05) 100%)";
                             e.currentTarget.style.transform = "translateX(2px)";
                           }
                         }}
@@ -4077,9 +4077,9 @@ const WhatsAppChats = () => {
                                   borderRadius: "50%",
                                   objectFit: "cover",
                                   flexShrink: 0,
-                                  border: "2px solid rgba(139, 92, 246, 0.2)",
+                                  border: "2px solid rgba(59, 130, 246, 0.2)",
                                   boxShadow:
-                                    "0 2px 8px rgba(139, 92, 246, 0.15)",
+                                    "0 2px 8px rgba(59, 130, 246, 0.15)",
                                 }}
                                 onError={(e) => {
                                   const target = e.target as HTMLImageElement;
@@ -4099,13 +4099,13 @@ const WhatsAppChats = () => {
                                 height: "42px",
                                 borderRadius: "50%",
                                 background:
-                                  "linear-gradient(135deg, #8B5CF6 0%, #EC4899 100%)",
+                                  "linear-gradient(135deg, #3B82F6 0%, #60A5FA 100%)",
                                 display: chat.contact?.avatarUrl
                                   ? "none"
                                   : "flex",
                                 alignItems: "center",
                                 justifyContent: "center",
-                                boxShadow: "0 2px 8px rgba(139, 92, 246, 0.3)",
+                                boxShadow: "0 2px 8px rgba(59, 130, 246, 0.3)",
                                 fontSize: "18px",
                                 fontWeight: "700",
                                 color: "white",
@@ -4134,7 +4134,7 @@ const WhatsAppChats = () => {
                                 fontSize: "13px",
                                 color:
                                   selectedChat?.id === chat.id
-                                    ? "#8B5CF6"
+                                    ? "#3B82F6"
                                     : "#1f2937",
                                 overflow: "hidden",
                                 textOverflow: "ellipsis",
@@ -4230,9 +4230,9 @@ const WhatsAppChats = () => {
                               padding: "4px",
                               fontSize: "12px",
                               borderRadius: "6px",
-                              border: "1px solid rgba(139, 92, 246, 0.2)",
-                              background: "rgba(139, 92, 246, 0.05)",
-                              color: "#8B5CF6",
+                              border: "1px solid rgba(59, 130, 246, 0.2)",
+                              background: "rgba(59, 130, 246, 0.05)",
+                              color: "#3B82F6",
                               cursor: "pointer",
                               transition: "all 0.2s ease",
                               flexShrink: 0,
@@ -4250,15 +4250,15 @@ const WhatsAppChats = () => {
                             }}
                             onMouseEnter={(e) => {
                               e.currentTarget.style.background =
-                                "rgba(139, 92, 246, 0.15)";
-                              e.currentTarget.style.borderColor = "#8B5CF6";
+                                "rgba(59, 130, 246, 0.15)";
+                              e.currentTarget.style.borderColor = "#3B82F6";
                               e.currentTarget.style.transform = "scale(1.1)";
                             }}
                             onMouseLeave={(e) => {
                               e.currentTarget.style.background =
-                                "rgba(139, 92, 246, 0.05)";
+                                "rgba(59, 130, 246, 0.05)";
                               e.currentTarget.style.borderColor =
-                                "rgba(139, 92, 246, 0.2)";
+                                "rgba(59, 130, 246, 0.2)";
                               e.currentTarget.style.transform = "scale(1)";
                             }}
                             title="Gerenciar tags"
@@ -4272,17 +4272,17 @@ const WhatsAppChats = () => {
                           style={{
                             marginTop: "4px",
                             paddingTop: "4px",
-                            borderTop: "1px solid rgba(139, 92, 246, 0.05)",
+                            borderTop: "1px solid rgba(59, 130, 246, 0.05)",
                           }}
                         >
                           <small
                             className="text-muted"
                             style={{
                               fontSize: "9px",
-                              color: "#8B5CF6",
+                              color: "#3B82F6",
                               fontWeight: "600",
                               background:
-                                "linear-gradient(135deg, rgba(139, 92, 246, 0.08) 0%, rgba(236, 72, 153, 0.08) 100%)",
+                                "linear-gradient(135deg, rgba(59, 130, 246, 0.08) 0%, rgba(96, 165, 250, 0.08) 100%)",
                               padding: "2px 6px",
                               borderRadius: "6px",
                               flexShrink: 0,
@@ -4627,8 +4627,8 @@ const WhatsAppChats = () => {
                           title="Informações do Lead"
                           style={{
                             background:
-                              "linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%)",
-                            border: "2px solid #8B5CF6",
+                              "linear-gradient(135deg, #3B82F6 0%, #2563EB 100%)",
+                            border: "2px solid #3B82F6",
                             borderRadius: "12px",
                             padding: "8px 12px",
                             fontSize: "12px",
@@ -5616,7 +5616,7 @@ const WhatsAppChats = () => {
                       justifyContent: "center",
                       height: "100%",
                       background:
-                        "linear-gradient(135deg, rgba(139, 92, 246, 0.05) 0%, rgba(236, 72, 153, 0.05) 100%)",
+                        "linear-gradient(135deg, rgba(59, 130, 246, 0.05) 0%, rgba(96, 165, 250, 0.05) 100%)",
                       position: "relative",
                       overflow: "hidden",
                     }}
@@ -5626,7 +5626,7 @@ const WhatsAppChats = () => {
                         position: "absolute",
                         inset: 0,
                         background:
-                          "radial-gradient(circle at 30% 50%, rgba(139, 92, 246, 0.1) 0%, transparent 50%)",
+                          "radial-gradient(circle at 30% 50%, rgba(59, 130, 246, 0.1) 0%, transparent 50%)",
                       }}
                     />
                     <div
@@ -5635,12 +5635,12 @@ const WhatsAppChats = () => {
                         height: "120px",
                         borderRadius: "50%",
                         background:
-                          "linear-gradient(135deg, #8B5CF6 0%, #EC4899 100%)",
+                          "linear-gradient(135deg, #3B82F6 0%, #60A5FA 100%)",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
                         fontSize: "60px",
-                        boxShadow: "0 20px 60px rgba(139, 92, 246, 0.3)",
+                        boxShadow: "0 20px 60px rgba(59, 130, 246, 0.3)",
                         marginBottom: "24px",
                         position: "relative",
                         zIndex: 1,
@@ -5653,7 +5653,7 @@ const WhatsAppChats = () => {
                           inset: "-10px",
                           borderRadius: "50%",
                           background:
-                            "linear-gradient(135deg, #8B5CF6 0%, #EC4899 100%)",
+                            "linear-gradient(135deg, #3B82F6 0%, #60A5FA 100%)",
                           opacity: 0.3,
                           filter: "blur(20px)",
                           zIndex: -1,
@@ -5666,7 +5666,7 @@ const WhatsAppChats = () => {
                         fontSize: "24px",
                         fontWeight: 700,
                         background:
-                          "linear-gradient(135deg, #8B5CF6 0%, #EC4899 100%)",
+                          "linear-gradient(135deg, #3B82F6 0%, #60A5FA 100%)",
                         WebkitBackgroundClip: "text",
                         WebkitTextFillColor: "transparent",
                         backgroundClip: "text",
@@ -5698,8 +5698,8 @@ const WhatsAppChats = () => {
                         padding: "12px 24px",
                         background: "white",
                         borderRadius: "12px",
-                        boxShadow: "0 4px 20px rgba(139, 92, 246, 0.15)",
-                        border: "2px solid rgba(139, 92, 246, 0.2)",
+                        boxShadow: "0 4px 20px rgba(59, 130, 246, 0.15)",
+                        border: "2px solid rgba(59, 130, 246, 0.2)",
                         position: "relative",
                         zIndex: 1,
                       }}
@@ -5708,7 +5708,7 @@ const WhatsAppChats = () => {
                         style={{
                           margin: 0,
                           fontSize: "13px",
-                          color: "#8B5CF6",
+                          color: "#3B82F6",
                           fontWeight: 600,
                         }}
                       >
@@ -5743,7 +5743,7 @@ const WhatsAppChats = () => {
                       padding: "16px 20px",
                       borderBottom: "2px solid #e5e7eb",
                       background:
-                        "linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%)",
+                        "linear-gradient(135deg, #3B82F6 0%, #2563EB 100%)",
                       color: "white",
                       flexShrink: 0,
                     }}
@@ -5822,7 +5822,7 @@ const WhatsAppChats = () => {
                           style={{
                             width: "2.5rem",
                             height: "2.5rem",
-                            color: "#8B5CF6",
+                            color: "#3B82F6",
                             borderWidth: "3px",
                           }}
                           role="status"
@@ -5911,7 +5911,7 @@ const WhatsAppChats = () => {
                                 disabled={savingLead}
                                 style={{
                                   background:
-                                    "linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%)",
+                                    "linear-gradient(135deg, #3B82F6 0%, #2563EB 100%)",
                                   color: "white",
                                   border: "none",
                                   borderRadius: "8px",
@@ -5994,7 +5994,7 @@ const WhatsAppChats = () => {
                               style={{
                                 width: "18px",
                                 height: "18px",
-                                color: "#8B5CF6",
+                                color: "#3B82F6",
                               }}
                             />
                             Dados do Lead
@@ -6040,7 +6040,7 @@ const WhatsAppChats = () => {
                                     transition: "border-color 0.2s",
                                   }}
                                   onFocus={(e) => {
-                                    e.target.style.borderColor = "#8B5CF6";
+                                    e.target.style.borderColor = "#3B82F6";
                                   }}
                                   onBlur={(e) => {
                                     e.target.style.borderColor = "#e5e7eb";
@@ -6104,7 +6104,7 @@ const WhatsAppChats = () => {
                                     transition: "border-color 0.2s",
                                   }}
                                   onFocus={(e) => {
-                                    e.target.style.borderColor = "#8B5CF6";
+                                    e.target.style.borderColor = "#3B82F6";
                                   }}
                                   onBlur={(e) => {
                                     e.target.style.borderColor = "#e5e7eb";
@@ -6204,7 +6204,7 @@ const WhatsAppChats = () => {
                                     transition: "border-color 0.2s",
                                   }}
                                   onFocus={(e) => {
-                                    e.target.style.borderColor = "#8B5CF6";
+                                    e.target.style.borderColor = "#3B82F6";
                                   }}
                                   onBlur={(e) => {
                                     e.target.style.borderColor = "#e5e7eb";
@@ -6268,7 +6268,7 @@ const WhatsAppChats = () => {
                                     transition: "border-color 0.2s",
                                   }}
                                   onFocus={(e) => {
-                                    e.target.style.borderColor = "#8B5CF6";
+                                    e.target.style.borderColor = "#3B82F6";
                                   }}
                                   onBlur={(e) => {
                                     e.target.style.borderColor = "#e5e7eb";
@@ -6323,7 +6323,7 @@ const WhatsAppChats = () => {
                                   }}
                                   onFocus={(e) => {
                                     e.currentTarget.style.borderColor =
-                                      "#8B5CF6";
+                                      "#3B82F6";
                                   }}
                                   onBlur={(e) => {
                                     e.currentTarget.style.borderColor =
@@ -6391,7 +6391,7 @@ const WhatsAppChats = () => {
                                     fontFamily: "inherit",
                                   }}
                                   onFocus={(e) => {
-                                    e.target.style.borderColor = "#8B5CF6";
+                                    e.target.style.borderColor = "#3B82F6";
                                   }}
                                   onBlur={(e) => {
                                     e.target.style.borderColor = "#e5e7eb";

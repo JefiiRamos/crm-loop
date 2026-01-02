@@ -1905,7 +1905,7 @@ export default function ConexoesPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Delay entre mensagens (segundos)</Label>
+                  <Label>Delay entre contato (segundos)</Label>
                   <Input
                     type="number"
                     min={1}
