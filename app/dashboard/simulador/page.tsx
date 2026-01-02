@@ -1379,7 +1379,6 @@ export default function SimuladorPage() {
             </CardContent>
           </Card>
 
-          {/* Seção Lance */}
           <Card className="border-0 shadow-xl hover:shadow-2xl transition-all duration-500 bg-white/80 backdrop-blur-xl overflow-hidden relative group border border-blue-100/50">
             <div className="absolute inset-0 bg-gradient-to-br from-blue-600/0 via-blue-500/0 to-blue-600/0 group-hover:from-blue-600/5 group-hover:via-blue-500/5 group-hover:to-blue-600/5 transition-all duration-500 pointer-events-none"></div>
             <CardHeader className="border-b border-blue-100/50 pb-4 relative z-10 pt-6 px-6">
