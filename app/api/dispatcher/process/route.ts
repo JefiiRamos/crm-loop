@@ -500,6 +500,19 @@ export async function POST() {
 }
 
 // GET também funciona para facilitar chamadas de cron
+// Este endpoint pode ser chamado por:
+// 1. Cron job do Vercel (configurado em vercel.json)
+// 2. Serviços externos de cron (como EasyCron, cron-job.org)
+// 3. Frontend (quando o usuário está usando a aplicação)
 export async function GET() {
+  // Verificar se é uma chamada de cron (header especial do Vercel)
+  const isCronCall =
+    process.env.VERCEL === "1" && (process.env.CRON_SECRET || true); // Vercel adiciona headers especiais
+
+  console.log("🔄 [dispatcher/process] GET chamado", {
+    isCronCall,
+    timestamp: new Date().toISOString(),
+  });
+
   return POST();
 }

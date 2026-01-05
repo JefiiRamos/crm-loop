@@ -519,6 +519,10 @@ const WhatsAppChats = () => {
   }, []);
 
   // Processar mensagens agendadas automaticamente
+  // NOTA: Este polling do frontend é OPCIONAL - o backend já processa automaticamente
+  // via cron job (configurado em vercel.json). Este polling apenas fornece feedback
+  // imediato quando o usuário está usando a aplicação. Você pode fechar a guia
+  // que as mensagens ainda serão enviadas automaticamente pelo servidor.
   useEffect(() => {
     let interval: NodeJS.Timeout | null = null;
     let isMounted = true;
