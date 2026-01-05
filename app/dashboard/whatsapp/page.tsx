@@ -518,6 +518,69 @@ const WhatsAppChats = () => {
     };
   }, []);
 
+  // Processar mensagens agendadas automaticamente
+  useEffect(() => {
+    let interval: NodeJS.Timeout | null = null;
+    let isMounted = true;
+
+    // Processar mensagens agendadas
+    const processScheduledMessages = async () => {
+      if (!isMounted) return;
+
+      try {
+        console.log("🔄 [Frontend] Verificando mensagens agendadas...");
+        const response = await fetch("/api/dispatcher/process", {
+          method: "POST",
+        });
+        if (response.ok) {
+          const data = await response.json();
+          if (data.processed > 0) {
+            console.log(
+              `✅ [Frontend] Processadas ${data.processed} mensagens agendadas: ${data.successful} enviadas, ${data.failed} falharam`
+            );
+            // Recarregar chats se houver mensagens enviadas
+            if (data.successful > 0 && isMounted) {
+              console.log("🔄 [Frontend] Recarregando chats após envio...");
+              fetchChats(false, showArchived);
+            }
+          } else {
+            console.log(
+              "ℹ️ [Frontend] Nenhuma mensagem agendada para processar no momento"
+            );
+          }
+        } else {
+          console.error(
+            "❌ [Frontend] Erro na resposta da API:",
+            response.status
+          );
+        }
+      } catch (error) {
+        console.error(
+          "❌ [Frontend] Erro ao processar mensagens agendadas:",
+          error
+        );
+      }
+    };
+
+    // Processar imediatamente ao montar (após um pequeno delay)
+    console.log(
+      "🚀 [Frontend] Iniciando processamento automático de mensagens agendadas..."
+    );
+    setTimeout(processScheduledMessages, 2000);
+
+    // Processar a cada 30 segundos
+    console.log(
+      "⏰ [Frontend] Polling configurado: verificando a cada 30 segundos"
+    );
+    interval = setInterval(processScheduledMessages, 30000);
+
+    return () => {
+      isMounted = false;
+      if (interval) clearInterval(interval);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Buscar chats do WhatsApp
   const fetchChats = async (showLoading = true, showArchived = false) => {
     try {
@@ -3372,8 +3435,14 @@ const WhatsAppChats = () => {
                     if (!selectedChat) return;
                     setScheduleSubmitting(true);
                     try {
+                      // Usar o ID do contato (selectedChat.chatId) ou o contact.id se disponível
+                      const contactIdToSend =
+                        selectedChat.contact?.id ||
+                        selectedChat.chatId ||
+                        selectedChat.id;
+
                       const payload: any = {
-                        contactId: selectedChat.id,
+                        contactId: contactIdToSend,
                         sessionName: selectedChat.sessionName,
                         type: scheduleType,
                         scheduledAt: scheduleWhen

@@ -83,12 +83,47 @@ const formatDate = (iso?: string) => {
   return `${d}/${m}/${y}`;
 };
 function getAllowedRolesFor(user: any): string[] {
+  // Verificar role/position (case-insensitive)
   const r = String(user?.role || user?.position || "").toLowerCase();
-  if (r === "administrador")
-    return ["Consultor", "Gerente", "Diretor", "Administrador"];
-  if (r === "diretor") return ["Consultor", "Gerente"];
-  if (r === "gerente") return ["Consultor"];
-  return ["Consultor"]; // consultor (ou papel desconhecido) só cria Consultor
+
+  // Verificar também nas permissões (caso o role não esteja no user diretamente)
+  const hasAdminPermission = user?.permissions?.some?.(
+    (p: any) => String(p?.role || "").toLowerCase() === "administrador"
+  );
+
+  console.log("🔍 [getAllowedRolesFor] Verificando permissões:", {
+    role: user?.role,
+    position: user?.position,
+    r,
+    hasAdminPermission,
+    permissions: user?.permissions?.map((p: any) => p?.role),
+  });
+
+  // Se for administrador (por role/position OU por permissões)
+  if (r === "administrador" || r === "admin" || hasAdminPermission) {
+    const roles = ["Consultor", "Gerente", "Diretor", "Administrador"];
+    console.log("✅ [getAllowedRolesFor] ADMIN detectado - retornando:", roles);
+    return roles;
+  }
+
+  if (r === "diretor") {
+    const roles = ["Consultor", "Gerente"];
+    console.log("✅ [getAllowedRolesFor] Diretor - retornando:", roles);
+    return roles;
+  }
+
+  if (r === "gerente") {
+    const roles = ["Consultor"];
+    console.log("✅ [getAllowedRolesFor] Gerente - retornando:", roles);
+    return roles;
+  }
+
+  const roles = ["Consultor"];
+  console.log(
+    "✅ [getAllowedRolesFor] Consultor ou desconhecido - retornando:",
+    roles
+  );
+  return roles;
 }
 // ——— badge para cargo ———
 function RoleBadge({ role }: { role?: string }) {
@@ -120,28 +155,59 @@ export function MembrosTab({ user }: { user: any }) {
   const [loadingMembers, setLoadingMembers] = React.useState(false);
   const [userWithId, setUserWithId] = React.useState<any>(user);
 
-  // Garantir que o user.id esteja disponível
+  // Garantir que o user.id e permissões estejam disponíveis
   React.useEffect(() => {
-    if (!user?.id && user?.email) {
-      // Buscar o ID do usuário pelo email
-      fetch(`/api/members/by-user?userId=${user.email}`)
-        .then((res) => res.json())
-        .then((data) => {
+    const fetchUserData = async () => {
+      try {
+        // Se não tem ID, buscar pelo email
+        if (!user?.id && user?.email) {
+          const res = await fetch(`/api/members/by-user?userId=${user.email}`);
+          const data = await res.json();
           if (Array.isArray(data) && data.length > 0) {
             const currentUser = data.find((m: any) => m.email === user.email);
             if (currentUser) {
-              setUserWithId({ ...user, id: currentUser.id });
-            } else {
-              setUserWithId(user);
+              setUserWithId({
+                ...user,
+                id: currentUser.id,
+                position: currentUser.position,
+                role: currentUser.position || user.role,
+                permissions: currentUser.permissions || [],
+              });
+              return;
             }
-          } else {
-            setUserWithId(user);
           }
-        })
-        .catch(() => setUserWithId(user));
-    } else {
-      setUserWithId(user);
-    }
+        }
+
+        // Se já tem ID, buscar permissões completas
+        if (user?.id) {
+          const res = await fetch(`/api/members/by-user?userId=${user.id}`);
+          const data = await res.json();
+          if (Array.isArray(data) && data.length > 0) {
+            const currentUser = data.find(
+              (m: any) => m.id === user.id || m.email === user.email
+            );
+            if (currentUser) {
+              setUserWithId({
+                ...user,
+                id: currentUser.id,
+                position: currentUser.position,
+                role: currentUser.position || user.role,
+                permissions: currentUser.permissions || [],
+              });
+              return;
+            }
+          }
+        }
+
+        // Fallback: usar user como está
+        setUserWithId(user);
+      } catch (error) {
+        console.error("Erro ao buscar dados do usuário:", error);
+        setUserWithId(user);
+      }
+    };
+
+    fetchUserData();
   }, [user]);
 
   // Busca/Filtro

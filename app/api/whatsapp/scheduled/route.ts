@@ -16,36 +16,63 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const whatsappMessage = await prisma.whatsAppMessage.findFirst({
-      where: {
-        chatId: contactId,
-        fromMe: false,
-      },
+    // contactId pode ser o ID do contato ou o chatId do WhatsApp
+    // Primeiro, tenta buscar como ID do contato
+    let contact = await prisma.whatsAppContact.findUnique({
+      where: { id: contactId },
+      select: { id: true, phone: true, sessionId: true },
     });
-    let contact;
-    if (whatsappMessage) {
-      contact = await prisma.whatsAppContact.findUnique({
-        where: { id: whatsappMessage.contactId ?? "" },
-        select: { id: true, phone: true, sessionId: true },
-      });
-    }
+
+    // Se não encontrou, tenta buscar pelo chatId (formato: 5541984877482@s.whatsapp.net)
     if (!contact) {
-      return NextResponse.json(
-        { status: false, error: "Contato não encontrado" },
-        { status: 404 }
-      );
+      const whatsappMessage = await prisma.whatsAppMessage.findFirst({
+        where: {
+          chatId: contactId,
+        },
+        select: { contactId: true },
+      });
+      
+      if (whatsappMessage?.contactId) {
+        contact = await prisma.whatsAppContact.findUnique({
+          where: { id: whatsappMessage.contactId },
+          select: { id: true, phone: true, sessionId: true },
+        });
+      }
     }
 
-    // const session = await prisma.whatsAppSession.findUnique({
-    //   where: { id: contact.sessionId },
-    //   select: { sessionName: true },
-    // });
-    // if (!session || session.sessionName !== sessionName) {
-    //   return NextResponse.json(
-    //     { status: false, error: "Contato não pertence à sessão" },
-    //     { status: 400 }
-    //   );
-    // }
+    // Se ainda não encontrou, tenta buscar pelo phone (removendo formatação)
+    if (!contact) {
+      const phoneDigits = contactId.replace(/[^\d]/g, "");
+      if (phoneDigits.length >= 10) {
+        // Busca sessão primeiro
+        const session = await prisma.whatsAppSession.findFirst({
+          where: { sessionName },
+          select: { id: true },
+        });
+        
+        if (session) {
+          contact = await prisma.whatsAppContact.findFirst({
+            where: {
+              OR: [
+                { phone: phoneDigits },
+                { phone: { contains: phoneDigits } },
+              ],
+              sessionId: session.id,
+            },
+            select: { id: true, phone: true, sessionId: true },
+          });
+        }
+      }
+    }
+
+    if (!contact) {
+      console.error("[whatsapp/scheduled] Contato não encontrado para:", {
+        contactId,
+        sessionName,
+      });
+      // Retorna array vazio em vez de erro 404 para não quebrar a UI
+      return NextResponse.json({ status: true, items: [] });
+    }
 
     const phoneDigits = contact.phone.replace(/[^\d]/g, "");
 

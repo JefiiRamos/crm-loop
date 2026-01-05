@@ -77,21 +77,55 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const whatsappMessage = await prisma.whatsAppMessage.findFirst({
-      where: {
-        chatId: contactId,
-        fromMe: false,
-      },
+    // contactId pode ser o chatId do WhatsApp ou o ID do contato no banco
+    // Primeiro, tenta buscar como ID do contato
+    let contact = await prisma.whatsAppContact.findUnique({
+      where: { id: contactId },
+      select: { id: true, phone: true, sessionId: true },
     });
-    let contact;
-    if (whatsappMessage) {
-      contact = await prisma.whatsAppContact.findUnique({
-        where: { id: whatsappMessage.contactId ?? "" },
-        select: { id: true, phone: true, sessionId: true },
+
+    // Se não encontrou, tenta buscar pelo chatId (formato: 5541984877482@s.whatsapp.net)
+    if (!contact) {
+      const whatsappMessage = await prisma.whatsAppMessage.findFirst({
+        where: {
+          chatId: contactId,
+        },
+        select: { contactId: true },
       });
+      
+      if (whatsappMessage?.contactId) {
+        contact = await prisma.whatsAppContact.findUnique({
+          where: { id: whatsappMessage.contactId },
+          select: { id: true, phone: true, sessionId: true },
+        });
+      }
+    }
+
+    // Se ainda não encontrou, tenta buscar pelo phone (removendo formatação)
+    if (!contact) {
+      const phoneDigits = contactId.replace(/[^\d]/g, "");
+      if (phoneDigits.length >= 10) {
+        // Busca contato pelo telefone formatado ou sem formatação
+        contact = await prisma.whatsAppContact.findFirst({
+          where: {
+            OR: [
+              { phone: phoneDigits },
+              { formattedPhone: { contains: phoneDigits } },
+            ],
+            session: {
+              sessionName: sessionName,
+            },
+          },
+          select: { id: true, phone: true, sessionId: true },
+        });
+      }
     }
 
     if (!contact) {
+      console.error("[schedule-message] Contato não encontrado para:", {
+        contactId,
+        sessionName,
+      });
       return NextResponse.json(
         { status: false, error: "Contato não encontrado" },
         { status: 404 }
