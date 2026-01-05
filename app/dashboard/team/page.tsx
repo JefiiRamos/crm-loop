@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { useSession } from "next-auth/react";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -12,7 +13,34 @@ import { AprovacoesTab } from "../conta/AprovacoesTab";
 
 export default function ContaPage() {
   const { data: session, status } = useSession();
-  const user = session?.user;
+  const [userData, setUserData] = React.useState<any>(session?.user);
+  
+  // Buscar dados completos do usuário do banco
+  React.useEffect(() => {
+    if (session?.user?.id || session?.user?.email) {
+      const userId = session.user.id || session.user.email;
+      fetch(`/api/account/overview?userId=${userId}`)
+        .then(res => res.json())
+        .then(data => {
+          if (data && data.id) {
+            setUserData({ 
+              ...session.user, 
+              ...data, 
+              position: data.position, 
+              role: data.position || session.user.role 
+            });
+          } else {
+            setUserData(session?.user);
+          }
+        })
+        .catch(() => setUserData(session?.user));
+    }
+  }, [session]);
+  
+  const user = userData || session?.user;
+  
+  // Verificar se é ADMIN (case-insensitive)
+  const isAdmin = String(user?.role || user?.position || "").toLowerCase() === "administrador";
 
   // Se ainda está carregando, mostrar loading
   if (status === "loading") {
@@ -110,7 +138,7 @@ export default function ContaPage() {
           >
             Membros
           </TabsTrigger>
-          {(user?.role === "Diretor" || user?.role === "administrador") && (
+          {(String(user?.role || "").toLowerCase() === "diretor" || isAdmin) && (
             <TabsTrigger 
               value="my-managers"
               className="rounded-lg px-6 font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-blue-500 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
@@ -118,7 +146,7 @@ export default function ContaPage() {
               Meus Gerentes
             </TabsTrigger>
           )}
-          {String(user?.role || "").toLowerCase() === "administrador" && (
+          {isAdmin && (
             <TabsTrigger 
               value="approvals"
               className="rounded-lg px-6 font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-blue-500 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"

@@ -41,6 +41,8 @@ import {
   GripVertical,
   X,
   AlertTriangle,
+  ArrowRight,
+  ArrowLeft,
 } from "lucide-react";
 import * as XLSX from "xlsx";
 import { useSession } from "next-auth/react";
@@ -51,6 +53,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  PROPOSAL_STAGE_LABELS,
+  LEAD_STATUS_LABELS,
+} from "@/lib/dashboardScope";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -165,9 +171,13 @@ export default function LeadsPage() {
 
   const [selectedLead, setSelectedLead] = useState<any>(null);
   const [showNewLead, setShowNewLead] = useState(false);
+  const [selectedPipelineStatus, setSelectedPipelineStatus] = useState<
+    string | null
+  >(null);
   const [draggedItem, setDraggedItem] = useState<any>(null);
   const [leads, setLeads] = useState<any[]>([]);
   const [dbLeads, setDbLeads] = useState<any[]>([]);
+  const [trashLeads, setTrashLeads] = useState<any[]>([]); // Leads na lixeira
   const [loadingLeads, setLoadingLeads] = useState(true);
   const [showScheduleMeeting, setShowScheduleMeeting] = useState(false);
   const [meetingForm, setMeetingForm] = useState({
@@ -297,6 +307,16 @@ export default function LeadsPage() {
   const [isEditingLead, setIsEditingLead] = useState(false);
   const [editingLead, setEditingLead] = useState<any>(null);
   const [savingLead, setSavingLead] = useState(false);
+  const [leadProposals, setLeadProposals] = useState<any[]>([]);
+  const [updatingProposalStage, setUpdatingProposalStage] = useState<
+    string | null
+  >(null);
+  const [leadProposalsMap, setLeadProposalsMap] = useState<
+    Record<string, any[]>
+  >({});
+  const [expandedLeadProposals, setExpandedLeadProposals] = useState<
+    Set<string>
+  >(new Set());
 
   const { data: session, status } = useSession();
   const user = session?.user;
@@ -421,10 +441,15 @@ export default function LeadsPage() {
       });
 
       if (response.ok) {
+        const result = await response.json();
         // Remover o lead da lista local
         setDbLeads((prevLeads) =>
           prevLeads.filter((lead) => lead.id !== leadId)
         );
+        // Recarregar leads da lixeira
+        await fetchTrashLeads();
+        // Recarregar leads normais
+        await fetchLeads();
         toast.success("Lead movido para a lixeira com sucesso!");
       } else {
         const error = await response.json();
@@ -432,7 +457,27 @@ export default function LeadsPage() {
       }
     } catch (error) {
       console.error("Erro ao deletar lead:", error);
-      alert("Erro ao deletar lead");
+      toast.error("Erro ao deletar lead");
+    }
+  };
+
+  // Buscar leads da lixeira
+  const fetchTrashLeads = async () => {
+    if (!user?.email || !user?.role) return;
+
+    try {
+      const response = await fetch(
+        `/api/leads/trash?userEmail=${encodeURIComponent(
+          user.email
+        )}&userRole=${encodeURIComponent(user.role)}`
+      );
+
+      if (response.ok) {
+        const data = await response.json();
+        setTrashLeads(data || []);
+      }
+    } catch (error) {
+      console.error("Erro ao buscar leads da lixeira:", error);
     }
   };
 
@@ -720,6 +765,48 @@ export default function LeadsPage() {
     setDraggedItem(null);
   };
 
+  const handleDragEnd = () => {
+    setDraggedItem(null);
+  };
+
+  // Função para avançar/retroceder etapa de lead
+  const handleMoveStage = (lead: any, direction: "next" | "prev") => {
+    const currentStatus = lead.status || "novos_leads";
+    const currentIndex = pipelineColumns.findIndex(
+      (col) => col.id === currentStatus
+    );
+    if (currentIndex === -1) return;
+
+    let targetIndex;
+    if (direction === "next") {
+      targetIndex = Math.min(currentIndex + 1, pipelineColumns.length - 1);
+    } else {
+      targetIndex = Math.max(currentIndex - 1, 0);
+    }
+
+    const targetStatus = pipelineColumns[targetIndex].id;
+    if (targetStatus === currentStatus) return;
+
+    const isDbLead = dbLeads.some((l) => l.id === lead.id);
+    if (isDbLead) {
+      // Se for para a fase 'proposta', abrir modal de upload de proposta
+      if (targetStatus === "proposta") {
+        setUploadingLead(lead);
+        setShowUploadModal(true);
+        return;
+      }
+      // Para outras fases, abrir modal de follow-up
+      setPendingStatusChange({ lead, targetStatus });
+      setShowFollowUpModal(true);
+    } else {
+      setLeads((prevLeads) =>
+        prevLeads.map((l) =>
+          l.id === lead.id ? { ...l, status: targetStatus } : l
+        )
+      );
+    }
+  };
+
   // Função para criar proposta automaticamente quando lead é movido para fase "proposta"
   const createProposalForLead = async (lead: any) => {
     try {
@@ -828,8 +915,27 @@ export default function LeadsPage() {
     }
   };
 
-  const handleDragEnd = () => {
-    setDraggedItem(null);
+  // Carregar propostas e mapear por leadId
+  const fetchProposals = async () => {
+    try {
+      const response = await fetch("/api/proposals");
+      if (response.ok) {
+        const allProposals = await response.json();
+        // Criar mapa de leadId -> propostas
+        const proposalsMap: Record<string, any[]> = {};
+        allProposals.forEach((proposal: any) => {
+          if (proposal.leadId) {
+            if (!proposalsMap[proposal.leadId]) {
+              proposalsMap[proposal.leadId] = [];
+            }
+            proposalsMap[proposal.leadId].push(proposal);
+          }
+        });
+        setLeadProposalsMap(proposalsMap);
+      }
+    } catch (error) {
+      console.error("Erro ao carregar propostas:", error);
+    }
   };
 
   // Carregar leads do banco de dados
@@ -858,6 +964,8 @@ export default function LeadsPage() {
         console.log("📊 Dados recebidos:", data.length, "leads");
         setDbLeads(data);
         console.log("✅ Leads atualizados no estado");
+        // Carregar propostas após carregar leads
+        await fetchProposals();
       } else {
         console.log("❌ Erro na resposta da API");
         const errorData = await response.json();
@@ -886,6 +994,7 @@ export default function LeadsPage() {
     try {
       let leadDetails = lead;
       let followups: any[] = [];
+      let proposals: any[] = [];
 
       // Buscar follow-ups do lead se tivermos o ID
       if (lead.id) {
@@ -899,6 +1008,19 @@ export default function LeadsPage() {
         } catch (error) {
           console.log("Não foi possível carregar follow-ups:", error);
         }
+
+        // Buscar propostas relacionadas ao lead
+        try {
+          const proposalsResponse = await fetch(`/api/proposals`);
+          if (proposalsResponse.ok) {
+            const allProposals = await proposalsResponse.json();
+            proposals = allProposals.filter(
+              (proposal: any) => proposal.leadId === lead.id
+            );
+          }
+        } catch (error) {
+          console.log("Não foi possível carregar propostas:", error);
+        }
       }
 
       // Combinar os dados
@@ -908,6 +1030,7 @@ export default function LeadsPage() {
       };
 
       setFullDetailsData(leadData);
+      setLeadProposals(proposals);
 
       // Iniciar modo de edição automaticamente
       setEditingLead({ ...leadDetails });
@@ -921,6 +1044,7 @@ export default function LeadsPage() {
       });
       setEditingLead({ ...lead });
       setIsEditingLead(true);
+      setLeadProposals([]);
     } finally {
       setLoadingFullDetails(false);
     }
@@ -1029,6 +1153,7 @@ export default function LeadsPage() {
         },
         body: JSON.stringify({
           ...formData,
+          status: selectedPipelineStatus || "novos_leads", // Usa o status selecionado ou padrão
           userEmail: user?.email, // Adiciona o e-mail do consultor logado
         }),
       });
@@ -1045,6 +1170,7 @@ export default function LeadsPage() {
           observations: "",
           product: "",
         });
+        setSelectedPipelineStatus(null); // Resetar o status selecionado
         setShowNewLead(false);
         toast.success("Lead criado com sucesso! 🎉");
       } else {
@@ -1459,11 +1585,13 @@ export default function LeadsPage() {
     console.log("🚀 useEffect executado - carregando leads");
     console.log("👤 Usuário atual:", user);
     fetchLeads();
+    fetchTrashLeads();
   }, []);
 
   useEffect(() => {
     if (user?.email && user?.role) {
       fetchLeads();
+      fetchTrashLeads();
       fetchPipelines();
     }
   }, [user]);
@@ -1706,6 +1834,7 @@ export default function LeadsPage() {
     try {
       let leadDetails = lead;
       let followups: any[] = [];
+      let proposals: any[] = [];
 
       // Buscar follow-ups do lead se tivermos o ID
       if (lead.id) {
@@ -1719,6 +1848,19 @@ export default function LeadsPage() {
         } catch (error) {
           console.log("Não foi possível carregar follow-ups:", error);
         }
+
+        // Buscar propostas relacionadas ao lead
+        try {
+          const proposalsResponse = await fetch(`/api/proposals`);
+          if (proposalsResponse.ok) {
+            const allProposals = await proposalsResponse.json();
+            proposals = allProposals.filter(
+              (proposal: any) => proposal.leadId === lead.id
+            );
+          }
+        } catch (error) {
+          console.log("Não foi possível carregar propostas:", error);
+        }
       }
 
       // Combinar os dados
@@ -1726,6 +1868,7 @@ export default function LeadsPage() {
         lead: { ...leadDetails, followups },
         originalLead: lead,
       });
+      setLeadProposals(proposals);
     } catch (error) {
       console.error("Erro ao buscar detalhes completos:", error);
       // Usar dados já disponíveis se houver erro
@@ -1733,8 +1876,144 @@ export default function LeadsPage() {
         lead: lead,
         originalLead: lead,
       });
+      setLeadProposals([]);
     } finally {
       setLoadingFullDetails(false);
+    }
+  };
+
+  // Função helper para fechar o modal e limpar estados
+  const closeFullDetailsModal = () => {
+    setShowFullDetailsModal(false);
+    setFullDetailsData(null);
+    setIsEditingLead(false);
+    setEditingLead(null);
+    setLeadProposals([]);
+  };
+
+  // Função para mudar etapa do lead diretamente no modal
+  // Função para mudar etapa do lead diretamente no modal (versão dropdown)
+  const handleChangeLeadStageTo = async (targetStatus: string) => {
+    if (!fullDetailsData?.lead) return;
+
+    const lead = fullDetailsData.lead;
+    const currentStatus = lead.status || "novos_leads";
+
+    if (targetStatus === currentStatus) return;
+
+    try {
+      const response = await fetch("/api/leads/edit", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          leadId: lead.id,
+          status: targetStatus,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        // Atualizar estados locais
+        setFullDetailsData((prev: any) => ({
+          ...prev,
+          lead: data.lead,
+        }));
+        if (isEditingLead && editingLead) {
+          setEditingLead({ ...editingLead, status: targetStatus });
+        }
+
+        // Atualizar lista de leads
+        await fetchLeads();
+
+        const targetColumn = pipelineColumns.find(
+          (col) => col.id === targetStatus
+        );
+
+        toast.success(
+          `Etapa alterada para: ${
+            targetColumn?.title ||
+            LEAD_STATUS_LABELS[targetStatus] ||
+            targetStatus
+          }`
+        );
+      } else {
+        toast.error(data.error || "Erro ao alterar etapa");
+      }
+    } catch (error: any) {
+      console.error("Erro ao alterar etapa:", error);
+      if (
+        error?.message?.includes("Failed to fetch") ||
+        error?.message?.includes("Network")
+      ) {
+        toast.error(
+          "Erro de conexão. Verifique sua internet e tente novamente."
+        );
+      } else {
+        toast.error(
+          error?.message || "Erro ao alterar etapa. Tente novamente."
+        );
+      }
+    }
+  };
+
+  // Função para avançar fase da proposta
+  const handleAdvanceProposalStage = async (
+    proposalId: string,
+    newStage: string,
+    leadId?: string
+  ) => {
+    setUpdatingProposalStage(proposalId);
+    try {
+      const response = await fetch("/api/proposals", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          id: proposalId,
+          stage: newStage,
+        }),
+      });
+
+      if (response.ok) {
+        // Atualizar a proposta na lista local do modal
+        setLeadProposals((prev) =>
+          prev.map((proposal) =>
+            proposal.id === proposalId
+              ? { ...proposal, stage: newStage }
+              : proposal
+          )
+        );
+
+        // Atualizar também no mapa de propostas dos cards
+        if (leadId) {
+          setLeadProposalsMap((prev) => ({
+            ...prev,
+            [leadId]: (prev[leadId] || []).map((proposal) =>
+              proposal.id === proposalId
+                ? { ...proposal, stage: newStage }
+                : proposal
+            ),
+          }));
+        }
+
+        toast.success(
+          `Proposta avançada para: ${
+            PROPOSAL_STAGE_LABELS[newStage] || newStage
+          }`
+        );
+      } else {
+        const error = await response.json();
+        toast.error(error.error || "Erro ao avançar proposta");
+      }
+    } catch (error) {
+      console.error("Erro ao avançar proposta:", error);
+      toast.error("Erro ao avançar proposta");
+    } finally {
+      setUpdatingProposalStage(null);
     }
   };
 
@@ -2520,10 +2799,12 @@ export default function LeadsPage() {
                         variant="secondary"
                         className="bg-white text-gray-700 font-medium"
                       >
-                        {leads.filter((l) => l.status === column.id).length +
-                          dbLeads.filter(
-                            (l) => (l.status || "novos_leads") === column.id
-                          ).length}
+                        {column.id === "lixeira"
+                          ? trashLeads.length
+                          : leads.filter((l) => l.status === column.id).length +
+                            dbLeads.filter(
+                              (l) => (l.status || "novos_leads") === column.id
+                            ).length}
                       </Badge>
                     </div>
                   </CardHeader>
@@ -2564,225 +2845,484 @@ export default function LeadsPage() {
                       </>
                     ) : (
                       <>
-                        {/* Leads do banco de dados */}
-                        {filtrarLeads(dbLeads)
-                          .filter(
-                            (lead) =>
-                              (lead.status || "novos_leads") === column.id
-                          )
-                          .map((lead) => (
-                            <div
-                              key={`db-${lead.id}`}
-                              draggable
-                              onDragStart={(e) =>
-                                handleDragStart(e, {
-                                  ...lead,
-                                  company: lead.ocupation,
-                                  source: "Banco de Dados",
-                                  status: lead.status || "novos_leads",
-                                  score: 75,
-                                  value: lead.potentialValue || "Não informado",
-                                  lastContact: "Recém criado",
-                                  tags: ["Novo"],
-                                  avatar: "/placeholder.svg?height=40&width=40",
-                                })
-                              }
-                              onDragEnd={handleDragEnd}
-                              className={`p-3 bg-white border rounded-lg shadow-sm hover:shadow-md transition-all cursor-pointer border-l-4 border-l-blue-500 ${
-                                draggedItem?.id === lead.id
-                                  ? "opacity-50 rotate-2 scale-105"
-                                  : ""
-                              }`}
-                              onClick={(e) => {
-                                // Prevenir propagação se clicar em botões dentro do card
-                                if (
-                                  (e.target as HTMLElement).closest("button")
-                                ) {
-                                  return;
-                                }
-                                handleEditLead(lead);
-                              }}
-                            >
-                              <div className="flex items-center justify-between mb-2">
-                                <div className="flex items-center space-x-2">
-                                  <Avatar className="h-7 w-7">
-                                    <AvatarImage src="/placeholder.svg" />
-                                    <AvatarFallback className="bg-gradient-to-br from-blue-500 to-blue-600 text-white text-xs">
-                                      {lead.name
-                                        .split(" ")
-                                        .map((n: string) => n[0])
-                                        .join("")}
-                                    </AvatarFallback>
-                                  </Avatar>
-                                  <div>
-                                    <h4 className="font-medium text-sm">
-                                      {lead.name}
-                                    </h4>
-                                    <p className="text-xs text-gray-500 truncate max-w-[100px]">
-                                      {lead.ocupation}
-                                    </p>
-                                    {user?.role === "gerente" &&
-                                      lead.creator && (
-                                        <p className="text-xs text-blue-600 font-medium">
-                                          👤 {lead.creator.name}
-                                        </p>
-                                      )}
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                  <div className="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium text-blue-600 bg-blue-50">
-                                    <Star className="h-3 w-3 mr-0.5" />
-                                    75
-                                  </div>
-                                  {leadsWithMeetings.has(lead.id) && (
-                                    <div className="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium text-green-600 bg-green-50">
-                                      <Video className="h-3 w-3 mr-0.5" />
-                                      Reunião
+                        {/* Coluna Lixeira - mostrar leads deletados */}
+                        {column.id === "lixeira" ? (
+                          trashLeads.length === 0 ? (
+                            <div className="text-center py-8 text-gray-400 text-sm">
+                              <Trash2 className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                              <p>Nenhum lead na lixeira</p>
+                            </div>
+                          ) : (
+                            trashLeads.map((lead) => (
+                              <div
+                                key={`trash-${lead.id}`}
+                                className="p-3 bg-white border rounded-lg shadow-sm hover:shadow-md transition-all cursor-pointer border-l-4 border-l-red-500 opacity-75"
+                                onClick={(e) => {
+                                  if (
+                                    (e.target as HTMLElement).closest("button")
+                                  ) {
+                                    return;
+                                  }
+                                  handleEditLead(lead);
+                                }}
+                              >
+                                <div className="flex items-center justify-between mb-2">
+                                  <div className="flex items-center space-x-2">
+                                    <Avatar className="h-7 w-7">
+                                      <AvatarImage src="/placeholder.svg" />
+                                      <AvatarFallback className="bg-gradient-to-br from-red-500 to-red-600 text-white text-xs">
+                                        {lead.name
+                                          .split(" ")
+                                          .map((n: string) => n[0])
+                                          .join("")}
+                                      </AvatarFallback>
+                                    </Avatar>
+                                    <div>
+                                      <h4 className="font-medium text-sm">
+                                        {lead.name}
+                                      </h4>
+                                      <p className="text-xs text-gray-500 truncate max-w-[100px]">
+                                        {lead.ocupation}
+                                      </p>
                                     </div>
-                                  )}
-                                </div>
-                              </div>
-
-                              <div className="flex justify-between items-center mb-2">
-                                <div className="flex flex-wrap gap-1">
+                                  </div>
                                   <Badge
                                     variant="outline"
-                                    className="text-xs bg-blue-100 text-blue-800 border-0 py-0 px-1.5"
+                                    className="text-xs bg-red-100 text-red-800 border-0 py-0 px-1.5"
                                   >
-                                    Novo
+                                    Lixeira
                                   </Badge>
                                 </div>
-                                <span className="text-xs font-medium text-green-600">
-                                  {lead.potentialValue || "Não informado"}
-                                </span>
+                                <div className="flex justify-between items-center mb-2">
+                                  <span className="text-xs text-gray-500">
+                                    {lead.potentialValue || "Não informado"}
+                                  </span>
+                                  <span className="text-xs text-gray-400">
+                                    Deletado em:{" "}
+                                    {new Date(
+                                      lead.deletedAt
+                                    ).toLocaleDateString("pt-BR")}
+                                  </span>
+                                </div>
+                                <div className="flex items-center justify-between pt-1 border-t border-gray-100">
+                                  <span className="text-xs text-gray-500 truncate">
+                                    {lead.observations || "Sem observações"}
+                                  </span>
+                                </div>
                               </div>
+                            ))
+                          )
+                        ) : (
+                          <>
+                            {/* Leads do banco de dados */}
+                            {filtrarLeads(dbLeads)
+                              .filter(
+                                (lead) =>
+                                  (lead.status || "novos_leads") === column.id
+                              )
+                              .map((lead) => (
+                                <div
+                                  key={`db-${lead.id}`}
+                                  draggable
+                                  onDragStart={(e) =>
+                                    handleDragStart(e, {
+                                      ...lead,
+                                      company: lead.ocupation,
+                                      source: "Banco de Dados",
+                                      status: lead.status || "novos_leads",
+                                      score: 75,
+                                      value:
+                                        lead.potentialValue || "Não informado",
+                                      lastContact: "Recém criado",
+                                      tags: ["Novo"],
+                                      avatar:
+                                        "/placeholder.svg?height=40&width=40",
+                                    })
+                                  }
+                                  onDragEnd={handleDragEnd}
+                                  className={`p-3 bg-white border rounded-lg shadow-sm hover:shadow-md transition-all cursor-pointer border-l-4 border-l-blue-500 ${
+                                    draggedItem?.id === lead.id
+                                      ? "opacity-50 rotate-2 scale-105"
+                                      : ""
+                                  }`}
+                                  onClick={(e) => {
+                                    // Prevenir propagação se clicar em botões dentro do card
+                                    if (
+                                      (e.target as HTMLElement).closest(
+                                        "button"
+                                      )
+                                    ) {
+                                      return;
+                                    }
+                                    handleEditLead(lead);
+                                  }}
+                                >
+                                  <div className="flex items-center justify-between mb-2">
+                                    <div className="flex items-center space-x-2">
+                                      <Avatar className="h-7 w-7">
+                                        <AvatarImage src="/placeholder.svg" />
+                                        <AvatarFallback className="bg-gradient-to-br from-blue-500 to-blue-600 text-white text-xs">
+                                          {lead.name
+                                            .split(" ")
+                                            .map((n: string) => n[0])
+                                            .join("")}
+                                        </AvatarFallback>
+                                      </Avatar>
+                                      <div>
+                                        <h4 className="font-medium text-sm">
+                                          {lead.name}
+                                        </h4>
+                                        <p className="text-xs text-gray-500 truncate max-w-[100px]">
+                                          {lead.ocupation}
+                                        </p>
+                                        {user?.role === "gerente" &&
+                                          lead.creator && (
+                                            <p className="text-xs text-blue-600 font-medium">
+                                              👤 {lead.creator.name}
+                                            </p>
+                                          )}
+                                      </div>
+                                    </div>
+                                    <div className="flex items-center gap-1">
+                                      <div className="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium text-blue-600 bg-blue-50">
+                                        <Star className="h-3 w-3 mr-0.5" />
+                                        75
+                                      </div>
+                                      {leadsWithMeetings.has(lead.id) && (
+                                        <div className="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium text-green-600 bg-green-50">
+                                          <Video className="h-3 w-3 mr-0.5" />
+                                          Reunião
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
 
-                              <div className="flex items-center justify-between pt-1 border-t border-gray-100">
-                                {editingCommentLeadId === lead.id ? (
-                                  <div className="flex-1 mr-2">
-                                    <Input
-                                      value={commentValue}
-                                      onChange={(e) =>
-                                        setCommentValue(e.target.value)
-                                      }
-                                      onBlur={() => {
-                                        if (
-                                          commentValue.trim() !==
-                                          (lead.observations || "Recém criado")
-                                        ) {
-                                          handleSaveComment(
-                                            lead.id,
-                                            commentValue
-                                          );
-                                        } else {
-                                          setEditingCommentLeadId(null);
-                                        }
-                                      }}
-                                      onKeyDown={(e) => {
-                                        if (e.key === "Enter") {
-                                          e.currentTarget.blur();
-                                        } else if (e.key === "Escape") {
+                                  <div className="flex justify-between items-center mb-2">
+                                    <div className="flex flex-wrap gap-1">
+                                      <Badge
+                                        variant="outline"
+                                        className="text-xs bg-blue-100 text-blue-800 border-0 py-0 px-1.5"
+                                      >
+                                        Novo
+                                      </Badge>
+                                    </div>
+                                    <span className="text-xs font-medium text-green-600">
+                                      {lead.potentialValue || "Não informado"}
+                                    </span>
+                                  </div>
+
+                                  <div className="flex items-center justify-between pt-1 border-t border-gray-100">
+                                    {editingCommentLeadId === lead.id ? (
+                                      <div className="flex-1 mr-2">
+                                        <Input
+                                          value={commentValue}
+                                          onChange={(e) =>
+                                            setCommentValue(e.target.value)
+                                          }
+                                          onBlur={() => {
+                                            if (
+                                              commentValue.trim() !==
+                                              (lead.observations ||
+                                                "Recém criado")
+                                            ) {
+                                              handleSaveComment(
+                                                lead.id,
+                                                commentValue
+                                              );
+                                            } else {
+                                              setEditingCommentLeadId(null);
+                                            }
+                                          }}
+                                          onKeyDown={(e) => {
+                                            if (e.key === "Enter") {
+                                              e.currentTarget.blur();
+                                            } else if (e.key === "Escape") {
+                                              setCommentValue(
+                                                lead.observations ||
+                                                  "Recém criado"
+                                              );
+                                              setEditingCommentLeadId(null);
+                                            }
+                                          }}
+                                          className="text-xs h-6 px-2 py-1"
+                                          placeholder="Digite um comentário..."
+                                          autoFocus
+                                          disabled={savingComment === lead.id}
+                                        />
+                                      </div>
+                                    ) : (
+                                      <span
+                                        className="text-xs text-gray-500 cursor-pointer hover:text-gray-700 hover:bg-gray-50 px-2 py-1 rounded transition-colors flex-1 mr-2"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setEditingCommentLeadId(lead.id);
                                           setCommentValue(
                                             lead.observations || "Recém criado"
                                           );
-                                          setEditingCommentLeadId(null);
+                                        }}
+                                        title="Clique para editar comentário"
+                                      >
+                                        {lead.observations || "Recém criado"}
+                                      </span>
+                                    )}
+
+                                    {/* Seção de Propostas */}
+                                    {leadProposalsMap[lead.id] &&
+                                      leadProposalsMap[lead.id].length > 0 && (
+                                        <div className="w-full mt-2 pt-2 border-t border-gray-200">
+                                          <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            className="w-full h-auto p-2 text-xs justify-between"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              setExpandedLeadProposals(
+                                                (prev) => {
+                                                  const newSet = new Set(prev);
+                                                  if (newSet.has(lead.id)) {
+                                                    newSet.delete(lead.id);
+                                                  } else {
+                                                    newSet.add(lead.id);
+                                                  }
+                                                  return newSet;
+                                                }
+                                              );
+                                            }}
+                                          >
+                                            <span className="flex items-center gap-1">
+                                              📋 Propostas (
+                                              {leadProposalsMap[lead.id].length}
+                                              )
+                                            </span>
+                                            <ArrowRight
+                                              className={`h-3 w-3 transition-transform ${
+                                                expandedLeadProposals.has(
+                                                  lead.id
+                                                )
+                                                  ? "rotate-90"
+                                                  : ""
+                                              }`}
+                                            />
+                                          </Button>
+                                          {expandedLeadProposals.has(
+                                            lead.id
+                                          ) && (
+                                            <div className="mt-2 space-y-2 bg-purple-50 p-2 rounded border border-purple-200">
+                                              {leadProposalsMap[lead.id].map(
+                                                (proposal: any) => (
+                                                  <div
+                                                    key={proposal.id}
+                                                    className="bg-white p-2 rounded text-xs"
+                                                    onClick={(e) =>
+                                                      e.stopPropagation()
+                                                    }
+                                                  >
+                                                    <div className="flex items-center justify-between mb-1">
+                                                      <span className="font-medium text-gray-800 truncate">
+                                                        {proposal.title ||
+                                                          proposal.client}
+                                                      </span>
+                                                      {updatingProposalStage ===
+                                                        proposal.id && (
+                                                        <Loader2 className="h-3 w-3 animate-spin text-purple-600" />
+                                                      )}
+                                                    </div>
+                                                    <Badge className="text-xs bg-purple-100 text-purple-800 mb-2">
+                                                      {PROPOSAL_STAGE_LABELS[
+                                                        proposal.stage
+                                                      ] || proposal.stage}
+                                                    </Badge>
+                                                    <Select
+                                                      value={proposal.stage}
+                                                      onValueChange={(value) =>
+                                                        handleAdvanceProposalStage(
+                                                          proposal.id,
+                                                          value,
+                                                          lead.id
+                                                        )
+                                                      }
+                                                      disabled={
+                                                        updatingProposalStage ===
+                                                        proposal.id
+                                                      }
+                                                    >
+                                                      <SelectTrigger className="h-7 text-xs">
+                                                        <SelectValue placeholder="Avançar fase" />
+                                                      </SelectTrigger>
+                                                      <SelectContent>
+                                                        {Object.entries(
+                                                          PROPOSAL_STAGE_LABELS
+                                                        ).map(
+                                                          ([key, label]) => (
+                                                            <SelectItem
+                                                              key={key}
+                                                              value={key}
+                                                            >
+                                                              {label}
+                                                            </SelectItem>
+                                                          )
+                                                        )}
+                                                      </SelectContent>
+                                                    </Select>
+                                                  </div>
+                                                )
+                                              )}
+                                            </div>
+                                          )}
+                                        </div>
+                                      )}
+
+                                    <div className="flex space-x-1">
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-6 w-6 p-0"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handlePhoneCall(
+                                            lead.phone,
+                                            lead.name,
+                                            lead.id
+                                          );
+                                        }}
+                                        title="Ligar"
+                                      >
+                                        <Phone className="h-3 w-3 text-blue-600" />
+                                      </Button>
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-6 w-6 p-0"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleWhatsApp(
+                                            lead.phone,
+                                            lead.name,
+                                            lead.id
+                                          );
+                                        }}
+                                        title="WhatsApp"
+                                      >
+                                        <MessageCircle className="h-3 w-3 text-green-600" />
+                                      </Button>
+                                    </div>
+                                    <div className="flex space-x-1">
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-6 w-6 p-0"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          const currentIndex =
+                                            pipelineColumns.findIndex(
+                                              (col) =>
+                                                col.id ===
+                                                (lead.status || "novos_leads")
+                                            );
+                                          if (currentIndex > 0) {
+                                            handleMoveStage(
+                                              {
+                                                ...lead,
+                                                status:
+                                                  lead.status || "novos_leads",
+                                              },
+                                              "prev"
+                                            );
+                                          }
+                                        }}
+                                        title="Etapa Anterior"
+                                        disabled={
+                                          pipelineColumns.findIndex(
+                                            (col) =>
+                                              col.id ===
+                                              (lead.status || "novos_leads")
+                                          ) === 0
                                         }
-                                      }}
-                                      className="text-xs h-6 px-2 py-1"
-                                      placeholder="Digite um comentário..."
-                                      autoFocus
-                                      disabled={savingComment === lead.id}
-                                    />
+                                      >
+                                        <ArrowLeft className="h-3 w-3 text-gray-600" />
+                                      </Button>
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-6 w-6 p-0"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          const currentIndex =
+                                            pipelineColumns.findIndex(
+                                              (col) =>
+                                                col.id ===
+                                                (lead.status || "novos_leads")
+                                            );
+                                          if (
+                                            currentIndex <
+                                            pipelineColumns.length - 1
+                                          ) {
+                                            handleMoveStage(
+                                              {
+                                                ...lead,
+                                                status:
+                                                  lead.status || "novos_leads",
+                                              },
+                                              "next"
+                                            );
+                                          }
+                                        }}
+                                        title="Próxima Etapa"
+                                        disabled={
+                                          pipelineColumns.findIndex(
+                                            (col) =>
+                                              col.id ===
+                                              (lead.status || "novos_leads")
+                                          ) ===
+                                          pipelineColumns.length - 1
+                                        }
+                                      >
+                                        <ArrowRight className="h-3 w-3 text-gray-600" />
+                                      </Button>
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-6 w-6 p-0"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleViewFullDetails({
+                                            ...lead,
+                                            company: lead.ocupation,
+                                            source: "Banco de Dados",
+                                            status:
+                                              lead.status || "novos_leads",
+                                            score: 75,
+                                            value:
+                                              lead.potentialValue ||
+                                              "Não informado",
+                                            lastContact: "Recém criado",
+                                            tags: ["Novo"],
+                                            avatar:
+                                              "/placeholder.svg?height=40&width=40",
+                                          });
+                                        }}
+                                        title="Ver Detalhes Completos"
+                                      >
+                                        <Eye className="h-3 w-3 text-gray-600" />
+                                      </Button>
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-6 w-6 p-0"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleDeleteLead(lead.id, lead.name);
+                                        }}
+                                        title="Mover para Lixeira"
+                                      >
+                                        <Trash2 className="h-3 w-3 text-red-600" />
+                                      </Button>
+                                    </div>
                                   </div>
-                                ) : (
-                                  <span
-                                    className="text-xs text-gray-500 cursor-pointer hover:text-gray-700 hover:bg-gray-50 px-2 py-1 rounded transition-colors flex-1 mr-2"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setEditingCommentLeadId(lead.id);
-                                      setCommentValue(
-                                        lead.observations || "Recém criado"
-                                      );
-                                    }}
-                                    title="Clique para editar comentário"
-                                  >
-                                    {lead.observations || "Recém criado"}
-                                  </span>
-                                )}
-                                <div className="flex space-x-1">
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-6 w-6 p-0"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handlePhoneCall(
-                                        lead.phone,
-                                        lead.name,
-                                        lead.id
-                                      );
-                                    }}
-                                    title="Ligar"
-                                  >
-                                    <Phone className="h-3 w-3 text-blue-600" />
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-6 w-6 p-0"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleWhatsApp(
-                                        lead.phone,
-                                        lead.name,
-                                        lead.id
-                                      );
-                                    }}
-                                    title="WhatsApp"
-                                  >
-                                    <MessageCircle className="h-3 w-3 text-green-600" />
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-6 w-6 p-0"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleViewFullDetails({
-                                        ...lead,
-                                        company: lead.ocupation,
-                                        source: "Banco de Dados",
-                                        status: lead.status || "novos_leads",
-                                        score: 75,
-                                        value:
-                                          lead.potentialValue ||
-                                          "Não informado",
-                                        lastContact: "Recém criado",
-                                        tags: ["Novo"],
-                                        avatar:
-                                          "/placeholder.svg?height=40&width=40",
-                                      });
-                                    }}
-                                    title="Ver Detalhes Completos"
-                                  >
-                                    <Eye className="h-3 w-3 text-gray-600" />
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-6 w-6 p-0"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleDeleteLead(lead.id, lead.name);
-                                    }}
-                                    title="Mover para Lixeira"
-                                  >
-                                    <Trash2 className="h-3 w-3 text-red-600" />
-                                  </Button>
                                 </div>
-                              </div>
-                            </div>
-                          ))}
+                              ))}
+                          </>
+                        )}
                       </>
                     )}
 
@@ -2913,10 +3453,102 @@ export default function LeadsPage() {
                                 </div>
                               )}
 
+                            {/* Seção de Propostas */}
+                            {leadProposalsMap[lead.id] &&
+                              leadProposalsMap[lead.id].length > 0 && (
+                                <div className="w-full mt-2 pt-2 border-t border-gray-200 mb-2">
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="w-full h-auto p-2 text-xs justify-between"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setExpandedLeadProposals((prev) => {
+                                        const newSet = new Set(prev);
+                                        if (newSet.has(lead.id)) {
+                                          newSet.delete(lead.id);
+                                        } else {
+                                          newSet.add(lead.id);
+                                        }
+                                        return newSet;
+                                      });
+                                    }}
+                                  >
+                                    <span className="flex items-center gap-1">
+                                      📋 Propostas (
+                                      {leadProposalsMap[lead.id].length})
+                                    </span>
+                                    <ArrowRight
+                                      className={`h-3 w-3 transition-transform ${
+                                        expandedLeadProposals.has(lead.id)
+                                          ? "rotate-90"
+                                          : ""
+                                      }`}
+                                    />
+                                  </Button>
+                                  {expandedLeadProposals.has(lead.id) && (
+                                    <div className="mt-2 space-y-2 bg-purple-50 p-2 rounded border border-purple-200">
+                                      {leadProposalsMap[lead.id].map(
+                                        (proposal: any) => (
+                                          <div
+                                            key={proposal.id}
+                                            className="bg-white p-2 rounded text-xs"
+                                            onClick={(e) => e.stopPropagation()}
+                                          >
+                                            <div className="flex items-center justify-between mb-1">
+                                              <span className="font-medium text-gray-800 truncate">
+                                                {proposal.title ||
+                                                  proposal.client}
+                                              </span>
+                                              {updatingProposalStage ===
+                                                proposal.id && (
+                                                <Loader2 className="h-3 w-3 animate-spin text-purple-600" />
+                                              )}
+                                            </div>
+                                            <Badge className="text-xs bg-purple-100 text-purple-800 mb-2">
+                                              {PROPOSAL_STAGE_LABELS[
+                                                proposal.stage
+                                              ] || proposal.stage}
+                                            </Badge>
+                                            <Select
+                                              value={proposal.stage}
+                                              onValueChange={(value) =>
+                                                handleAdvanceProposalStage(
+                                                  proposal.id,
+                                                  value,
+                                                  lead.id
+                                                )
+                                              }
+                                              disabled={
+                                                updatingProposalStage ===
+                                                proposal.id
+                                              }
+                                            >
+                                              <SelectTrigger className="h-7 text-xs">
+                                                <SelectValue placeholder="Avançar fase" />
+                                              </SelectTrigger>
+                                              <SelectContent>
+                                                {Object.entries(
+                                                  PROPOSAL_STAGE_LABELS
+                                                ).map(([key, label]) => (
+                                                  <SelectItem
+                                                    key={key}
+                                                    value={key}
+                                                  >
+                                                    {label}
+                                                  </SelectItem>
+                                                ))}
+                                              </SelectContent>
+                                            </Select>
+                                          </div>
+                                        )
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+
                             <div className="flex items-center justify-between pt-1 border-t border-gray-100">
-                              <span className="text-xs text-gray-500">
-                                {lead.lastContact}
-                              </span>
                               <div className="flex space-x-1">
                                 <Button
                                   variant="ghost"
@@ -2950,6 +3582,58 @@ export default function LeadsPage() {
                                 >
                                   <MessageCircle className="h-3 w-3 text-green-600" />
                                 </Button>
+                              </div>
+                              <div className="flex space-x-1">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-6 w-6 p-0"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    const currentIndex =
+                                      pipelineColumns.findIndex(
+                                        (col) => col.id === lead.status
+                                      );
+                                    if (currentIndex > 0) {
+                                      handleMoveStage(lead, "prev");
+                                    }
+                                  }}
+                                  title="Etapa Anterior"
+                                  disabled={
+                                    pipelineColumns.findIndex(
+                                      (col) => col.id === lead.status
+                                    ) === 0
+                                  }
+                                >
+                                  <ArrowLeft className="h-3 w-3 text-gray-600" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-6 w-6 p-0"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    const currentIndex =
+                                      pipelineColumns.findIndex(
+                                        (col) => col.id === lead.status
+                                      );
+                                    if (
+                                      currentIndex <
+                                      pipelineColumns.length - 1
+                                    ) {
+                                      handleMoveStage(lead, "next");
+                                    }
+                                  }}
+                                  title="Próxima Etapa"
+                                  disabled={
+                                    pipelineColumns.findIndex(
+                                      (col) => col.id === lead.status
+                                    ) ===
+                                    pipelineColumns.length - 1
+                                  }
+                                >
+                                  <ArrowRight className="h-3 w-3 text-gray-600" />
+                                </Button>
                                 <Button
                                   variant="ghost"
                                   size="sm"
@@ -2971,7 +3655,10 @@ export default function LeadsPage() {
                       <Button
                         variant="ghost"
                         className="w-full border-2 border-dashed border-gray-300 h-10 text-gray-500 hover:border-gray-400 hover:bg-gray-50 rounded-lg text-sm"
-                        onClick={() => setShowNewLead(true)}
+                        onClick={() => {
+                          setSelectedPipelineStatus(column.id);
+                          setShowNewLead(true);
+                        }}
                       >
                         <Plus className="mr-1 h-4 w-4" />
                         Adicionar
@@ -3322,7 +4009,15 @@ export default function LeadsPage() {
       )}
 
       {/* Modal Novo Lead */}
-      <Dialog open={showNewLead} onOpenChange={setShowNewLead}>
+      <Dialog
+        open={showNewLead}
+        onOpenChange={(open) => {
+          setShowNewLead(open);
+          if (!open) {
+            setSelectedPipelineStatus(null); // Resetar o status quando o modal é fechado
+          }
+        }}
+      >
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-blue-500 bg-clip-text text-transparent">
@@ -3514,7 +4209,7 @@ export default function LeadsPage() {
         </DialogContent>
       </Dialog>
       {showUploadModal && uploadingLead && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60]">
           <Card className="w-full max-w-md">
             <CardHeader>
               <div className="flex items-center justify-between">
@@ -3715,15 +4410,7 @@ export default function LeadsPage() {
                       Editar Lead
                     </Button>
                   )}
-                  <Button
-                    variant="ghost"
-                    onClick={() => {
-                      setShowFullDetailsModal(false);
-                      setFullDetailsData(null);
-                      setIsEditingLead(false);
-                      setEditingLead(null);
-                    }}
-                  >
+                  <Button variant="ghost" onClick={closeFullDetailsModal}>
                     ×
                   </Button>
                 </div>
@@ -4015,6 +4702,59 @@ export default function LeadsPage() {
                       )}
                     </div>
 
+                    {/* Seção de Mudança de Etapa */}
+                    <div className="mt-4 pt-4 border-t border-blue-200">
+                      <label className="font-medium text-gray-700 mb-3 block">
+                        Etapa/Fase do Lead:
+                      </label>
+                      <div className="flex items-center gap-3 flex-wrap">
+                        <div className="flex-1 min-w-[200px]">
+                          <Select
+                            value={
+                              fullDetailsData.lead?.status || "novos_leads"
+                            }
+                            onValueChange={(value) => {
+                              if (value === "proposta") {
+                                // Se escolher proposta, abrir modal de upload
+                                setUploadingLead(fullDetailsData.lead);
+                                setShowUploadModal(true);
+                              } else {
+                                // Para outras etapas, atualizar diretamente
+                                handleChangeLeadStageTo(value);
+                              }
+                            }}
+                          >
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {pipelineColumns.map((column) => (
+                                <SelectItem key={column.id} value={column.id}>
+                                  {column.title ||
+                                    LEAD_STATUS_LABELS[column.id] ||
+                                    column.id}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <Button
+                          variant="default"
+                          size="sm"
+                          onClick={() => {
+                            if (fullDetailsData?.lead) {
+                              setUploadingLead(fullDetailsData.lead);
+                              setShowUploadModal(true);
+                            }
+                          }}
+                          className="bg-purple-600 hover:bg-purple-700 text-white flex items-center gap-2"
+                        >
+                          <Upload className="h-4 w-4" />
+                          Avançar para Proposta
+                        </Button>
+                      </div>
+                    </div>
+
                     {/* Observações */}
                     <div className="mt-4 pt-4 border-t border-blue-200">
                       <label className="font-medium text-gray-700">
@@ -4053,6 +4793,85 @@ export default function LeadsPage() {
                       </div>
                     )}
                   </div>
+
+                  {/* Seção de Propostas */}
+                  {leadProposals && leadProposals.length > 0 && (
+                    <div className="border border-purple-200 rounded-lg p-6 bg-purple-50">
+                      <h4 className="text-lg font-semibold text-purple-800 mb-4 flex items-center">
+                        📋 Propostas ({leadProposals.length})
+                      </h4>
+                      <div className="space-y-4">
+                        {leadProposals.map((proposal: any) => (
+                          <div
+                            key={proposal.id}
+                            className="bg-white p-4 rounded-lg border border-purple-200"
+                          >
+                            <div className="flex justify-between items-start mb-3">
+                              <div className="flex-1">
+                                <h5 className="font-semibold text-gray-800 mb-1">
+                                  {proposal.title ||
+                                    `Proposta - ${proposal.client}`}
+                                </h5>
+                                <div className="flex items-center gap-4 text-sm text-gray-600">
+                                  <span>
+                                    <strong>Cliente:</strong> {proposal.client}
+                                  </span>
+                                  {proposal.value && (
+                                    <span>
+                                      <strong>Valor:</strong> {proposal.value}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="mt-2">
+                                  <Badge className="bg-purple-100 text-purple-800">
+                                    Fase Atual:{" "}
+                                    {PROPOSAL_STAGE_LABELS[proposal.stage] ||
+                                      proposal.stage}
+                                  </Badge>
+                                </div>
+                              </div>
+                            </div>
+                            <div className="mt-3 pt-3 border-t border-purple-100">
+                              <Label className="text-sm font-medium text-gray-700 mb-2 block">
+                                Avançar para Fase:
+                              </Label>
+                              <div className="flex gap-2 items-center">
+                                <Select
+                                  value={proposal.stage}
+                                  onValueChange={(value) =>
+                                    handleAdvanceProposalStage(
+                                      proposal.id,
+                                      value,
+                                      fullDetailsData?.lead?.id
+                                    )
+                                  }
+                                  disabled={
+                                    updatingProposalStage === proposal.id
+                                  }
+                                >
+                                  <SelectTrigger className="flex-1">
+                                    <SelectValue placeholder="Selecione a fase" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {Object.entries(PROPOSAL_STAGE_LABELS).map(
+                                      ([key, label]) => (
+                                        <SelectItem key={key} value={key}>
+                                          {label}
+                                        </SelectItem>
+                                      )
+                                    )}
+                                  </SelectContent>
+                                </Select>
+                                {updatingProposalStage === proposal.id && (
+                                  <Loader2 className="h-4 w-4 animate-spin text-purple-600" />
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   {/* Seção de Follow-ups */}
                   {fullDetailsData.lead?.followups &&
@@ -4118,7 +4937,7 @@ export default function LeadsPage() {
                             fullDetailsData.lead?.name,
                             fullDetailsData.lead?.id
                           );
-                          setShowFullDetailsModal(false);
+                          closeFullDetailsModal();
                         }}
                       >
                         <Phone className="mr-2 h-4 w-4" />
@@ -4133,7 +4952,7 @@ export default function LeadsPage() {
                             fullDetailsData.lead?.name,
                             fullDetailsData.lead?.id
                           );
-                          setShowFullDetailsModal(false);
+                          closeFullDetailsModal();
                         }}
                       >
                         <Mail className="mr-2 h-4 w-4" />
@@ -4158,7 +4977,7 @@ export default function LeadsPage() {
                         variant="outline"
                         className="flex-1"
                         onClick={() => {
-                          setShowFullDetailsModal(false);
+                          closeFullDetailsModal();
                           handleScheduleMeetingOld(fullDetailsData.lead);
                         }}
                       >

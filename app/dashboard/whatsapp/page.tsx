@@ -70,6 +70,25 @@ function formatBRPhone(raw?: string | null): string {
   return digits;
 }
 
+// Função para formatar moeda brasileira
+function formatarMoedaBR(valor: string) {
+  // Remove tudo que não for número
+  let v = valor.replace(/\D/g, "");
+  if (!v) return "";
+
+  // Converte para número (tratando como centavos)
+  const number = parseInt(v);
+  if (isNaN(number)) return "";
+
+  // Formata como moeda brasileira com centavos
+  return new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(number / 100);
+}
+
 interface Contact {
   id: string;
   name?: string;
@@ -159,6 +178,57 @@ const WhatsAppChats = () => {
       .then((res) => res.json())
       .then(setQuickReplies);
   }, [session?.user?.id]);
+
+  // Carregar pipelines quando a sessão estiver disponível
+  useEffect(() => {
+    if (session?.user?.email) {
+      const fetchPipelines = async () => {
+        if (!session?.user?.email) return;
+
+        setLoadingPipelines(true);
+        try {
+          const response = await fetch(
+            `/api/pipelines?userEmail=${encodeURIComponent(session.user.email)}`
+          );
+          if (response.ok) {
+            const data = await response.json();
+            setPipelineColumns(data);
+          } else {
+            console.error("Erro ao carregar pipelines");
+            // Usar pipelines padrão em caso de erro
+            setPipelineColumns([
+              {
+                id: "novos_leads",
+                title: "Novos Leads",
+                color: "bg-blue-500",
+              },
+              {
+                id: "primeiro_contato",
+                title: "Primeiro Contato",
+                color: "bg-blue-500",
+              },
+              {
+                id: "agendamento",
+                title: "Agendamento",
+                color: "bg-yellow-500",
+              },
+              { id: "reuniao", title: "Reunião", color: "bg-orange-500" },
+              {
+                id: "negociacao",
+                title: "Negociação",
+                color: "bg-green-500",
+              },
+            ]);
+          }
+        } catch (error) {
+          console.error("Erro ao carregar pipelines:", error);
+        } finally {
+          setLoadingPipelines(false);
+        }
+      };
+      fetchPipelines();
+    }
+  }, [session?.user?.email]);
   const [quickReplies, setQuickReplies] = useState<QuickReply[]>([]);
   const [showQuickRepliesModal, setShowQuickRepliesModal] = useState(false);
   const [newReplyTitle, setNewReplyTitle] = useState("");
@@ -311,6 +381,8 @@ const WhatsAppChats = () => {
   const [isEditingLead, setIsEditingLead] = useState(false);
   const [editingLeadData, setEditingLeadData] = useState<any>(null);
   const [savingLead, setSavingLead] = useState(false);
+  const [pipelineColumns, setPipelineColumns] = useState<any[]>([]);
+  const [loadingPipelines, setLoadingPipelines] = useState(false);
   const [scheduledItems, setScheduledItems] = useState<any[]>([]);
   const [loadingScheduled, setLoadingScheduled] = useState(false);
   const [showScheduleNewModal, setShowScheduleNewModal] = useState(false);
@@ -1571,10 +1643,14 @@ const WhatsAppChats = () => {
 
       const method = editingLeadData.id ? "PUT" : "POST";
 
-      // Adicionar userEmail para criação de novos leads
+      // Adicionar userEmail e status para criação de novos leads
       const dataToSend = editingLeadData.id
         ? editingLeadData
-        : { ...editingLeadData, userEmail: session?.user?.email };
+        : {
+            ...editingLeadData,
+            userEmail: session?.user?.email,
+            status: editingLeadData.status || "novos_leads", // Incluir status selecionado
+          };
 
       const response = await fetch(url, {
         method,
@@ -1611,7 +1687,10 @@ const WhatsAppChats = () => {
 
   // Função para iniciar edição do lead
   const startEditingLead = () => {
-    setEditingLeadData({ ...leadData });
+    setEditingLeadData({
+      ...leadData,
+      status: leadData?.status || "novos_leads",
+    });
     setIsEditingLead(true);
   };
 
@@ -5856,40 +5935,85 @@ const WhatsAppChats = () => {
                           }}
                         >
                           {!isEditingLead ? (
-                            <button
-                              onClick={startEditingLead}
-                              style={{
-                                background:
-                                  "linear-gradient(135deg, #10b981 0%, #059669 100%)",
-                                color: "white",
-                                border: "none",
-                                borderRadius: "8px",
-                                padding: "8px 16px",
-                                fontSize: "13px",
-                                fontWeight: "600",
-                                cursor: "pointer",
-                                display: "flex",
-                                alignItems: "center",
-                                gap: "6px",
-                                boxShadow: "0 2px 4px rgba(0, 0, 0, 0.1)",
-                                transition: "all 0.2s",
-                              }}
-                              onMouseEnter={(e) => {
-                                e.currentTarget.style.transform =
-                                  "translateY(-2px)";
-                                e.currentTarget.style.boxShadow =
-                                  "0 4px 8px rgba(0, 0, 0, 0.15)";
-                              }}
-                              onMouseLeave={(e) => {
-                                e.currentTarget.style.transform =
-                                  "translateY(0)";
-                                e.currentTarget.style.boxShadow =
-                                  "0 2px 4px rgba(0, 0, 0, 0.1)";
-                              }}
-                            >
-                              <Edit style={{ width: "14px", height: "14px" }} />
-                              Editar
-                            </button>
+                            <>
+                              <button
+                                onClick={() => {
+                                  if (selectedChat) {
+                                    setShowScheduleNewModal(true);
+                                  }
+                                }}
+                                style={{
+                                  background:
+                                    "linear-gradient(135deg, #f59e0b 0%, #d97706 100%)",
+                                  color: "white",
+                                  border: "none",
+                                  borderRadius: "8px",
+                                  padding: "8px 16px",
+                                  fontSize: "13px",
+                                  fontWeight: "600",
+                                  cursor: "pointer",
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: "6px",
+                                  boxShadow: "0 2px 4px rgba(0, 0, 0, 0.1)",
+                                  transition: "all 0.2s",
+                                }}
+                                onMouseEnter={(e) => {
+                                  e.currentTarget.style.transform =
+                                    "translateY(-2px)";
+                                  e.currentTarget.style.boxShadow =
+                                    "0 4px 8px rgba(0, 0, 0, 0.15)";
+                                }}
+                                onMouseLeave={(e) => {
+                                  e.currentTarget.style.transform =
+                                    "translateY(0)";
+                                  e.currentTarget.style.boxShadow =
+                                    "0 2px 4px rgba(0, 0, 0, 0.1)";
+                                }}
+                                title="Agendar mensagem para este contato"
+                              >
+                                <Clock
+                                  style={{ width: "14px", height: "14px" }}
+                                />
+                                Agendar Mensagem
+                              </button>
+                              <button
+                                onClick={startEditingLead}
+                                style={{
+                                  background:
+                                    "linear-gradient(135deg, #10b981 0%, #059669 100%)",
+                                  color: "white",
+                                  border: "none",
+                                  borderRadius: "8px",
+                                  padding: "8px 16px",
+                                  fontSize: "13px",
+                                  fontWeight: "600",
+                                  cursor: "pointer",
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: "6px",
+                                  boxShadow: "0 2px 4px rgba(0, 0, 0, 0.1)",
+                                  transition: "all 0.2s",
+                                }}
+                                onMouseEnter={(e) => {
+                                  e.currentTarget.style.transform =
+                                    "translateY(-2px)";
+                                  e.currentTarget.style.boxShadow =
+                                    "0 4px 8px rgba(0, 0, 0, 0.15)";
+                                }}
+                                onMouseLeave={(e) => {
+                                  e.currentTarget.style.transform =
+                                    "translateY(0)";
+                                  e.currentTarget.style.boxShadow =
+                                    "0 2px 4px rgba(0, 0, 0, 0.1)";
+                                }}
+                              >
+                                <Edit
+                                  style={{ width: "14px", height: "14px" }}
+                                />
+                                Editar
+                              </button>
+                            </>
                           ) : (
                             <>
                               <button
@@ -6258,12 +6382,15 @@ const WhatsAppChats = () => {
                                 <input
                                   type="text"
                                   value={editingLeadData?.potentialValue || ""}
-                                  onChange={(e) =>
+                                  onChange={(e) => {
+                                    const formatted = formatarMoedaBR(
+                                      e.target.value
+                                    );
                                     setEditingLeadData((prev: any) => ({
                                       ...prev,
-                                      potentialValue: e.target.value,
-                                    }))
-                                  }
+                                      potentialValue: formatted,
+                                    }));
+                                  }}
                                   style={{
                                     width: "100%",
                                     padding: "8px 10px",
@@ -6294,6 +6421,90 @@ const WhatsAppChats = () => {
                                 </p>
                               )}
                             </div>
+
+                            {/* Status/Pipeline - Apenas ao criar novo lead */}
+                            {isEditingLead && !editingLeadData?.id && (
+                              <div>
+                                <label
+                                  style={{
+                                    display: "block",
+                                    fontSize: "12px",
+                                    fontWeight: "600",
+                                    color: "#6b7280",
+                                    marginBottom: "4px",
+                                  }}
+                                >
+                                  <div
+                                    style={{
+                                      display: "flex",
+                                      alignItems: "center",
+                                      gap: "4px",
+                                    }}
+                                  >
+                                    <Layers
+                                      style={{ width: "12px", height: "12px" }}
+                                    />
+                                    Fase do Lead:
+                                  </div>
+                                </label>
+                                <select
+                                  value={
+                                    editingLeadData?.status || "novos_leads"
+                                  }
+                                  onChange={(e) =>
+                                    setEditingLeadData((prev: any) => ({
+                                      ...prev,
+                                      status: e.target.value,
+                                    }))
+                                  }
+                                  style={{
+                                    width: "100%",
+                                    padding: "8px 10px",
+                                    fontSize: "13px",
+                                    border: "2px solid #e5e7eb",
+                                    borderRadius: "6px",
+                                    outline: "none",
+                                    transition: "border-color 0.2s",
+                                    background: "white",
+                                  }}
+                                  onFocus={(e) => {
+                                    e.currentTarget.style.borderColor =
+                                      "#3B82F6";
+                                  }}
+                                  onBlur={(e) => {
+                                    e.currentTarget.style.borderColor =
+                                      "#e5e7eb";
+                                  }}
+                                >
+                                  {pipelineColumns.length > 0 ? (
+                                    pipelineColumns.map((pipeline) => (
+                                      <option
+                                        key={pipeline.id}
+                                        value={pipeline.id}
+                                      >
+                                        {pipeline.title}
+                                      </option>
+                                    ))
+                                  ) : (
+                                    <>
+                                      <option value="novos_leads">
+                                        Novos Leads
+                                      </option>
+                                      <option value="primeiro_contato">
+                                        Primeiro Contato
+                                      </option>
+                                      <option value="agendamento">
+                                        Agendamento
+                                      </option>
+                                      <option value="reuniao">Reunião</option>
+                                      <option value="negociacao">
+                                        Negociação
+                                      </option>
+                                    </>
+                                  )}
+                                </select>
+                              </div>
+                            )}
 
                             {/* Produto */}
                             <div>

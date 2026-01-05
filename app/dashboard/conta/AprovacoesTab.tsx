@@ -158,28 +158,44 @@ export function AprovacoesTab({ user }: { user: any }) {
     try {
       setLoading(true);
       const role = roleById[id] || "Consultor";
+      console.log("🔄 Aprovando membro:", { id, role });
+      
       const res = await fetch("/api/access-request", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, action: "approve", role }),
       });
+      
+      const responseData = await res.json();
+      console.log("📋 Resposta da API:", { status: res.status, data: responseData });
+      
       if (!res.ok) {
-        const { error } = await res.json();
-        throw new Error(error || "Falha ao aprovar");
+        const error = responseData.error || "Falha ao aprovar";
+        console.error("❌ Erro ao aprovar:", error);
+        throw new Error(error);
       }
+      
+      // Remover da lista e atualizar
       setItems((prev) => prev.filter((p) => p.id !== id));
       if (selected?.id === id) {
         setOpenModal(false);
         setSelected(null);
       }
+      
       toast({
         title: "Aprovado",
         description: "A conta foi aprovada e liberada para acesso.",
       });
+      
+      // Recarregar a lista após um pequeno delay
+      setTimeout(() => {
+        fetchPending();
+      }, 500);
     } catch (e: any) {
+      console.error("❌ Erro completo:", e);
       toast({
         title: "Erro",
-        description: e?.message || "Não foi possível aprovar.",
+        description: e?.message || "Não foi possível aprovar. Verifique se você tem permissão de administrador.",
         variant: "destructive",
       });
     } finally {

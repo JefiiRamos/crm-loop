@@ -60,18 +60,20 @@ export async function PUT(request: NextRequest) {
       );
     }
 
-    // Preparar dados para atualização
+    // Preparar dados para atualização (apenas campos que foram enviados)
     const updateData: any = {
-      name: name || existingLead.name,
-      email: email || existingLead.email,
-      phone: phone || existingLead.phone,
-      ocupation: ocupation || existingLead.ocupation,
-      potentialValue: potentialValue || existingLead.potentialValue,
-      observations: observations || existingLead.observations,
-      status: status || existingLead.status,
-      product: product || existingLead.product,
       updatedAt: new Date(),
     };
+    
+    // Atualizar apenas os campos que foram fornecidos (não undefined)
+    if (name !== undefined) updateData.name = name;
+    if (email !== undefined) updateData.email = email;
+    if (phone !== undefined) updateData.phone = phone;
+    if (ocupation !== undefined) updateData.ocupation = ocupation;
+    if (potentialValue !== undefined) updateData.potentialValue = potentialValue;
+    if (observations !== undefined) updateData.observations = observations;
+    if (status !== undefined) updateData.status = status;
+    if (product !== undefined) updateData.product = product;
 
     // Atualizar o lead
     const updatedLead = await prisma.lead.update({
@@ -91,10 +93,27 @@ export async function PUT(request: NextRequest) {
       message: "Lead atualizado com sucesso!",
       lead: updatedLead,
     });
-  } catch (error) {
+  } catch (error: any) {
     console.error("Error updating lead:", error);
+    
+    // Tratamento específico para erros de conexão com banco
+    if (error?.code === 'P1001' || error?.message?.includes('Can\'t reach database')) {
+      return NextResponse.json(
+        { error: "Erro de conexão com o banco de dados. Tente novamente." },
+        { status: 503 }
+      );
+    }
+    
+    // Tratamento para erro de lead não encontrado
+    if (error?.code === 'P2025') {
+      return NextResponse.json(
+        { error: "Lead não encontrado" },
+        { status: 404 }
+      );
+    }
+    
     return NextResponse.json(
-      { error: "Erro interno do servidor" },
+      { error: error?.message || "Erro interno do servidor" },
       { status: 500 }
     );
   } finally {

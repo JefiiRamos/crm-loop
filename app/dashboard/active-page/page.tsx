@@ -152,10 +152,21 @@ export default function ActiveCampaignsPage() {
                     )
                       return;
 
-                    await fetch(`/api/campaigns/${c.id}/delete`, {
-                      method: "DELETE",
-                    });
-                    loadActiveCampaigns();
+                    try {
+                      const response = await fetch(`/api/campaigns/${c.id}/delete`, {
+                        method: "DELETE",
+                      });
+                      const data = await response.json();
+                      
+                      if (data.status) {
+                        loadActiveCampaigns();
+                      } else {
+                        alert(data.error || "Erro ao deletar campanha");
+                      }
+                    } catch (error) {
+                      console.error("Erro ao deletar campanha:", error);
+                      alert("Erro ao deletar campanha. Tente novamente.");
+                    }
                   }}
                 >
                   <Trash2 className="h-3.5 w-3.5" />

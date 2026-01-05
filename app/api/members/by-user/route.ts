@@ -84,12 +84,34 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    if (loggedUser.position === "administrador") {
-      console.log("cai aqui");
+    // Verificar se é ADMIN pelo position (case-insensitive) - aceita "Admin", "Administrador", etc
+    const positionLower = String(loggedUser.position || "").toLowerCase();
+    const isAdmin = positionLower === "administrador" || 
+                    positionLower === "admin" ||
+                    loggedUser.permissions.some((p) => String(p.role || "").toLowerCase() === "administrador");
+    
+    console.log("🔍 Verificando ADMIN:", {
+      position: loggedUser.position,
+      positionLower,
+      isAdmin,
+      permissions: loggedUser.permissions.map((p: any) => p.role),
+    });
+    
+    if (isAdmin) {
+      console.log("✅ ADMIN detectado - retornando todos os membros");
+      // ADMIN vê TODOS os membros, sem filtro de accessStatus
       const allMembers = await prisma.team.findMany({
         orderBy: { name: "asc" },
         include: { permissions: true },
       });
+      console.log(`📊 Total de membros encontrados: ${allMembers.length}`);
+      console.log("📋 Membros:", allMembers.map((m: any) => ({ 
+        id: m.id, 
+        name: m.name, 
+        email: m.email, 
+        position: m.position,
+        accessStatus: m.accessStatus 
+      })));
       return NextResponse.json(allMembers);
     }
     // Caso seja diretor → retorna gerentes e consultores vinculados
@@ -193,8 +215,23 @@ export async function POST(req: NextRequest) {
     };
 
     // 📌 Lógica de hierarquia
-    if (creator.permissions.some((p) => p.role === "administrador")) {
-      newMemberData.directorId = creator.id;
+    // Verificar se é ADMIN pelo position OU pelas permissões
+    const isAdmin = 
+      String(creator.position || "").toLowerCase() === "administrador" ||
+      creator.permissions.some((p) => p.role === "administrador");
+    
+    if (isAdmin) {
+      // ADMIN pode criar qualquer cargo (Diretor, Gerente, Consultor)
+      // Se criar Diretor ou Gerente, vincula pelo directorId
+      if (role === "Diretor" || role === "Gerente") {
+        newMemberData.directorId = creator.id;
+      }
+      // Se criar Consultor como ADMIN, pode vincular diretamente ao admin
+      // ou deixar sem vínculo (dependendo da regra de negócio)
+      // Por padrão, vinculamos ao admin também
+      if (role === "Consultor") {
+        newMemberData.directorId = creator.id;
+      }
     } else if (
       creator.permissions.some((p) => p.role === "diretor") &&
       role === "Gerente"
@@ -231,18 +268,35 @@ export async function POST(req: NextRequest) {
       data: newMemberData,
     });
     console.log(role, "ROLE");
-    if (role === "Gerente") {
-      const team = await prisma.teamGroup.create({
-        data: {
-          name: `Equipe de ${createdMember.name}`, // pode personalizar
-          managerId: createdMember.id,
-        },
+    
+    // Criar TeamGroup para Gerente ou Diretor
+    if (role === "Gerente" || role === "Diretor") {
+      // Verificar se já existe um TeamGroup para este membro
+      const existingTeam = await prisma.teamGroup.findFirst({
+        where: { managerId: createdMember.id },
       });
-      console.log(team, "Time criado");
+      
+      if (!existingTeam) {
+        const team = await prisma.teamGroup.create({
+          data: {
+            name: `Equipe de ${createdMember.name}`,
+            managerId: createdMember.id,
+          },
+        });
+        console.log(team, "Time criado");
+      }
     }
     // Criar permissões baseadas no cargo
     if (createdMember) {
       await createPermissionsForMember(createdMember.id, role);
+      
+      // Buscar o membro criado com permissões para retornar completo
+      const memberWithPermissions = await prisma.team.findUnique({
+        where: { id: createdMember.id },
+        include: { permissions: true },
+      });
+      
+      return NextResponse.json(memberWithPermissions || createdMember, { status: 201 });
     }
 
     return NextResponse.json(createdMember, { status: 201 });

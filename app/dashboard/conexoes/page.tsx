@@ -64,6 +64,7 @@ import {
   Clock,
   Pencil,
   Save,
+  Unplug,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -181,6 +182,10 @@ export default function ConexoesPage() {
   const [isDeleteSessionModalOpen, setIsDeleteSessionModalOpen] =
     useState(false);
   const [sessionToDelete, setSessionToDelete] =
+    useState<WhatsAppSession | null>(null);
+  const [isDisconnectSessionModalOpen, setIsDisconnectSessionModalOpen] =
+    useState(false);
+  const [sessionToDisconnect, setSessionToDisconnect] =
     useState<WhatsAppSession | null>(null);
   const loadSegmentContacts = async (
     segmentId: string,
@@ -1278,14 +1283,6 @@ export default function ConexoesPage() {
                       <Button
                         variant="outline"
                         size="sm"
-                        className="flex-1 bg-white/80 backdrop-blur-sm border-blue-200/50 hover:border-blue-400 shadow-sm rounded-lg font-medium"
-                      >
-                        <Settings className="mr-2 h-3.5 w-3.5" />
-                        Configurar
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
                         onClick={async () => {
                           setSessionId(session.sessionName);
                           await checkSessionStatus();
@@ -1295,17 +1292,32 @@ export default function ConexoesPage() {
                         <RefreshCw className="mr-2 h-3.5 w-3.5" />
                         Atualizar
                       </Button>
-                      <Button
-                        size="sm"
-                        className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white shadow-md hover:shadow-red-500/50 transition-all duration-300 rounded-lg font-semibold px-3"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSessionToDelete(session);
-                          setIsDeleteSessionModalOpen(true);
-                        }}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
+                      <div className="flex gap-1">
+                        <Button
+                          size="sm"
+                          className="bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white shadow-md hover:shadow-orange-500/50 transition-all duration-300 rounded-lg font-semibold px-3"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSessionToDisconnect(session);
+                            setIsDisconnectSessionModalOpen(true);
+                          }}
+                          title="Desconectar (mantém conversas)"
+                        >
+                          <Unplug className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white shadow-md hover:shadow-red-500/50 transition-all duration-300 rounded-lg font-semibold px-3"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSessionToDelete(session);
+                            setIsDeleteSessionModalOpen(true);
+                          }}
+                          title="Deletar sessão (apaga tudo)"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
 
                       {session.connectionStatus === "CONNECTED" ? (
                         <></>
@@ -3248,6 +3260,97 @@ export default function ConexoesPage() {
             >
               <Trash2 className="mr-2 h-4 w-4" />
               Deletar Sessão
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Modal de Confirmação de Desconexão de Sessão */}
+      <AlertDialog
+        open={isDisconnectSessionModalOpen}
+        onOpenChange={setIsDisconnectSessionModalOpen}
+      >
+        <AlertDialogContent className="sm:max-w-md">
+          <AlertDialogHeader>
+            <div className="flex items-center gap-3 mb-2">
+              <div className="p-2 rounded-full bg-orange-100 dark:bg-orange-900/20">
+                <Unplug className="h-5 w-5 text-orange-600 dark:text-orange-400" />
+              </div>
+              <AlertDialogTitle className="text-xl font-bold">
+                Desconectar Sessão WhatsApp?
+              </AlertDialogTitle>
+            </div>
+            <AlertDialogDescription asChild>
+              <div className="text-base pt-2 space-y-4">
+                {sessionToDisconnect && (
+                  <>
+                    <p className="mb-2">
+                      Deseja desconectar a sessão{" "}
+                      <span className="font-semibold text-gray-900 dark:text-gray-100">
+                        "{sessionToDisconnect.sessionName}"
+                      </span>
+                      ?
+                    </p>
+                    <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                      <p className="text-sm text-blue-800 dark:text-blue-200">
+                        ℹ️ <strong>Informação:</strong> A sessão será
+                        desconectada, mas todas as conversas e mensagens serão
+                        preservadas. Você poderá reconectar esta sessão
+                        posteriormente.
+                      </p>
+                    </div>
+                  </>
+                )}
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2 sm:gap-0">
+            <AlertDialogCancel className="mt-2 sm:mt-0">
+              Cancelar
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={async () => {
+                if (sessionToDisconnect) {
+                  try {
+                    const response = await fetch(
+                      `/api/whatsapp/sessions/${sessionToDisconnect.id}/disconnect`,
+                      {
+                        method: "PUT",
+                      }
+                    );
+
+                    if (response.ok) {
+                      toast.success("Sessão desconectada com sucesso", {
+                        description: `A sessão "${sessionToDisconnect.sessionName}" foi desconectada. As conversas foram preservadas.`,
+                        duration: 3000,
+                      });
+                      await loadWhatsAppSessions?.();
+                    } else {
+                      const data = await response.json();
+                      toast.error("Erro ao desconectar sessão", {
+                        description:
+                          data.error ||
+                          "Não foi possível desconectar a sessão.",
+                        duration: 4000,
+                      });
+                    }
+                  } catch (error) {
+                    console.error("Erro ao desconectar sessão:", error);
+                    toast.error("Erro ao desconectar sessão", {
+                      description:
+                        "Ocorreu um erro inesperado. Tente novamente.",
+                      duration: 4000,
+                    });
+                  } finally {
+                    setIsDisconnectSessionModalOpen(false);
+                    setSessionToDisconnect(null);
+                  }
+                }
+              }}
+              className="bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white shadow-md hover:shadow-orange-500/50 transition-all duration-300"
+            >
+              <Unplug className="mr-2 h-4 w-4" />
+              Desconectar Sessão
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

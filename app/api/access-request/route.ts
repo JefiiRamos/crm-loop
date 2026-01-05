@@ -87,26 +87,55 @@ async function createPermissionsForMember(teamId: string, role: string) {
 async function requireAdmin() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.email) {
+    console.log("❌ requireAdmin: Sessão não encontrada");
     return {
       ok: false,
       res: NextResponse.json({ error: "Não autenticado" }, { status: 401 }),
     };
   }
 
+  console.log("🔍 requireAdmin: Verificando admin para:", session.user.email);
+
   // Confere no banco a position (fonte da verdade)
   const me = await prisma.team.findUnique({
     where: { email: session.user.email as string },
     select: { id: true, position: true, email: true },
+    include: { permissions: true },
   });
 
-  const isAdmin =
-    String(me?.position || "").toLowerCase() === "administrador" ||
-    String((session.user as any)?.role || "").toLowerCase() === "administrador";
-
-  if (!isAdmin) {
+  if (!me) {
+    console.log("❌ requireAdmin: Usuário não encontrado no banco");
     return {
       ok: false,
-      res: NextResponse.json({ error: "Proibido" }, { status: 403 }),
+      res: NextResponse.json({ error: "Usuário não encontrado" }, { status: 404 }),
+    };
+  }
+
+  console.log("📋 requireAdmin: Dados do usuário:", {
+    position: me.position,
+    roleFromSession: (session.user as any)?.role,
+    hasAdminPermission: me.permissions?.some((p: any) => p.role === "administrador"),
+  });
+
+  // Verificar se é ADMIN pelo position OU pelas permissões OU pelo role da sessão
+  const positionLower = String(me.position || "").toLowerCase();
+  const roleFromSession = String((session.user as any)?.role || "").toLowerCase();
+  const hasAdminPermission = me.permissions?.some((p: any) => 
+    String(p.role || "").toLowerCase() === "administrador"
+  );
+
+  const isAdmin =
+    positionLower === "administrador" ||
+    roleFromSession === "administrador" ||
+    hasAdminPermission;
+
+  console.log("✅ requireAdmin: isAdmin =", isAdmin);
+
+  if (!isAdmin) {
+    console.log("❌ requireAdmin: Acesso negado - não é admin");
+    return {
+      ok: false,
+      res: NextResponse.json({ error: "Acesso negado. Apenas administradores podem realizar esta ação." }, { status: 403 }),
     };
   }
 

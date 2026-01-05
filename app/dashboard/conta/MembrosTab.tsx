@@ -118,10 +118,38 @@ export function MembrosTab({ user }: { user: any }) {
   // Estados base
   const [teamMembers, setTeamMembers] = React.useState<any[]>([]);
   const [loadingMembers, setLoadingMembers] = React.useState(false);
+  const [userWithId, setUserWithId] = React.useState<any>(user);
+
+  // Garantir que o user.id esteja disponível
+  React.useEffect(() => {
+    if (!user?.id && user?.email) {
+      // Buscar o ID do usuário pelo email
+      fetch(`/api/members/by-user?userId=${user.email}`)
+        .then((res) => res.json())
+        .then((data) => {
+          if (Array.isArray(data) && data.length > 0) {
+            const currentUser = data.find((m: any) => m.email === user.email);
+            if (currentUser) {
+              setUserWithId({ ...user, id: currentUser.id });
+            } else {
+              setUserWithId(user);
+            }
+          } else {
+            setUserWithId(user);
+          }
+        })
+        .catch(() => setUserWithId(user));
+    } else {
+      setUserWithId(user);
+    }
+  }, [user]);
 
   // Busca/Filtro
   const [query, setQuery] = React.useState("");
-  const allowedRoles = React.useMemo(() => getAllowedRolesFor(user), [user]);
+  const allowedRoles = React.useMemo(
+    () => getAllowedRolesFor(userWithId || user),
+    [userWithId, user]
+  );
   // Modal adicionar/editar
   const [showAddMember, setShowAddMember] = React.useState(false);
   const [selectedMember, setSelectedMember] = React.useState<any>(null);
@@ -154,15 +182,28 @@ export function MembrosTab({ user }: { user: any }) {
   async function fetchMembers() {
     try {
       setLoadingMembers(true);
-      const res = await fetch(`/api/members/by-user?userId=${user.id}`);
+      const userId = userWithId?.id || user?.id || user?.email;
+      console.log("🔍 Buscando membros para userId:", userId);
+      const res = await fetch(`/api/members/by-user?userId=${userId}`);
       if (res.ok) {
         const data = await res.json();
+        console.log("📋 Membros retornados:", data?.length || 0, "membros");
+        console.log(
+          "📋 Lista de membros:",
+          data?.map((m: any) => ({
+            id: m.id,
+            name: m.name,
+            email: m.email,
+            position: m.position,
+          }))
+        );
         setTeamMembers(data || []);
       } else {
-        console.error("Erro ao buscar membros:", res.status);
+        const errorData = await res.json();
+        console.error("❌ Erro ao buscar membros:", res.status, errorData);
       }
     } catch (error) {
-      console.error("Erro ao buscar membros:", error);
+      console.error("❌ Erro ao buscar membros:", error);
     } finally {
       setLoadingMembers(false);
     }
@@ -219,8 +260,22 @@ export function MembrosTab({ user }: { user: any }) {
   }
 
   async function handleAddNewMember() {
+    console.log("🔵 handleAddNewMember chamado");
+    console.log("📋 Dados do formulário:", {
+      memberName,
+      memberEmail,
+      memberRole,
+      memberCPF,
+      memberPhone,
+      memberPassword: memberPassword ? "***" : "",
+      confirmPassword: confirmPassword ? "***" : "",
+      userWithId: userWithId?.id ? "✅" : "❌",
+      user: user?.id ? "✅" : "❌",
+    });
+
     // Validações diferentes para criação vs edição
     if (!memberName || !memberEmail || !memberRole) {
+      console.log("❌ Validação falhou: campos obrigatórios");
       toast.error("Campos obrigatórios", {
         description: "Por favor, preencha nome, e-mail e cargo.",
       });
@@ -229,19 +284,31 @@ export function MembrosTab({ user }: { user: any }) {
 
     // Senha obrigatória apenas na criação
     if (!selectedMember && !memberPassword) {
+      console.log("❌ Validação falhou: senha obrigatória");
       toast.error("Senha obrigatória", {
         description: "Por favor, preencha a senha.",
       });
       return;
     }
 
-    if (!memberCPF || !cpfIsValid(memberCPF)) {
-      toast.error("CPF inválido", {
-        description: "Por favor, preencha um CPF válido.",
+    if (!memberCPF) {
+      console.log("❌ Validação falhou: CPF vazio");
+      toast.error("CPF obrigatório", {
+        description: "Por favor, preencha o CPF.",
       });
       return;
     }
+
+    if (!cpfIsValid(memberCPF)) {
+      console.log("❌ Validação falhou: CPF inválido", memberCPF);
+      toast.error("CPF inválido", {
+        description: `O CPF "${memberCPF}" não é válido. Por favor, verifique e tente novamente.`,
+      });
+      return;
+    }
+
     if (!memberPhone) {
+      console.log("❌ Validação falhou: telefone obrigatório");
       toast.error("Telefone obrigatório", {
         description: "Por favor, preencha o telefone.",
       });
@@ -250,6 +317,7 @@ export function MembrosTab({ user }: { user: any }) {
 
     // Validação de senha apenas na criação
     if (!selectedMember && memberPassword !== confirmPassword) {
+      console.log("❌ Validação falhou: senhas não coincidem");
       toast.error("Senhas não coincidem", {
         description: "As senhas informadas não são iguais.",
       });
@@ -261,6 +329,16 @@ export function MembrosTab({ user }: { user: any }) {
       : allowedRoles[0];
     setLoading(true);
     try {
+      // Converter data de nascimento para formato ISO se estiver no formato DD/MM/YYYY
+      let birthDateFormatted = memberBirthDate || undefined;
+      if (memberBirthDate && memberBirthDate.includes("/")) {
+        // Se estiver no formato DD/MM/YYYY, converter para YYYY-MM-DD
+        const parts = memberBirthDate.split("/");
+        if (parts.length === 3) {
+          birthDateFormatted = `${parts[2]}-${parts[1]}-${parts[0]}`;
+        }
+      }
+
       const payload = {
         id: selectedMember?.id,
         name: memberName,
@@ -269,11 +347,31 @@ export function MembrosTab({ user }: { user: any }) {
         ...(selectedMember ? {} : { password: memberPassword }), // Senha apenas na criação
         cpf: onlyDigits(memberCPF),
         phone: onlyDigits(memberPhone),
-        cnpj: onlyDigits(memberCNPJ),
+        cnpj: onlyDigits(memberCNPJ) || undefined,
         address: memberAddress || undefined,
-        birthDate: memberBirthDate || undefined,
-        ...(selectedMember ? {} : { creatorId: user.id }),
+        birthDate: birthDateFormatted,
+        ...(selectedMember ? {} : { creatorId: userWithId?.id || user?.id }), // ID do criador é obrigatório
       };
+
+      console.log("📤 Enviando payload:", {
+        ...payload,
+        password: payload.password ? "***" : undefined,
+      });
+      console.log("👤 userWithId:", userWithId);
+      console.log("👤 user:", user);
+
+      // Validar se creatorId está presente antes de enviar
+      if (!selectedMember && !payload.creatorId) {
+        console.error("❌ creatorId não encontrado!");
+        toast.error("Erro de autenticação", {
+          description:
+            "Não foi possível identificar o usuário. Por favor, faça login novamente.",
+        });
+        setLoading(false);
+        return;
+      }
+
+      console.log("✅ Todas as validações passaram, enviando para API...");
 
       const res = selectedMember
         ? await fetch("/api/members", {
@@ -287,8 +385,22 @@ export function MembrosTab({ user }: { user: any }) {
             body: JSON.stringify(payload),
           });
 
+      console.log("📥 Resposta da API:", res.status, res.statusText);
+
       if (res.ok) {
+        const responseData = await res.json();
+        console.log("✅ Membro criado com sucesso:", responseData);
+
+        // Pequeno delay para garantir que o banco processou a criação
+        await new Promise((resolve) => setTimeout(resolve, 500));
+
+        // Forçar atualização da lista
         await fetchMembers();
+
+        // Verificar se o membro apareceu na lista
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        await fetchMembers();
+
         setShowAddMember(false);
         clearForm();
         toast.success(
@@ -300,10 +412,42 @@ export function MembrosTab({ user }: { user: any }) {
           }
         );
       } else {
-        const error = await res.json();
-        toast.error("Erro ao salvar membro", {
-          description: error.error || "Não foi possível salvar o membro.",
+        let errorData: any = {};
+        try {
+          const text = await res.text();
+          if (text) {
+            errorData = JSON.parse(text);
+          }
+        } catch (e) {
+          console.error("Erro ao parsear resposta:", e);
+        }
+
+        console.error("❌ Erro da API:", {
+          status: res.status,
+          statusText: res.statusText,
+          errorData,
         });
+
+        // Tratamento específico para diferentes códigos de erro
+        if (res.status === 409) {
+          toast.error("Email já cadastrado", {
+            description:
+              errorData.error ||
+              "Já existe um membro com este e-mail. Por favor, use outro e-mail.",
+          });
+        } else if (res.status === 400) {
+          toast.error("Dados inválidos", {
+            description:
+              errorData.error ||
+              "Por favor, verifique os dados preenchidos e tente novamente.",
+          });
+        } else {
+          toast.error("Erro ao salvar membro", {
+            description:
+              errorData.error ||
+              `Erro ${res.status}: Não foi possível salvar o membro. Tente novamente.`,
+          });
+        }
       }
     } catch (error) {
       toast.error("Erro ao salvar membro", {

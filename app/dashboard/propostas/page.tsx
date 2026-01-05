@@ -27,6 +27,8 @@ import {
   Edit,
   Upload,
   X,
+  ArrowRight,
+  ArrowLeft,
 } from "lucide-react";
 import { LoadingButton } from "@/components/ui/loading";
 import { useSession } from "next-auth/react";
@@ -222,6 +224,36 @@ export default function PropostasPage() {
 
   const handleDragEnd = () => {
     setDraggedItem(null);
+  };
+
+  // Função para avançar/retroceder etapa
+  const handleMoveStage = (proposal: any, direction: "next" | "prev") => {
+    const currentIndex = pipelineColumns.findIndex(
+      (col) => col.id === proposal.stage
+    );
+    if (currentIndex === -1) return;
+
+    let targetIndex;
+    if (direction === "next") {
+      targetIndex = Math.min(currentIndex + 1, pipelineColumns.length - 1);
+    } else {
+      targetIndex = Math.max(currentIndex - 1, 0);
+    }
+
+    const targetStage = pipelineColumns[targetIndex].id;
+    if (targetStage === proposal.stage) return;
+
+    const isDbProposal = dbProposals.some((p) => p.id === proposal.id);
+    if (isDbProposal) {
+      setPendingStageChange({ proposal, targetStage });
+      setShowFollowUpModal(true);
+    } else {
+      setProposals((prevProposals: any) =>
+        prevProposals.map((p: any) =>
+          p.id === proposal.id ? { ...p, stage: targetStage } : p
+        )
+      );
+    }
   };
 
   // Função para buscar leads disponíveis
@@ -969,18 +1001,66 @@ export default function PropostasPage() {
                             <Mail className="h-3 w-3 text-green-600" />
                           </Button>
                         </div>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-6 w-6 p-0"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleViewFullDetails(proposal);
-                          }}
-                          title="Ver Detalhes Completos"
-                        >
-                          <Edit className="h-3 w-3 text-gray-600" />
-                        </Button>
+                        <div className="flex space-x-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 w-6 p-0"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const currentIndex = pipelineColumns.findIndex(
+                                (col) => col.id === proposal.stage
+                              );
+                              if (currentIndex > 0) {
+                                handleMoveStage(proposal, "prev");
+                              }
+                            }}
+                            title="Etapa Anterior"
+                            disabled={
+                              pipelineColumns.findIndex(
+                                (col) => col.id === proposal.stage
+                              ) === 0
+                            }
+                          >
+                            <ArrowLeft className="h-3 w-3 text-gray-600" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 w-6 p-0"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const currentIndex = pipelineColumns.findIndex(
+                                (col) => col.id === proposal.stage
+                              );
+                              if (
+                                currentIndex < pipelineColumns.length - 1
+                              ) {
+                                handleMoveStage(proposal, "next");
+                              }
+                            }}
+                            title="Próxima Etapa"
+                            disabled={
+                              pipelineColumns.findIndex(
+                                (col) => col.id === proposal.stage
+                              ) === pipelineColumns.length - 1
+                            }
+                          >
+                            <ArrowRight className="h-3 w-3 text-gray-600" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 w-6 p-0"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleViewFullDetails(proposal);
+                            }}
+                            title="Ver Detalhes Completos"
+                          >
+                            <Edit className="h-3 w-3 text-gray-600" />
+                          </Button>
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -1099,18 +1179,66 @@ export default function PropostasPage() {
                             <Mail className="h-3 w-3 text-green-600" />
                           </Button>
                         </div>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-6 w-6 p-0"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleViewFullDetails(proposal);
-                          }}
-                          title="Ver Detalhes Completos"
-                        >
-                          <Edit className="h-3 w-3 text-gray-600" />
-                        </Button>
+                        <div className="flex space-x-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 w-6 p-0"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const currentIndex = pipelineColumns.findIndex(
+                                (col) => col.id === proposal.stage
+                              );
+                              if (currentIndex > 0) {
+                                handleMoveStage(proposal, "prev");
+                              }
+                            }}
+                            title="Etapa Anterior"
+                            disabled={
+                              pipelineColumns.findIndex(
+                                (col) => col.id === proposal.stage
+                              ) === 0
+                            }
+                          >
+                            <ArrowLeft className="h-3 w-3 text-gray-600" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 w-6 p-0"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const currentIndex = pipelineColumns.findIndex(
+                                (col) => col.id === proposal.stage
+                              );
+                              if (
+                                currentIndex < pipelineColumns.length - 1
+                              ) {
+                                handleMoveStage(proposal, "next");
+                              }
+                            }}
+                            title="Próxima Etapa"
+                            disabled={
+                              pipelineColumns.findIndex(
+                                (col) => col.id === proposal.stage
+                              ) === pipelineColumns.length - 1
+                            }
+                          >
+                            <ArrowRight className="h-3 w-3 text-gray-600" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 w-6 p-0"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleViewFullDetails(proposal);
+                            }}
+                            title="Ver Detalhes Completos"
+                          >
+                            <Edit className="h-3 w-3 text-gray-600" />
+                          </Button>
+                        </div>
                       </div>
                     </div>
                   ))}
